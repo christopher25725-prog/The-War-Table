@@ -474,6 +474,8 @@ body.dragging #field.persp .cell.in.mine { background: rgba(60, 45, 22, .72); }
   .vsbar { min-width: 0; flex: 1; } .vsbar b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .vsbar img, .vsbar .vshp, .vsbar .vs { flex: none; }
 }
+/* the board's own stacking (near units over far ones) stays inside the board, under windows and panels */
+#field { isolation: isolate; }
 </style>
 </head>
 <body>
