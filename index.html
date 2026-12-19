@@ -2162,7 +2162,17 @@ let wasWide = null;
 window.addEventListener("resize", () => { if (!G || !$("#field")) return; const w = isWide(); if (w !== wasWide && G.phase !== "fight") { wasWide = w; render(); } else if (G.phase === "plan") drawField(); });
 $("#modal").addEventListener("click", (e) => { if (e.target.id === "modal" && !$("#modal").dataset.locked) closeModal(); });
 titleScreen();
-if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  // a new version installs in the background; when it takes over, reload once to show it
+  const hadSW = !!navigator.serviceWorker.controller;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadSW || reloaded || G?.phase === "fight") return;
+    reloaded = true;
+    location.reload();
+  });
+  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((r) => r.update()).catch(() => {});
+}
 </script>
 </body>
 </html>

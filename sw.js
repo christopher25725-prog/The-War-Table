@@ -1,5 +1,5 @@
 /* The War Table service worker: works offline and updates itself. */
-const VERSION = "bcdf8e74";
+const VERSION = "cc462ade";
 const SHELL = "wt-shell-" + VERSION;
 const IMAGES = "wt-img-v1";
 const SHELL_FILES = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/favicon.png",
@@ -40,7 +40,7 @@ self.addEventListener("fetch", (e) => {
   }
   e.respondWith((async () => {
     try {
-      const res = await fetch(req);
+      const res = await fetch(req, { cache: "no-cache" });
       if (res.ok) (await caches.open(SHELL)).put(req, res.clone());
       return res;
     } catch (err) {
