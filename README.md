@@ -19,8 +19,10 @@ It works offline once it has been opened, and updates itself the next time you o
 - **Two-row field**: melee units fight from the front row, ranged units shoot from anywhere, and enemies hit your front row first.
 - **Seven rival captains**: Edric Murrow, Vessa Morn, Old Mercy, Tova Halden and the rest. Each one plays its own company and style, levels up, rerolls and fights the others every round.
 - **A full game**: about 35 rounds, from the raiders at the palisade (1-1) to the Bell-Eater (6-7). There's gold, interest, streaks, levels and shop odds.
-- **Trinkets**: six components from Tsaragor's trinkets. Two on one unit, or dropped on each other in the trinket row, make one of 21 finished trinkets.
-- **Pacts**: a choice of three at 2-1, 3-2 and 4-2.
+- **Trinkets**: six components from Tsaragor's trinkets. Two on one unit, or dropped on each other in the trinket row, make one of 21 finished trinkets, each with one clear job like TFT's items (ramping speed, anti-heal, armor break, a second life, cast-again mana). Reiner's Pincers and the Smith's Hammer take trinkets back or reforge them.
+- **Pacts**: silver at 2-1, gold at 3-2 and prismatic at 4-2, 33 in all, from steady boons to game-turners like One More at the Table (an extra unit on the field) or the Ash Rite (every unit rises once).
+- **Fights that feel like TFT**: critical strikes, Wound and Sunder, a short mana lock after each cast, health bars marked every 250 Health, and overtime from 20 seconds so fights end.
+- **Three kinds of rivals**: green recruits, seasoned captains or hardened veterans.
 - **The Black Wagon**: a free unit carrying a component at every x-4 round.
 - **Tsaragor's look**: on a computer the fight happens on an angled board, like TFT, over Tsaragor's painted battlefields (the road, the burning field, the abbey), with units as painted miniatures on bronze bases, every trait drawn as its own wax seal, and the shop and details on vellum cards.
 - **Built for PC and phone**: on a computer, traits, gold, shop odds, the captains, a detail panel and a damage meter stay on screen. Point at anything to see what it does. Keys: D reroll, F level up, E sell, W field/bench, 1–5 buy, Space fight.

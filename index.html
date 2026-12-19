@@ -476,6 +476,40 @@ body.dragging #field.persp .cell.in.mine { background: rgba(60, 45, 22, .72); }
 }
 /* the board's own stacking (near units over far ones) stays inside the board, under windows and panels */
 #field { isolation: isolate; }
+
+/* ── mechanics pass: crits, statuses, overtime, health ticks, previews ── */
+.float.crit { color: #ffd36b; font-size: 17px; font-weight: 800; }
+.float.crit.fbig { font-size: 22px; }
+.float.status { font: italic 600 12px var(--body); top: 0; }
+.float.status.wound { color: #e0796c; } .float.status.sunder { color: #c9c2b0; }
+.fbanner { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); z-index: 40; background: linear-gradient(90deg, transparent, rgba(92, 18, 12, .92) 15%, rgba(92, 18, 12, .92) 85%, transparent); color: #f6e3b4; font: italic 22px var(--serif); padding: 10px 60px; white-space: nowrap; pointer-events: none; animation: fban 2.2s forwards; text-shadow: 0 1px 3px #000; }
+@keyframes fban { 0% { opacity: 0; transform: translate(-50%, -30%); } 12%, 75% { opacity: 1; transform: translate(-50%, -50%); } 100% { opacity: 0; } }
+.ftr .hpb::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(var(--tick, 100%) - 1px), rgba(0, 0, 0, .75) calc(var(--tick, 100%) - 1px) var(--tick, 100%)); pointer-events: none; }
+.ftr.ready > img { box-shadow: 0 0 0 2px #7fb2ff, 0 0 14px rgba(127, 178, 255, .8) !important; }
+.ftr.wounded::before, .ftr.sundered::before { z-index: 1; }
+.ftr .fx { z-index: 2; }
+.ftr.wounded .hpb em { background: linear-gradient(90deg, #6d2a52, #a8416f) !important; }
+.ftr.sundered > img { outline: 2px dashed rgba(201, 194, 176, .8); outline-offset: -4px; }
+.tile .reach { position: absolute; left: 50%; bottom: 22%; transform: translateX(-50%); z-index: 3; width: 22px; height: 22px; border-radius: 50%; background: #5c1d16; border: 1px solid #e07a6c; color: #fff; font: 700 13px/20px var(--sans); text-align: center; pointer-events: auto; }
+#field:not(.persp) .tile .reach { bottom: 26px; }
+.tp { margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(201, 180, 138, .3); font-size: 13px; }
+.tp ul { list-style: none; padding: 0; margin: 4px 0; }
+.tp li { padding: 3px 0; color: var(--muted); } .tp li b { color: var(--text); font-weight: 600; }
+.tp li.lit { color: #e9c46a; } .tp li em { font-style: normal; color: #e9c46a; }
+.tp .up { color: #ffd36b; font-weight: 600; }
+.pan.insp .tp li { color: #4e3f2a; } .pan.insp .tp li b { color: #1d1710; } .pan.insp .tp li.lit, .pan.insp .tp li em { color: #8a5a10; }
+.pan.insp .tp .ti, .pan.insp .tp .up { filter: none; } .pan.insp .tp .ti { filter: brightness(0) opacity(.7); }
+.pan.insp .tp .up { color: #8a5a10; }
+.job { font: 600 11px var(--sans); text-transform: none; color: #8a5a10; margin: 2px 0 0; }
+.jobt { font-style: normal; font-size: 11px; color: #a8946c; }
+.pan.insp .jobt { color: #8a5a10; }
+.diffs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0 4px; text-align: left; }
+.diff { background: var(--panel); border: 1px solid #5a4a33; border-radius: 10px; padding: 9px 10px; }
+.diff b { display: block; font: 15px var(--serif); color: var(--text); } .diff span { font-size: 11px; color: var(--muted); line-height: 1.3; display: block; margin-top: 2px; }
+.diff.on { border-color: var(--gold); background: #2d2416; box-shadow: 0 0 0 1px var(--gold); }
+@media (max-width: 600px) { .diffs { grid-template-columns: 1fr; } }
+.choose.tier2 small { color: #e9c46a; } .choose.tier3 small { color: #b9a4ff; }
+.choose.tier2 .pact { border-color: #c39a45; } .choose.tier3 .pact { border-color: #8a74d6; box-shadow: 0 0 12px rgba(138, 116, 214, .35); }
 </style>
 </head>
 <body>
@@ -518,43 +552,43 @@ const LS = {
 /* ── 2. units ───────────────────────────────────────────────────── */
 // key: [short name, cost, company, style, range (m melee / r ranged), max mana, start mana]
 const U = {
-  rusk: ["Rusk", 1, "wings", "levy", "m", 60, 0],
-  tamsin: ["Tamsin", 1, "wings", "levy", "r", 80, 20],
-  isel: ["Isel", 1, "plague", "martyr", "r", 70, 20],
-  penitent: ["Last Penitent", 1, "plague", "blood", "m", 50, 0],
-  sereth: ["Sereth", 1, "plague", "martyr", "m", 60, 0],
-  orric: ["Orric", 1, "forsaken", "iron", "m", 70, 30],
-  nara: ["Nara", 1, "beasts", "pack", "r", 70, 20],
-  hessa: ["Hessa", 1, "beasts", "untamed", "r", 50, 0],
-  corven: ["Corven", 2, "wings", "arms", "m", 70, 20],
-  edris: ["Edris", 2, "wings", "drill", "m", 80, 30],
-  kestrel: ["Kestrel", 2, "plague", "rot", "r", 70, 0],
-  alwen: ["Alwen", 2, "plague", "blood", "r", 80, 30],
-  maela: ["Maela", 2, "forsaken", "lone", "r", 60, 20],
-  dorran: ["Dorran", 2, "forsaken", "iron", "m", 60, 20],
-  varric: ["Rimefang", 2, "beasts", "pack", "m", 60, 0],
-  veska: ["Veska", 2, "beasts", "bear", "r", 70, 20],
-  ysolda: ["Ysolda", 3, "wings", "levy", "r", 80, 30],
-  mara: ["Mara", 3, "wings", "arms", "m", 80, 20],
-  pale: ["Pale Confessor", 3, "plague", "rot", "r", 70, 20],
-  sistervale: ["Sister Vale", 3, "plague", "rot", "r", 80, 30],
-  bram: ["Bram", 3, "forsaken", "lone", "m", 60, 0],
-  motherwax: ["Mother Wax", 3, "forsaken", "undying", "r", 90, 30],
-  torren: ["Torren", 3, "forsaken", "iron", "m", 90, 40],
-  garran: ["Garran", 4, "wings", "drill", "m", 100, 40],
-  mirelle: ["Mirelle", 4, "wings", "drill", "m", 100, 30],
-  othren: ["Othren", 4, "plague", "martyr", "m", 90, 30],
-  rhett: ["Rhett", 4, "forsaken", "undying", "m", 80, 20],
-  grond: ["Grond", 4, "beasts", "bear", "m", 70, 20],
-  castellan: ["Castellan", 5, "forsaken", "iron", "m", 120, 60],
-  warden: ["Warden", 5, "forsaken", "undying", "m", 100, 30],
-  collector: ["Collector", 5, "forsaken", "undying", "r", 80, 20],
-  marshal: ["Ash Marshal", 5, "wings", "drill", "m", 100, 40],
-  pitchmaster: ["Pitchmaster", 5, "wings", "arms", "r", 90, 20],
-  abbess: ["Abbess", 5, "plague", "blood", "r", 100, 30],
-  abbot: ["Silent Abbot", 5, "plague", "martyr", "m", 90, 30],
-  saint: ["The Saint", 5, "plague", "rot", "r", 120, 40],
-  matriarch: ["Matriarch", 5, "beasts", "untamed", "m", 90, 20],
+  rusk: ["Rusk", 1, "wings", "levy", "m", 50, 0],
+  tamsin: ["Tamsin", 1, "wings", "levy", "r", 70, 20],
+  isel: ["Isel", 1, "plague", "martyr", "r", 60, 20],
+  penitent: ["Last Penitent", 1, "plague", "blood", "m", 40, 0],
+  sereth: ["Sereth", 1, "plague", "martyr", "m", 50, 0],
+  orric: ["Orric", 1, "forsaken", "iron", "m", 60, 30],
+  nara: ["Nara", 1, "beasts", "pack", "r", 60, 20],
+  hessa: ["Hessa", 1, "beasts", "untamed", "r", 40, 0],
+  corven: ["Corven", 2, "wings", "arms", "m", 60, 20],
+  edris: ["Edris", 2, "wings", "drill", "m", 70, 30],
+  kestrel: ["Kestrel", 2, "plague", "rot", "r", 60, 0],
+  alwen: ["Alwen", 2, "plague", "blood", "r", 70, 30],
+  maela: ["Maela", 2, "forsaken", "lone", "r", 50, 20],
+  dorran: ["Dorran", 2, "forsaken", "iron", "m", 50, 20],
+  varric: ["Rimefang", 2, "beasts", "pack", "m", 50, 0],
+  veska: ["Veska", 2, "beasts", "bear", "r", 60, 20],
+  ysolda: ["Ysolda", 3, "wings", "levy", "r", 70, 30],
+  mara: ["Mara", 3, "wings", "arms", "m", 70, 20],
+  pale: ["Pale Confessor", 3, "plague", "rot", "r", 60, 20],
+  sistervale: ["Sister Vale", 3, "plague", "rot", "r", 70, 30],
+  bram: ["Bram", 3, "forsaken", "lone", "m", 50, 0],
+  motherwax: ["Mother Wax", 3, "forsaken", "undying", "r", 80, 30],
+  torren: ["Torren", 3, "forsaken", "iron", "m", 80, 40],
+  garran: ["Garran", 4, "wings", "drill", "m", 90, 40],
+  mirelle: ["Mirelle", 4, "wings", "drill", "m", 70, 30],
+  othren: ["Othren", 4, "plague", "martyr", "m", 80, 30],
+  rhett: ["Rhett", 4, "forsaken", "undying", "m", 70, 20],
+  grond: ["Grond", 4, "beasts", "bear", "m", 60, 20],
+  castellan: ["Castellan", 5, "forsaken", "iron", "m", 110, 60],
+  warden: ["Warden", 5, "forsaken", "undying", "m", 90, 30],
+  collector: ["Collector", 5, "forsaken", "undying", "r", 70, 20],
+  marshal: ["Ash Marshal", 5, "wings", "drill", "m", 80, 40],
+  pitchmaster: ["Pitchmaster", 5, "wings", "arms", "r", 80, 20],
+  abbess: ["Abbess", 5, "plague", "blood", "r", 90, 30],
+  abbot: ["Silent Abbot", 5, "plague", "martyr", "m", 75, 20],
+  saint: ["The Saint", 5, "plague", "rot", "r", 100, 50],
+  matriarch: ["Matriarch", 5, "beasts", "untamed", "m", 80, 20],
 };
 const KEYS = Object.keys(U);
 const UD = (k) => ({ key: k, name: U[k][0], cost: U[k][1], co: U[k][2], st: U[k][3], range: U[k][4], mana: U[k][5], mana0: U[k][6] });
@@ -582,21 +616,21 @@ const MAXLV = 9;
 /* ── 3. traits ──────────────────────────────────────────────────── */
 const TR = {
   wings: { n: "Wings", full: "Wings of the Commander", co: true, bp: [2, 4, 6], d: "Your Wings units gain Attack, and Armor from 4.", v: ["+20%", "+40% · +10 Armor", "+65% · +25 Armor"] },
-  plague: { n: "Plague", full: "The Scarlet Plague", co: true, bp: [2, 4, 6], d: "Whenever any unit falls, your Plague units heal part of their max Health and gain Attack for the rest of the fight.", v: ["5% · +3%", "9% · +6%", "15% · +10%"] },
-  forsaken: { n: "Forsaken", full: "The Forsaken", co: true, bp: [2, 4, 6], d: "Your Forsaken units take less damage.", v: ["−15%", "−28%", "−45%"] },
-  beasts: { n: "Beasts", full: "The Beastmasters", co: true, bp: [2, 4, 6], d: "Your Beasts, summoned ones too, attack faster.", v: ["+15%", "+30%", "+55%"] },
+  plague: { n: "Plague", full: "The Scarlet Plague", co: true, bp: [2, 4, 6], d: "Whenever any unit falls, your Plague units heal part of their max Health and gain Attack for the rest of the fight.", v: ["6% · +3.5%", "11% · +7%", "18% · +11%"] },
+  forsaken: { n: "Forsaken", full: "The Forsaken", co: true, bp: [2, 4, 6], d: "Your Forsaken units take less damage.", v: ["−12%", "−22%", "−35%"] },
+  beasts: { n: "Beasts", full: "The Beastmasters", co: true, bp: [2, 4, 6], d: "Your Beasts, summoned ones too, attack faster.", v: ["+20%", "+35%", "+60%"] },
   arms: { n: "Combined Arms", bp: [2, 3], d: "All your units gain Attack for each trait you have active.", v: ["+5% each", "+10% each"] },
   levy: { n: "The Levy", bp: [2, 3], d: "At the start of combat, Recruits fill empty slots. Your Levy units gain Health.", v: ["1 Recruit · +200", "2 Recruits · +400"] },
   drill: { n: "The Drill", bp: [2, 4], d: "Hold: every 2.5 seconds, your Drill units gain Armor and Attack. It stacks.", v: ["+8 Armor · +7%", "+15 Armor · +14%"] },
-  blood: { n: "Blood Rites", bp: [2, 3], d: "Blood Rites units pay 1.2% of their max Health with each attack, and deal more damage.", v: ["+50%", "+95%"] },
+  blood: { n: "Blood Rites", bp: [2, 3], d: "Blood Rites units pay 1% of their max Health with each attack, and deal more damage.", v: ["+60%", "+110%"] },
   martyr: { n: "Martyrdom", bp: [2, 4], d: "Whenever one of your units falls, your Martyrdom units gain mana and Attack.", v: ["+15 mana · +7%", "+30 mana · +14%"] },
   rot: { n: "Rot", bp: [2, 4], d: "Attacks leave Rot. Each stack deals damage every second; Rot stacks up to 8.", v: ["Rot units leave 1", "All your units leave 2"] },
-  iron: { n: "Iron Wall", bp: [2, 4], d: "Your front row gains Armor. At 4, Iron Wall units are Spiked: whoever hits them takes damage.", v: ["+30 Armor", "+60 Armor · Spiked"] },
+  iron: { n: "Iron Wall", bp: [2, 4], d: "Your front row gains Armor. At 4, Iron Wall units are Spiked: whoever hits them takes damage.", v: ["+25 Armor", "+50 Armor · Spiked"] },
   lone: { n: "Lone Blades", bp: [2], d: "A Lone Blade with no ally beside it in its row gains Attack and attack speed.", v: ["+70% · +40%"] },
   undying: { n: "Undying", bp: [2, 4], d: "The first time an Undying unit falls, it Rises.", v: ["with 40% Health", "with 75% Health"] },
   pack: { n: "The Pack", bp: [2], d: "Gang Up: your Beasts gain +7% Attack for every other Beast on your side.", v: ["+7% each"] },
   bear: { n: "Bear Tamer", bp: [2], d: "At the start of combat, a Great Bear joins you. It grows with the stage.", v: ["1 Great Bear"] },
-  untamed: { n: "Untamed", bp: [2], d: "Untamed units Hunt: they attack the enemy with the least Health. They gain Attack.", v: ["+15%"] },
+  untamed: { n: "Untamed", bp: [2], d: "Untamed units Hunt: they attack the enemy with the least Health. They gain Attack and attack speed, and take less damage.", v: ["+25% · +25% · −10%"] },
 };
 const COS = ["wings", "plague", "forsaken", "beasts"];
 const CO_STYLES = { wings: ["arms", "levy", "drill"], plague: ["blood", "martyr", "rot"], forsaken: ["iron", "lone", "undying"], beasts: ["pack", "bear", "untamed"] };
@@ -611,40 +645,48 @@ function countTraits(p) {
 
 /* ── 4. items ───────────────────────────────────────────────────── */
 const COMP = {
-  whetstone: { n: "Whetstone", s: { atkP: 0.12 }, d: "+12% Attack" },
+  whetstone: { n: "Whetstone", s: { atkP: 0.15 }, d: "+15% Attack" },
   ironseal: { n: "Iron Seal", s: { armor: 20 }, d: "+20 Armor" },
-  oakheart: { n: "Oakheart", s: { hp: 180 }, d: "+180 Health" },
+  oakheart: { n: "Oakheart", s: { hp: 160 }, d: "+160 Health" },
   candle: { n: "Tallow Candle", s: { mana: 15 }, d: "+15 starting mana" },
   boots: { n: "Vanguard Boots", s: { asP: 0.12 }, d: "+12% attack speed" },
   censer: { n: "Censer", s: { ap: 0.15 }, d: "+15% ability power" },
 };
 const CKEYS = Object.keys(COMP);
+// [name, art, what it does, effect key, the job in a few words]
 const COMBO = {
-  "whetstone+whetstone": ["Black-Maw Fang Necklace", "maw", "Attacks deal 30% more damage to enemies below half Health.", "execute"],
-  "whetstone+ironseal": ["Bag of Spiked Rivets", "rivets", "Spiked: whoever hits it takes damage.", "spiked"],
-  "whetstone+oakheart": ["The Brothers' Swordpins", "heirloom", "Heals for 25% of the damage it deals.", "lifesteal"],
-  "whetstone+candle": ["Swift Blade Signet", "ring", "Each attack gives 6 more mana.", "manahit"],
-  "whetstone+boots": ["Fangs of the Running Pack", "twinfang", "Every third attack strikes twice.", "twin"],
-  "whetstone+censer": ["Hourglass of Red Ash", "ashglass", "Its ability leaves 3 Rot on every enemy it hits.", "abilrot"],
-  "ironseal+ironseal": ["The Broken Seal", "brokenseal", "Starts combat with a shield of 300, for 8 seconds.", "startshield"],
-  "ironseal+oakheart": ["Ashen Bulwark", "bulwark", "Allies beside it in its row gain 20 Armor.", "formation"],
-  "ironseal+candle": ["Choir Mask", "choirmask", "Each cast gives it a shield of 220, for 4 seconds.", "castshield"],
-  "ironseal+boots": ["Gatekeeper's Iron Seal", "gateseal", "Guard: enemies that can reach it attack it first.", "taunt"],
-  "ironseal+censer": ["Copper Offering Bowl", "bowl", "Heals 3% of its max Health every second.", "regen"],
-  "oakheart+oakheart": ["Waxen Reliquary", "waxrel", "The first time it falls, it Rises with 40% Health.", "rise"],
-  "oakheart+candle": ["Supply Satchel", "satchel", "Each cast heals the ally with the least Health for 220.", "castheal"],
-  "oakheart+boots": ["Pack Collar", "collar", "Each kill gives it +20% attack speed.", "frenzy"],
-  "oakheart+censer": ["Mirror of the Next Vessel", "mirror", "Whenever an ally falls, it gains 8% max Health and 6% Attack.", "feed"],
-  "candle+candle": ["The Bell-Eater's Clapper", "clapper", "Gains 4 mana every second.", "manaregen"],
-  "candle+boots": ["Drum of the Third Rank", "drum", "After each cast, +40% attack speed for 4 seconds.", "casthaste"],
-  "candle+censer": ["Lantern of Borrowed Embers", "lantern", "Its ability deals 30% more damage.", "blast"],
-  "boots+boots": ["Cracked War Horn", "warhorn", "After 5 seconds of combat, +30% more attack speed.", "ramp"],
-  "boots+censer": ["Raven-Feather Fetish", "fetish", "Attacks deal 25 extra magic damage, more each stage.", "onhit"],
-  "censer+censer": ["The Pitchmaster's Kettle", "kettle", "+30% more ability power.", "kettle"],
+  "whetstone+whetstone": ["Black-Maw Fang Necklace", "maw", "+40% more Attack. Pure damage.", "deathblade", "Damage"],
+  "whetstone+ironseal": ["Bag of Spiked Rivets", "rivets", "Spiked: whoever hits it in melee takes damage, more each stage.", "spiked", "Thorns"],
+  "whetstone+oakheart": ["The Brothers' Swordpins", "heirloom", "Heals for 20% of all the damage it deals. The first time it drops below 40% Health, it gains a shield of 25% of its max Health.", "lifesteal", "Sustain"],
+  "whetstone+candle": ["Swift Blade Signet", "ring", "Each attack gives 5 more mana.", "manahit", "Faster casts"],
+  "whetstone+boots": ["Fangs of the Running Pack", "twinfang", "Each attack makes it 6% faster, with no limit.", "rageblade", "Ramping speed"],
+  "whetstone+censer": ["Hourglass of Red Ash", "ashglass", "Its ability leaves 3 Rot and Wounds everything it hits (healing −33% for 5 s).", "abilrot", "Anti-heal"],
+  "ironseal+ironseal": ["The Broken Seal", "brokenseal", "+20 more Armor. Starts each fight with a shield of 25% of its max Health, for 8 s.", "brokenseal", "Tank"],
+  "ironseal+oakheart": ["Ashen Bulwark", "bulwark", "Allies beside it in its row gain 20 Armor.", "formation", "Protect a row"],
+  "ironseal+candle": ["Choir Mask", "choirmask", "Each cast gives it a shield of 15% of its max Health, for 4 s.", "castshield", "Caster tank"],
+  "ironseal+boots": ["Gatekeeper's Iron Seal", "gateseal", "Guard: enemies that can reach it attack it first. Each hit it takes gives +1 Armor, up to 40.", "taunt", "Taunt"],
+  "ironseal+censer": ["Copper Offering Bowl", "bowl", "Heals 3% of its max Health every second.", "regen", "Regeneration"],
+  "oakheart+oakheart": ["Waxen Reliquary", "waxrel", "The first time it falls, it Rises with 40% Health.", "rise", "Second life"],
+  "oakheart+candle": ["Supply Satchel", "satchel", "Each cast heals the ally with the least Health, more each stage.", "castheal", "Healer"],
+  "oakheart+boots": ["Pack Collar", "collar", "Each kill gives +20% attack speed and heals 15% of its max Health.", "frenzy", "Snowball"],
+  "oakheart+censer": ["Mirror of the Next Vessel", "mirror", "Whenever an ally falls, it gains 8% max Health and 6% Attack.", "feed", "Grows as allies fall"],
+  "candle+candle": ["The Bell-Eater's Clapper", "clapper", "10 less max mana. After each cast it gets 10 mana back.", "bluebuff", "Cast again and again"],
+  "candle+boots": ["Drum of the Third Rank", "drum", "After each cast, +40% attack speed for 4 s.", "casthaste", "Attack after casting"],
+  "candle+censer": ["Lantern of Borrowed Embers", "lantern", "Its ability deals 30% more and can critically strike. +15% crit chance.", "abilcrit", "Ability crits"],
+  "boots+boots": ["Cracked War Horn", "warhorn", "It and the allies beside it attack 15% faster. After 5 s it gets +30% more.", "zeke", "Team speed"],
+  "boots+censer": ["Raven-Feather Fetish", "fetish", "Attacks deal extra magic damage and Sunder (the target's Armor −30% for 3 s).", "onhit", "Armor break"],
+  "censer+censer": ["The Pitchmaster's Kettle", "kettle", "+30% more ability power.", "kettle", "Ability power"],
+};
+// special tools from loot: not worn, used on a unit
+const TOOLS = {
+  "x:pincers": { n: "Reiner's Pincers", art: "i_redknife", d: "Use on a unit to take all its trinkets back." },
+  "x:hammer": { n: "The Smith's Hammer", art: "i_whetstone", d: "Use on a unit to reforge its trinkets into new random ones." },
 };
 const pairKey = (a, b) => [a, b].sort((x, y) => CKEYS.indexOf(x) - CKEYS.indexOf(y)).join("+");
 const isComp = (it) => !!COMP[it];
+const isTool = (it) => !!TOOLS[it];
 function itemInfo(it) {
+  if (TOOLS[it]) return { ...TOOLS[it], tool: true };
   if (COMP[it]) return { n: COMP[it].n, art: "i_" + it, d: COMP[it].d, comp: true };
   const c = COMBO[it];
   const [a, b] = it.split("+");
@@ -657,35 +699,52 @@ function itemInfo(it) {
   if (s.mana) st.push("+" + s.mana + " mana");
   if (s.asP) st.push("+" + Math.round(s.asP * 100) + "% speed");
   if (s.ap) st.push("+" + Math.round(s.ap * 100) + "% power");
-  return { n: c[0], art: "i_" + c[1], d: c[2], stats: st.join(" · "), sp: c[3], s, from: [a, b] };
+  return { n: c[0], art: "i_" + c[1], d: c[2], stats: st.join(" · "), sp: c[3], job: c[4], s, from: [a, b] };
 }
 const randComp = () => pick(CKEYS);
 const randDone = () => pairKey(randComp(), randComp());
 
 /* ── 5. pacts (augments) ────────────────────────────────────────── */
+// tier 1 at 2-1 (silver), 2 at 3-2 (gold), 3 at 4-2 (prismatic)
 const PACTS = [
-  { id: "advance", n: "Wren's Advance", d: "Gain 15 gold now.", art: "i_blackcoin", f: (p) => (p.gold += 15) },
-  { id: "tab", n: "The Keeper's Tab", d: "Gain 2 more gold every round.", art: "i_paybook", f: (p) => (p.mods.goldRound += 2) },
-  { id: "tankard", n: "An Old Tankard", d: "Heal 20 Health (up to 100).", art: "i_charm", f: (p) => (p.hp = Math.min(100, p.hp + 20)) },
-  { id: "drive", n: "Recruiting Drive", d: "Two random 3-cost units join your bench.", art: "i_pennant", f: (p) => { giftUnit(p, 3); giftUnit(p, 3); } },
-  { id: "wagon", n: "The Black Wagon", d: "Gain a random finished trinket.", art: "i_satchel", f: (p) => p.items.push(randDone()) },
-  { id: "cache", n: "Smuggled Cache", d: "Gain 2 random components and 3 gold.", art: "i_bowl2", f: (p) => { p.items.push(randComp(), randComp()); p.gold += 3; } },
-  { id: "draghul", n: "Draghul's Pact", d: "Your units gain +20% Attack. Lose 8 Health now.", art: "i_redknife", f: (p) => { p.mods.atkP += 0.2; p.hp = Math.max(1, p.hp - 8); } },
-  { id: "rations", n: "Iron Rations", d: "Your units gain +150 max Health.", art: "i_oakheart", f: (p) => (p.mods.hp += 150) },
-  { id: "road", n: "The Swift Road", d: "Your units attack 12% faster.", art: "i_boots", f: (p) => (p.mods.asP += 0.12) },
-  { id: "bells", n: "Ring the Bells", d: "Your units start combat with 25 more mana.", art: "i_gravebell", f: (p) => (p.mods.mana += 25) },
-  { id: "list", n: "Reiner's List", d: "Your first reroll each round is free.", art: "i_maptseal", f: (p) => (p.mods.freeRoll = 1) },
-  { id: "ranks", n: "Climb the Ranks", d: "Gain 10 XP now. Buying XP gives 1 more.", art: "i_drum", f: (p) => { p.mods.xpBonus += 1; addXp(p, 10); } },
-  { id: "crest_wings", n: "Crest of the Wings", d: "Counts as one more Wings unit.", art: "i_pennant", f: (p) => (p.crests.wings = (p.crests.wings || 0) + 1) },
-  { id: "crest_plague", n: "Crest of the Plague", d: "Counts as one more Plague unit.", art: "i_censer", f: (p) => (p.crests.plague = (p.crests.plague || 0) + 1) },
-  { id: "crest_forsaken", n: "Crest of the Forsaken", d: "Counts as one more Forsaken unit.", art: "i_ironseal", f: (p) => (p.crests.forsaken = (p.crests.forsaken || 0) + 1) },
-  { id: "crest_beasts", n: "Crest of the Beasts", d: "Counts as one more Beast.", art: "i_fang", f: (p) => (p.crests.beasts = (p.crests.beasts || 0) + 1) },
-  { id: "bounty", n: "Veska's Bounty", d: "Every fight you win pays 3 gold.", art: "i_collar", f: (p) => (p.mods.winGold += 3) },
-  { id: "spade", n: "The Gravedigger's Spade", d: "The first of your units to fall each combat rises with 50% Health.", art: "i_waxrel", f: (p) => (p.mods.spade = 1) },
-  { id: "pitch", n: "Pitch and Cinder", d: "At the start of combat, every enemy loses 8% of its max Health.", art: "i_kettle", f: (p) => (p.mods.pitch = 0.08) },
-  { id: "ledger", n: "The Moneylender's Ledger", d: "Interest goes up to 7 gold instead of 5.", art: "i_lantern", f: (p) => (p.mods.interestCap = 7) },
+  // ── silver: small, steady boons
+  { id: "advance", t: 1, n: "Wren's Advance", d: "Gain 12 gold now.", art: "i_blackcoin", f: (p) => (p.gold += 12) },
+  { id: "tankard", t: 1, n: "An Old Tankard", d: "Heal 20 Health (up to 100), and gain 6 gold.", art: "i_charm", f: (p) => { p.hp = Math.min(100, p.hp + 20); p.gold += 6; } },
+  { id: "cache", t: 1, n: "Smuggled Cache", d: "Gain 2 random components.", art: "i_bowl2", f: (p) => p.items.push(randComp(), randComp()) },
+  { id: "rations", t: 1, n: "Iron Rations", d: "Your units gain +120 max Health.", art: "i_oakheart", f: (p) => (p.mods.hp += 120) },
+  { id: "road", t: 1, n: "The Swift Road", d: "Your units attack 10% faster.", art: "i_boots", f: (p) => (p.mods.asP += 0.1) },
+  { id: "bells", t: 1, n: "Ring the Bells", d: "Your units start each fight with 20 more mana.", art: "i_gravebell", f: (p) => (p.mods.mana += 20) },
+  { id: "list", t: 1, n: "Reiner's List", d: "Your first two rerolls each round are free.", art: "i_maptseal", f: (p) => (p.mods.freeRoll = 2) },
+  { id: "feather", t: 1, n: "Light Infantry", d: "Your 1- and 2-cost units attack 20% faster and take 8% less damage.", art: "i_pennant", f: (p) => (p.mods.feather = 1) },
+  { id: "scoped", t: 1, n: "Scoped Crossbows", d: "Your ranged units gain +20% Attack.", art: "i_fang", f: (p) => (p.mods.scoped = 1) },
+  { id: "pitch", t: 1, n: "Pitch and Cinder", d: "At the start of each fight, every enemy loses 10% of its max Health.", art: "i_kettle", f: (p) => (p.mods.pitch = 0.1) },
+  // ── gold: a real change of plan
+  { id: "tab", t: 2, n: "The Keeper's Tab", d: "Gain 2 more gold every round.", art: "i_paybook", f: (p) => (p.mods.goldRound += 2) },
+  { id: "drive", t: 2, n: "Recruiting Drive", d: "Two random 4-cost units join your bench.", art: "i_pennant", f: (p) => { giftUnit(p, 4); giftUnit(p, 4); } },
+  { id: "wagon", t: 2, n: "The Black Wagon", d: "Gain a random finished trinket and Reiner's Pincers.", art: "i_satchel", f: (p) => p.items.push(randDone(), "x:pincers") },
+  { id: "draghul", t: 2, n: "Draghul's Pact", d: "Your units gain +20% Attack. Lose 8 Health now.", art: "i_redknife", f: (p) => { p.mods.atkP += 0.2; p.hp = Math.max(1, p.hp - 8); } },
+  { id: "ranks", t: 2, n: "Climb the Ranks", d: "Gain 10 XP now. Buying XP gives 1 more.", art: "i_drum", f: (p) => { p.mods.xpBonus += 1; addXp(p, 10); } },
+  { id: "bounty", t: 2, n: "Veska's Bounty", d: "Every fight you win pays 3 gold.", art: "i_collar", f: (p) => (p.mods.winGold += 3) },
+  { id: "spade", t: 2, n: "The Gravedigger's Spade", d: "The first of your units to fall each fight rises with 50% Health.", art: "i_waxrel", f: (p) => (p.mods.spade = 1) },
+  { id: "ledger", t: 2, n: "The Moneylender's Ledger", d: "Interest goes up to 7 gold instead of 5. Gain 6 gold now.", art: "i_lantern", f: (p) => { p.mods.interestCap = 7; p.gold += 6; } },
+  { id: "unbanded", t: 2, n: "The Unbanded", d: "Your units with no active trait gain +300 Health and attack 35% faster.", art: "i_charm", f: (p) => (p.mods.unbanded = 1) },
+  { id: "thrill", t: 2, n: "Thrill of the Hunt", d: "Whenever one of your units kills, it heals, more each stage.", art: "i_collar", f: (p) => (p.mods.thrill = 1) },
+  { id: "frontline", t: 2, n: "Hold the Line", d: "Your front row gains +20 Armor and 10% more max Health.", art: "i_ironseal", f: (p) => (p.mods.frontline = 1) },
+  { id: "secondwind", t: 2, n: "Second Wind", d: "Ten seconds into each fight, your units heal 30% of their missing Health.", art: "i_bowl", f: (p) => (p.mods.secondWind = 1) },
+  { id: "crest_wings", t: 2, n: "Crest of the Wings", d: "Counts as one more Wings unit.", art: "i_pennant", f: (p) => (p.crests.wings = (p.crests.wings || 0) + 1) },
+  { id: "crest_plague", t: 2, n: "Crest of the Plague", d: "Counts as one more Plague unit.", art: "i_censer", f: (p) => (p.crests.plague = (p.crests.plague || 0) + 1) },
+  { id: "crest_forsaken", t: 2, n: "Crest of the Forsaken", d: "Counts as one more Forsaken unit.", art: "i_ironseal", f: (p) => (p.crests.forsaken = (p.crests.forsaken || 0) + 1) },
+  { id: "crest_beasts", t: 2, n: "Crest of the Beasts", d: "Counts as one more Beast.", art: "i_fang", f: (p) => (p.crests.beasts = (p.crests.beasts || 0) + 1) },
+  // ── prismatic: the game turns on these
+  { id: "newrecruit", t: 3, n: "One More at the Table", d: "You can field one more unit than your level allows.", art: "i_pennant", f: (p) => (p.mods.slots = (p.mods.slots || 0) + 1) },
+  { id: "plenty", t: 3, n: "Wagons of Plenty", d: "Gain two random finished trinkets and the Smith's Hammer.", art: "i_satchel", f: (p) => p.items.push(randDone(), randDone(), "x:hammer") },
+  { id: "phoenix", t: 3, n: "The Ash Rite", d: "Every one of your units rises once, with 30% Health.", art: "i_waxrel", f: (p) => (p.mods.phoenix = 1) },
+  { id: "crown", t: 3, n: "The Saint's Crown", d: "Your 5-cost units start every fight with full mana. Gain a random 5-cost unit.", art: "i_gravebell", f: (p) => { p.mods.crown = 1; giftUnit(p, 5); } },
+  { id: "banner", t: 3, n: "The True Banner", d: "Your two biggest traits each count one more unit.", art: "i_pennant", f: (p) => { const tc = countTraits(p); Object.keys(tc).sort((a, b) => tc[b] - tc[a]).slice(0, 2).forEach((k) => (p.crests[k] = (p.crests[k] || 0) + 1)); } },
+  { id: "bargain", t: 3, n: "Draghul's Bargain", d: "Your units gain +30% Attack and heal for 15% of the damage they deal. Lose 10 Health now.", art: "i_redknife", f: (p) => { p.mods.atkP += 0.3; p.mods.omni = (p.mods.omni || 0) + 0.15; p.hp = Math.max(1, p.hp - 10); } },
+  { id: "treasury", t: 3, n: "Wren's Treasury", d: "Gain 30 gold now.", art: "i_blackcoin", f: (p) => (p.gold += 30) },
 ];
-
+const PACT_TIER = { 1: "Silver pact", 2: "Gold pact", 3: "Prismatic pact" };
 /* ── 6. rounds ──────────────────────────────────────────────────── */
 // PvE creeps: [art key, name, hp, atk, armor, range, ability]
 const CREEPS = {
@@ -705,15 +764,15 @@ const PVE = {
   "1-2": { name: "Black Road cutpurses", units: [[0, 1, "cutpurse"], [0, 2, "marauder"], [0, 3, "cutpurse"]], loot: { comp: 1, gold: 2 } },
   "1-3": { name: "The tollhouse", units: [[0, 1, "tollguard"], [0, 3, "tollguard"], [1, 2, "marauder"], [0, 2, "warhound"]], loot: { comp: 1, gold: 2 } },
   "2-7": { name: "The Gallows Hound", units: [[0, 2, "hound"], [0, 1, "warhound"], [0, 3, "warhound"]], loot: { comp: 1, gold: 4 } },
-  "3-7": { name: "The Bog Wyrm", units: [[0, 2, "wyrm"], [0, 0, "hatchling"], [0, 4, "hatchling"]], loot: { comp: 2 } },
+  "3-7": { name: "The Bog Wyrm", units: [[0, 2, "wyrm"], [0, 0, "hatchling"], [0, 4, "hatchling"]], loot: { comp: 2, tool: "x:pincers" } },
   "4-7": { name: "The Ash Golem", units: [[0, 2, "golem"], [0, 1, "hatchling"], [0, 3, "hatchling"]], loot: { done: 1, gold: 3 } },
-  "5-7": { name: "The Bell-Eater", units: [[0, 2, "belleater"], [0, 0, "hatchling"], [0, 4, "hatchling"]], loot: { done: 1, comp: 1 } },
+  "5-7": { name: "The Bell-Eater", units: [[0, 2, "belleater"], [0, 0, "hatchling"], [0, 4, "hatchling"]], loot: { done: 1, comp: 1, tool: "x:hammer" } },
   "6-7": { name: "The Bell-Eater, woken", units: [[0, 2, "belleater2"], [0, 1, "wyrm"], [0, 3, "wyrm"]], loot: { done: 2 } },
   "7-7": { name: "The Bell-Eater, woken", units: [[0, 2, "belleater2"], [0, 1, "golem"], [0, 3, "golem"]], loot: { done: 2 } },
 };
 function buildSchedule() {
   const s = [{ st: 1, n: 1, pve: "1-1" }, { st: 1, n: 2, pve: "1-2" }, { st: 1, n: 3, pve: "1-3" }];
-  for (let st = 2; st <= 7; st++) for (let n = 1; n <= 7; n++) s.push({ st, n, pve: n === 7 ? st + "-7" : null, pact: (st === 2 && n === 1) || (st === 3 && n === 2) || (st === 4 && n === 2), wagon: n === 4 });
+  for (let st = 2; st <= 7; st++) for (let n = 1; n <= 7; n++) s.push({ st, n, pve: n === 7 ? st + "-7" : null, pact: st === 2 && n === 1 ? 1 : st === 3 && n === 2 ? 2 : st === 4 && n === 2 ? 3 : 0, wagon: n === 4 });
   return s;
 }
 const STAGEDMG = [0, 0, 1, 2, 4, 6, 8, 11, 16];
@@ -728,17 +787,23 @@ function mkPlayer(name, cap, isHuman) {
     mods: { atkP: 0, hp: 0, asP: 0, mana: 0, goldRound: 0, xpBonus: 0, freeRoll: 0, winGold: 0, spade: 0, pitch: 0, interestCap: 5 }, ai: null, last: null, hist: [] };
 }
 function newUnit(key, star = 1) { return { uid: ++G.uid, key, star, items: [] }; }
-function newGame(capKey, seed) {
+const DIFF = [
+  { n: "Green recruits", d: "The rivals buy what they like and level slowly. A gentle table.", skill: [0.3, 0.55], lv: -1 },
+  { n: "Seasoned captains", d: "The rivals know the road: they chase pairs, save gold and roll down. The usual table.", skill: [0.65, 1], lv: 0 },
+  { n: "Hardened veterans", d: "The rivals play sharp, level early and spend hard when it counts.", skill: [0.92, 1], lv: 1 },
+];
+function newGame(capKey, seed, diff = 1) {
   seed = seed ?? Math.floor(Math.random() * 1e9);
   seedRng(seed);
-  G = { seed, uid: 0, ri: 0, sched: buildSchedule(), players: [], pool: {}, phase: "plan", log: [], opp: null, fights: null, done: false };
+  G = { seed, diff, uid: 0, ri: 0, sched: buildSchedule(), players: [], pool: {}, phase: "plan", log: [], opp: null, fights: null, done: false };
   for (const k of KEYS) G.pool[k] = POOLSIZE[UD(k).cost];
   G.players.push(mkPlayer("You", capKey, true));
   const rivals = shuffle(Object.keys(CAPS).filter((c) => c !== capKey)).slice(0, 7);
   for (const c of rivals) {
     const p = mkPlayer(CAPS[c], c, false);
     const co = pick(COS);
-    p.ai = { co, st: pick(CO_STYLES[co]), skill: 0.65 + R() * 0.35, rollAt: pick([3, 4, 4, 5]) };
+    const D = DIFF[diff];
+    p.ai = { co, st: pick(CO_STYLES[co]), skill: D.skill[0] + R() * (D.skill[1] - D.skill[0]), rollAt: diff === 2 ? pick([3, 4]) : pick([3, 4, 4, 5]) };
     G.players.push(p);
   }
   // everyone starts with one random 1-cost unit on the board
@@ -768,6 +833,7 @@ function rollSlot(level) {
 function rollShop(p) { p.shop = Array.from({ length: 5 }, () => rollSlot(p.level)); }
 const allUnits = (p) => [...p.board, ...p.bench].filter(Boolean);
 const boardCount = (p) => p.board.filter(Boolean).length;
+const maxUnits = (p) => Math.min(10, p.level + (p.mods.slots || 0));
 const copies = { 1: 1, 2: 3, 3: 9 };
 function wouldMerge(p, key) { return allUnits(p).filter((u) => u.key === key && u.star === 1).length >= 2; }
 function buy(p, i) {
@@ -776,7 +842,7 @@ function buy(p, i) {
   const cost = UD(k).cost;
   if (p.gold < cost || G.pool[k] <= 0) return false;
   const bi = p.bench.indexOf(null);
-  const room = boardCount(p) < p.level ? p.board.findIndex((x, j) => !x && slotOk(p, j, k)) : -1;
+  const room = boardCount(p) < maxUnits(p) ? p.board.findIndex((x, j) => !x && slotOk(p, j, k)) : -1;
   if (bi < 0 && !wouldMerge(p, k) && (room < 0 || !p.human)) return false;
   p.gold -= cost; G.pool[k]--; p.shop[i] = null;
   const u = newUnit(k);
@@ -816,6 +882,11 @@ function giveItemTo(list, it, p) {
   if (isComp(it)) { const j = list.findIndex(isComp); if (j >= 0) { list[j] = pairKey(list[j], it); return; } }
   list.push(it);
 }
+function useTool(p, it, u) {
+  if (it === "x:pincers") { p.items.push(...u.items); u.items = []; return true; }
+  if (it === "x:hammer") { if (!u.items.length) return false; u.items = u.items.map((x) => (isComp(x) ? randComp() : randDone())); return true; }
+  return false;
+}
 function canTakeItem(u, it) { return u.items.length < 3 || (isComp(it) && u.items.some(isComp)); }
 function sellValue(u) { const c = UD(u.key).cost; return c * copies[u.star] - (u.star > 1 && c > 1 ? 1 : 0); }
 function sell(p, where, i) {
@@ -827,7 +898,7 @@ function sell(p, where, i) {
   p[where][i] = null;
 }
 function reroll(p) {
-  if (p.mods.freeRoll && !p.rolled) { p.rolled = 1; rollShop(p); return true; }
+  if (p.mods.freeRoll && p.freeUsed < p.mods.freeRoll) { p.freeUsed++; p.rolled++; rollShop(p); return true; }
   if (p.gold < 2) return false;
   p.gold -= 2; p.rolled++; rollShop(p); return true;
 }
@@ -855,7 +926,7 @@ function giftUnit(p, cost) {
 }
 function autoFill(p) {
   // before a fight, empty board slots are filled from the bench (strongest first)
-  while (boardCount(p) < p.level) {
+  while (boardCount(p) < maxUnits(p)) {
     const bi = p.bench.map((u, i) => [u, i]).filter(([u]) => u).sort((a, b) => unitValue(b[0]) - unitValue(a[0]))[0];
     if (!bi) break;
     const [u, i] = bi;
@@ -875,16 +946,32 @@ function mkFighter(src, side, slot, p, S) {
   const b = baseStats(src.key, src.star);
   const f = { fid: ++S.fidc, side, key: src.key, star: src.star, name: d.name, cost: d.cost, co: d.co, st: d.st, range: d.range, row: slot >= 5 ? 1 : 0, col: slot % 5,
     maxHp: b.hp, atk: b.atk, armor: b.armor, as: b.as, mana: d.mana0, maxMana: d.mana, ap: 0, atkP: 0, asP: 0, dmgRed: 0, alive: true, cd: 0.25 + R() * 0.3, stun: 0, shields: [], buffs: [], rot: null,
-    sp: new Set(), items: src.items.slice(), hitN: 0, art: src.key, rise: 0, risen: false, summon: false, moveT: 0, tgt: null, hunt: false, silence: 0, beast: d.co === "beasts", owner: p };
+    sp: new Set(), items: src.items.slice(), hitN: 0, art: src.key, rise: 0, risen: false, summon: false, moveT: 0, tgt: null, hunt: false, silence: 0, beast: d.co === "beasts", owner: p,
+    crit: 0.2, critDmg: 1.4, wound: 0, sunder: 0, lock: 0, omni: 0, stackAS: 0 };
   for (const it of src.items) {
     const info = itemInfo(it);
     const s = info.comp ? COMP[it].s : info.s;
     if (s.atkP) f.atkP += s.atkP; if (s.armor) f.armor += s.armor; if (s.hp) f.maxHp += s.hp; if (s.mana) f.mana += s.mana; if (s.asP) f.asP += s.asP; if (s.ap) f.ap += s.ap;
     if (info.sp) f.sp.add(info.sp);
   }
+  // finished trinkets' own effects that are just numbers
   if (f.sp.has("kettle")) f.ap += 0.3;
+  if (f.sp.has("deathblade")) f.atkP += 0.4;
   if (f.sp.has("rise")) f.rise = Math.max(f.rise, 0.4);
-  if (p) { f.atkP += p.mods.atkP; f.maxHp += p.mods.hp; f.asP += p.mods.asP; f.mana += p.mods.mana; }
+  if (f.sp.has("bluebuff")) f.maxMana = Math.max(20, f.maxMana - 10);
+  if (f.sp.has("lifesteal")) f.omni += 0.2;
+  if (f.sp.has("abilcrit")) f.crit += 0.15;
+  if (f.sp.has("brokenseal")) f.armor += 20;
+  if (f.sp.has("taunt")) f.sp.add("titan");
+  if (p) {
+    const m = p.mods;
+    f.atkP += m.atkP; f.maxHp += m.hp; f.asP += m.asP; f.mana += m.mana; f.omni += m.omni || 0;
+    if (m.feather && d.cost <= 2) { f.asP += 0.2; f.dmgRed += 0.08; }
+    if (m.frontline && slot < 5) { f.armor += 20; f.maxHp *= 1.1; }
+    if (m.phoenix) f.rise = Math.max(f.rise, 0.3);
+    if (m.crown && d.cost === 5) f.mana = f.maxMana;
+    if (m.scoped && d.range === "r") f.atkP += 0.2;
+  }
   f.hp = f.maxHp;
   return f;
 }
@@ -898,7 +985,8 @@ function mkSummon(S, side, kind, owner) {
   }[kind];
   const sc = owner ? [1, 1.5, 2.3][owner.star - 1] : 1;
   const f = { fid: ++S.fidc, side, key: kind, star: 1, name: T.name, cost: 0, co: T.co, st: null, range: "m", row: 0, col: 0, maxHp: Math.round(T.hp * sc), atk: Math.round(T.atk * sc), armor: T.armor, as: 0.75, mana: 0, maxMana: 0, ap: 0, atkP: 0, asP: 0, dmgRed: 0,
-    alive: true, cd: 0.4, stun: 0, shields: [], buffs: [], rot: null, sp: new Set(), items: [], hitN: 0, art: T.art, rise: 0, risen: false, summon: true, moveT: 0, tgt: null, hunt: false, silence: 0, beast: T.co === "beasts", owner: S.owner[side] };
+    alive: true, cd: 0.4, stun: 0, shields: [], buffs: [], rot: null, sp: new Set(), items: [], hitN: 0, art: T.art, rise: 0, risen: false, summon: true, moveT: 0, tgt: null, hunt: false, silence: 0, beast: T.co === "beasts", owner: S.owner[side],
+    crit: 0.1, critDmg: 1.4, wound: 0, sunder: 0, lock: 0, omni: 0, stackAS: 0 };
   f.hp = f.maxHp;
   return f;
 }
@@ -906,32 +994,33 @@ function mkCreep(S, kind, row, col) {
   const c = CREEPS[kind], st = S.stage;
   const scale = kind.startsWith("belleater") ? 1 + Math.max(0, st - 5) * 0.35 : 1;
   const f = { fid: ++S.fidc, side: 1, key: kind, star: 1, name: c[1], cost: 0, co: null, st: null, range: c[5], row, col, maxHp: Math.round(c[2] * scale), atk: Math.round(c[3] * scale), armor: c[4], as: 0.7, mana: 0, maxMana: c[6] ? 100 : 0, ap: 0, atkP: 0, asP: 0, dmgRed: 0,
-    alive: true, cd: 0.5, stun: 0, shields: [], buffs: [], rot: null, sp: new Set(), items: [], hitN: 0, art: c[0], rise: 0, risen: false, summon: false, creep: c[6] || true, moveT: 0, tgt: null, hunt: false, silence: 0, beast: false, owner: null };
+    alive: true, cd: 0.5, stun: 0, shields: [], buffs: [], rot: null, sp: new Set(), items: [], hitN: 0, art: c[0], rise: 0, risen: false, summon: false, creep: c[6] || true, moveT: 0, tgt: null, hunt: false, silence: 0, beast: false, owner: null,
+    crit: 0.1, critDmg: 1.4, wound: 0, sunder: 0, lock: 0, omni: 0, stackAS: 0 };
   f.hp = f.maxHp;
   return f;
 }
 
 /* abilities: n name, t(star index 0..2) text, c(u, S) cast */
 const ABIL = {
-  rusk: { n: "Call the Levy", v: [[1, 1, 2]], t: (s) => `Calls ${["a Recruit", "a tougher Recruit", "two tough Recruits"][s]} into an empty slot.`, c: (u, S) => { for (let i = 0; i < ABV(u, [1, 1, 2]); i++) S.summon(u.side, "recruit", u); } },
+  rusk: { n: "Call the Levy", t: (s) => `Calls ${["a Recruit", "a tougher Recruit", "two tough Recruits"][s]} into an empty slot. Recruits draw the enemy's attacks for 2 seconds.`, c: (u, S) => { for (let i = 0; i < ABV(u, [1, 1, 2]); i++) { const r = S.summon(u.side, "recruit", u); if (r) { r.maxHp *= 1.3; r.hp = r.maxHp; S.buff(r, { taunt: 1 }, 2); } } } },
   tamsin: { n: "Wages Paid", t: (s) => `All allies gain +${[15, 22, 35][s]}% Attack for the rest of the fight.`, c: (u, S) => S.allies(u).forEach((a) => (a.atkP += ABV(u, [0.15, 0.22, 0.35]))) },
-  isel: { n: "Name the Dead", t: (s) => `Heals all allies for ${[60, 90, 150][s]}, plus ${[20, 30, 50][s]} for every unit that has fallen.`, c: (u, S) => { const n = S.dead; S.allies(u).forEach((a) => S.heal(a, S.pw(u, ABV(u, [60, 90, 150]) + n * ABV(u, [20, 30, 50])), u)); } },
-  penitent: { n: "Penance", t: (s) => `Loses 8% of his Health. All allies gain +${[20, 30, 50][s]}% Attack for 4 seconds.`, c: (u, S) => { S.dmg(null, u, u.maxHp * 0.08, "true", { noKill: true }); S.allies(u).forEach((a) => S.buff(a, { atkP: ABV(u, [0.2, 0.3, 0.5]) }, 4)); } },
+  isel: { n: "Name the Dead", t: (s) => `Heals all allies for ${[90, 135, 220][s]}, plus ${[25, 40, 70][s]} for every unit that has fallen.`, c: (u, S) => { const n = S.dead; S.allies(u).forEach((a) => S.heal(a, S.pw(u, ABV(u, [90, 135, 220]) + n * ABV(u, [25, 40, 70])), u)); } },
+  penitent: { n: "Penance", t: (s) => `Lashes himself for 8% of his Health. He and the allies beside him gain +${[35, 50, 90][s]}% Attack and attack speed for 5 seconds.`, c: (u, S) => { S.dmg(null, u, u.maxHp * 0.08, "true", { noKill: true }); [u, ...S.beside(u)].forEach((a) => S.buff(a, { atkP: ABV(u, [0.35, 0.5, 0.9]), asP: ABV(u, [0.35, 0.5, 0.9]) }, 5)); } },
   sereth: { n: "Cinder Rite", t: (s) => `Burns his target and the units beside it for ${[160, 240, 380][s]}. He takes 40.`, c: (u, S) => { const t = S.target(u); if (!t) return; [t, ...S.beside(t)].forEach((x) => S.dmg(u, x, S.pw(u, ABV(u, [160, 240, 380])), "magic", { abil: true })); S.dmg(null, u, 40, "true", { noKill: true }); } },
   orric: { n: "Open the Gate", t: (s) => `Shields himself and the ally with the least Health for ${[220, 320, 520][s]}, for 4 seconds.`, c: (u, S) => { const a = S.lowestAlly(u, true); S.shield(u, S.pw(u, ABV(u, [220, 320, 520])), 4); if (a && a !== u) S.shield(a, S.pw(u, ABV(u, [220, 320, 520])), 4); } },
   nara: { n: "Wolf-Sister", t: (s) => `Calls a March Wolf${s === 2 ? " (much stronger)" : ""}. Your Beasts heal ${[80, 120, 200][s]}.`, c: (u, S) => { S.summon(u.side, "wolf", u); S.allies(u).filter((a) => a.beast).forEach((a) => S.heal(a, S.pw(u, ABV(u, [80, 120, 200])), u)); } },
-  hessa: { n: "Crowmark", t: (s) => `Her crows strike the enemy with the least Health for ${[200, 300, 480][s]}.`, c: (u, S) => { const t = S.lowestEnemy(u); if (t) S.dmg(u, t, S.pw(u, ABV(u, [200, 300, 480])), "magic", { abil: true, fx: "crow" }); } },
+  hessa: { n: "Crowmark", t: (s) => `Her crows strike the enemy with the least Health for ${[180, 270, 430][s]}.`, c: (u, S) => { const t = S.lowestEnemy(u); if (t) S.dmg(u, t, S.pw(u, ABV(u, [180, 270, 430])), "magic", { abil: true, fx: "crow" }); } },
   corven: { n: "Ride Down", t: (s) => `Rides down his target: ${[280, 420, 650][s]} damage and Snared for 1 second. Allies beside him attack 15% faster for 4 seconds.`, c: (u, S) => { const t = S.target(u); if (t) { S.dmg(u, t, S.pw(u, ABV(u, [280, 420, 650])), "magic", { abil: true }); S.stun(t, 1); } S.beside(u).forEach((a) => S.buff(a, { asP: 0.15 }, 4)); } },
   edris: { n: "Pike Wall", t: (s) => `He and the allies beside him gain ${[50, 80, 130][s]} Armor for 5 seconds. His attacks deal +40% meanwhile.`, c: (u, S) => { [u, ...S.beside(u)].forEach((a) => S.buff(a, { armor: ABV(u, [50, 80, 130]) }, 5)); S.buff(u, { atkP: 0.4 }, 5); } },
   kestrel: { n: "Fuse", t: (s) => `Plants a fuse: ${[200, 300, 480][s]} to her target and ${[100, 150, 240][s]} to the units beside it. All of them get 2 Rot.`, c: (u, S) => { const t = S.target(u); if (!t) return; S.dmg(u, t, S.pw(u, ABV(u, [200, 300, 480])), "magic", { abil: true, fx: "fire" }); S.rotOn(t, 2, u); S.beside(t).forEach((x) => { S.dmg(u, x, S.pw(u, ABV(u, [100, 150, 240])), "magic", { abil: true, fx: "fire" }); S.rotOn(x, 2, u); }); } },
-  alwen: { n: "Choose a Relic", t: (s) => `All allies gain a shield of ${[110, 160, 260][s]} for 5 seconds.`, c: (u, S) => S.allies(u).forEach((a) => S.shield(a, S.pw(u, ABV(u, [110, 160, 260])), 5)) },
+  alwen: { n: "Choose a Relic", t: (s) => `All allies gain a shield of ${[150, 220, 360][s]} for 5 seconds.`, c: (u, S) => S.allies(u).forEach((a) => S.shield(a, S.pw(u, ABV(u, [150, 220, 360])), 5)) },
   maela: { n: "Snare Wire", t: (s) => `Snares the enemy with the most Attack for ${[1.5, 2, 2.5][s]} seconds and deals ${[180, 270, 430][s]}.`, c: (u, S) => { const t = S.strongestEnemy(u); if (t) { S.stun(t, ABV(u, [1.5, 2, 2.5])); S.dmg(u, t, S.pw(u, ABV(u, [180, 270, 430])), "magic", { abil: true }); } } },
-  dorran: { n: "Shatter", t: (s) => `Gains 25 Armor for the rest of the fight, then hits his target for ${[120, 180, 300][s]} plus double his Armor.`, c: (u, S) => { u.armor += 25; const t = S.target(u); if (t) S.dmg(u, t, S.pw(u, ABV(u, [120, 180, 300])) + S.armorOf(u) * 2, "magic", { abil: true }); } },
+  dorran: { n: "Shatter", t: (s) => `Gains 25 Armor for the rest of the fight, then hits his target for ${[120, 180, 300][s]} plus double his Armor and Sunders it (Armor −30%) for 4 seconds.`, c: (u, S) => { u.armor += 25; const t = S.target(u); if (t) { S.dmg(u, t, S.pw(u, ABV(u, [120, 180, 300])) + S.armorOf(u) * 2, "magic", { abil: true }); S.sunder(t, 4); } } },
   varric: { n: "Packbreaker", t: (s) => `Leaps on the enemy with the least Health for ${[180, 270, 430][s]}, +15% for each other Beast. He keeps hunting it.`, c: (u, S) => { const t = S.lowestEnemy(u); if (!t) return; const n = S.allies(u).filter((a) => a.beast && a !== u).length; S.dmg(u, t, S.pw(u, ABV(u, [180, 270, 430])) * (1 + 0.15 * n), "magic", { abil: true }); u.tgt = t; u.hunt = true; } },
   veska: { n: "Bell-Hunt", t: (s) => `Marks the enemy with the most Attack: it takes 30% more damage for 5 seconds. Deals ${[150, 220, 350][s]}.`, c: (u, S) => { const t = S.strongestEnemy(u); if (t) { S.buff(t, { taken: 0.3 }, 5); S.dmg(u, t, S.pw(u, ABV(u, [150, 220, 350])), "magic", { abil: true }); } } },
   ysolda: { n: "Rations", t: (s) => `Heals the ${[2, 2, 3][s]} allies with the least Health for ${[280, 420, 700][s]}.`, c: (u, S) => S.allies(u).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp).slice(0, ABV(u, [2, 2, 3])).forEach((a) => S.heal(a, S.pw(u, ABV(u, [280, 420, 700])), u)) },
   mara: { n: "Mark the Line", t: (s) => `Her target and the units beside it take 40% more damage for 4 seconds, and take ${[200, 300, 480][s]}.`, c: (u, S) => { const t = S.target(u); if (!t) return; [t, ...S.beside(t)].forEach((x) => { S.buff(x, { taken: 0.4 }, 4); S.dmg(u, x, S.pw(u, ABV(u, [200, 300, 480])), "magic", { abil: true }); }); } },
-  pale: { n: "Last Confession", t: (s) => `Destroys the enemy with the least Health if it is below ${[30, 35, 50][s]}%. Otherwise deals ${[260, 390, 650][s]}. Heals himself for 30% of it.`, c: (u, S) => { const t = S.lowestEnemy(u); if (!t) return; const pct = t.hp / t.maxHp; const amt = pct < ABV(u, [0.3, 0.35, 0.5]) ? t.hp + 9999 : S.pw(u, ABV(u, [260, 390, 650])); const dealt = S.dmg(u, t, amt, "true", { abil: true, fx: "exec" }); S.heal(u, Math.min(dealt, 600) * 0.3, u); } },
+  pale: { n: "Last Confession", t: (s) => `Destroys the enemy with the least Health if it is below ${[30, 35, 50][s]}%. Otherwise deals ${[260, 390, 650][s]}. Heals himself for 30% of it.`, c: (u, S) => { const t = S.lowestEnemy(u); if (!t) return; const pct = t.hp / t.maxHp; const amt = pct < ABV(u, [0.3, 0.35, 0.5]) ? t.hp + 1 : S.pw(u, ABV(u, [260, 390, 650])); const dealt = S.dmg(u, t, amt, "true", { abil: true, fx: "exec" }); S.heal(u, Math.min(dealt, 600) * 0.3, u); } },
   sistervale: { n: "Silent Hymn", t: (s) => `Hushes her target and the units beside it: Snared for ${[1.5, 1.75, 3][s]} seconds, and 2 Rot.`, c: (u, S) => { const t = S.target(u); if (!t) return; [t, ...S.beside(t)].forEach((x) => { S.stun(x, ABV(u, [1.5, 1.75, 3])); S.rotOn(x, 2, u); }); } },
   bram: { n: "Redknife", t: (s) => `Strikes his target 4 times for 70% of his Attack each (8 times if Alone).`, c: (u, S) => { const t = S.target(u); if (!t) return; const n = S.alone(u) ? 8 : 4; for (let i = 0; i < n && t.alive; i++) S.dmg(u, t, S.atkOf(u) * 0.7 * (1 + u.ap * 0.5), "phys", { fx: "slash" }); } },
   motherwax: { n: "Candlekeeper", t: (s) => `All allies gain ${[100, 150, 250][s]} max Health and heal that much.`, c: (u, S) => S.allies(u).forEach((a) => { const n = S.pw(u, ABV(u, [100, 150, 250])); a.maxHp += n; S.heal(a, n, u); }) },
@@ -947,7 +1036,7 @@ const ABIL = {
   marshal: { n: "Raise the Broken Standard", t: (s) => `All allies gain +${[40, 60, 300][s]}% Attack and 30 Armor for 6 seconds.`, c: (u, S) => S.allies(u).forEach((a) => S.buff(a, { atkP: ABV(u, [0.4, 0.6, 3]), armor: 30 }, 6)) },
   pitchmaster: { n: "Pitch Barrage", t: (s) => `Three volleys at random enemies: ${[220, 330, 1500][s]} to each and the units beside it, with 2 Rot.`, c: (u, S) => { for (let i = 0; i < 3; i++) { const es = S.enemies(u); if (!es.length) return; const t = pick(es); [t, ...S.beside(t)].forEach((x) => { S.dmg(u, x, S.pw(u, ABV(u, [220, 330, 1500])), "magic", { abil: true, fx: "fire" }); S.rotOn(x, 2, u); }); } } },
   abbess: { n: "Final Offering", t: (s) => `Burns every enemy for ${[200, 300, 1500][s]}. Every ally heals ${[100, 150, 800][s]}.`, c: (u, S) => { S.enemies(u).forEach((e) => S.dmg(u, e, S.pw(u, ABV(u, [200, 300, 1500])), "magic", { abil: true, fx: "fire" })); S.allies(u).forEach((a) => S.heal(a, S.pw(u, ABV(u, [100, 150, 800])), u)); } },
-  abbot: { n: "Vow of Silence", t: (s) => `Every enemy loses its mana and can't gain any for ${[3, 4, 10][s]} seconds. His target's row takes ${[180, 270, 1200][s]}.`, c: (u, S) => { S.enemies(u).forEach((e) => { e.mana = 0; e.silence = Math.max(e.silence, ABV(u, [3, 4, 10])); }); const t = S.target(u); if (t) S.enemies(u).filter((e) => e.row === t.row).forEach((e) => S.dmg(u, e, S.pw(u, ABV(u, [180, 270, 1200])), "magic", { abil: true })); } },
+  abbot: { n: "Vow of Silence", t: (s) => `Every enemy loses its mana and can't gain any for ${[3, 4, 10][s]} seconds. His target's row takes ${[180, 270, 1200][s]} and is Wounded (healing −33%) for 5 seconds.`, c: (u, S) => { S.enemies(u).forEach((e) => { e.mana = 0; e.silence = Math.max(e.silence, ABV(u, [3, 4, 10])); }); const t = S.target(u); if (t) S.enemies(u).filter((e) => e.row === t.row).forEach((e) => { S.dmg(u, e, S.pw(u, ABV(u, [180, 270, 1200])), "magic", { abil: true }); S.wound(e, 5); }); } },
   saint: { n: "The Last Toll", t: (s) => `The bells ring: every enemy is Snared for ${[1.5, 2, 6][s]} seconds and takes ${[150, 225, 1200][s]}.`, c: (u, S) => { S.ring = 1; S.enemies(u).forEach((e) => { S.stun(e, ABV(u, [1.5, 2, 6])); S.dmg(u, e, S.pw(u, ABV(u, [150, 225, 1200])), "magic", { abil: true }); }); } },
   matriarch: { n: "Pack Howl", t: (s) => `Calls ${s === 2 ? "three" : "two"} Black-Maw wolves. Your Beasts attack 40% faster for 5 seconds.`, c: (u, S) => { for (let i = 0; i < (u.star === 3 ? 3 : 2); i++) S.summon(u.side, "blackmaw", u); S.allies(u).filter((a) => a.beast).forEach((a) => S.buff(a, { asP: 0.4 }, 5)); } },
   // creeps
@@ -978,18 +1067,26 @@ class Sim {
       const has = (f, t) => f.co === t || f.st === t;
       let k;
       if ((k = T("wings")) >= 0) mine.filter((f) => has(f, "wings")).forEach((f) => { f.atkP += [0.2, 0.4, 0.65][k]; f.armor += [0, 10, 25][k]; });
-      if ((k = T("forsaken")) >= 0) mine.filter((f) => has(f, "forsaken")).forEach((f) => (f.dmgRed += [0.15, 0.28, 0.45][k]));
+      if ((k = T("forsaken")) >= 0) mine.filter((f) => has(f, "forsaken")).forEach((f) => (f.dmgRed += [0.12, 0.22, 0.35][k]));
       if ((k = T("levy")) >= 0) { mine.filter((f) => has(f, "levy")).forEach((f) => { f.maxHp += [200, 400][k]; f.hp = f.maxHp; }); for (let i = 0; i < k + 1; i++) this.summon(side, "recruit", null, true); }
-      if ((k = T("iron")) >= 0) { mine.filter((f) => f.row === 0).forEach((f) => (f.armor += [30, 60][k])); if (k >= 1) mine.filter((f) => has(f, "iron")).forEach((f) => f.sp.add("spiked")); }
+      if ((k = T("iron")) >= 0) { mine.filter((f) => f.row === 0).forEach((f) => (f.armor += [25, 50][k])); if (k >= 1) mine.filter((f) => has(f, "iron")).forEach((f) => f.sp.add("spiked")); }
       if ((k = T("undying")) >= 0) mine.filter((f) => has(f, "undying")).forEach((f) => (f.rise = Math.max(f.rise, [0.4, 0.75][k])));
-      if ((k = T("untamed")) >= 0) mine.filter((f) => has(f, "untamed")).forEach((f) => { f.hunt = true; f.atkP += 0.15; });
+      if ((k = T("untamed")) >= 0) mine.filter((f) => has(f, "untamed")).forEach((f) => { f.hunt = true; f.atkP += 0.25; f.asP += 0.25; f.dmgRed += 0.1; });
       if ((k = T("bear")) >= 0) this.summon(side, "bear", null, true);
       if ((k = T("arms")) >= 0) { const n = Object.keys(TR).filter((t) => T(t) >= 0).length; mine.forEach((f) => (f.atkP += n * [0.05, 0.1][k])); }
       const p = this.owner[side];
       if (p.mods.pitch) this.pitchDue = (this.pitchDue || []).concat(side);
     }
+    for (const side of [0, 1]) {
+      const p = this.owner[side];
+      if (!p || !p.mods.unbanded) continue;
+      this.f.filter((f) => f.side === side && f.cost).forEach((f) => {
+        if (this.tier(side, f.co) < 0 && this.tier(side, f.st) < 0) { f.unbanded = true; f.maxHp += 300; f.hp = f.maxHp; }
+      });
+    }
     for (const f of this.f) {
-      if (f.sp.has("startshield")) this.shield(f, 300, 8);
+      if (f.sp.has("brokenseal")) this.shield(f, f.maxHp * 0.25, 8);
+      if (f.sp.has("zeke")) this.besideRaw(f).concat(f).forEach((a) => (a.asP += 0.15));
       if (f.sp.has("formation")) this.besideRaw(f).forEach((a) => (a.armor += 20));
     }
     for (const side of this.pitchDue || []) this.f.filter((f) => f.side !== side).forEach((e) => this.dmg(null, e, e.maxHp * this.owner[side].mods.pitch, "true", { noKill: true }));
@@ -1005,9 +1102,9 @@ class Sim {
   lowestEnemy(u) { return this.enemies(u).sort((a, b) => a.hp - b.hp)[0]; }
   strongestEnemy(u) { return this.enemies(u).sort((a, b) => this.atkOf(b) - this.atkOf(a))[0]; }
   lowestAlly(u, excl) { return this.allies(u).filter((a) => !excl || a !== u).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0]; }
-  pw(u, v) { return v * (1 + u.ap) * (u.sp.has("blast") ? 1.3 : 1); }
+  pw(u, v) { return v * (1 + u.ap) * (u.sp.has("abilcrit") ? 1.3 : 1); }
   buffSum(u, k) { let s = 0; for (const b of u.buffs) s += b[k] || 0; return s; }
-  armorOf(u) { return u.armor + this.buffSum(u, "armor"); }
+  armorOf(u) { const a = u.armor + this.buffSum(u, "armor"); return u.sunder > 0 && a > 0 ? a * 0.7 : a; }
   atkOf(u) {
     let p = u.atkP + this.buffSum(u, "atkP");
     if (u.st === "lone" && this.tier(u.side, "lone") >= 0 && this.alone(u)) p += 0.7;
@@ -1016,10 +1113,12 @@ class Sim {
   }
   asOf(u) {
     let p = u.asP + this.buffSum(u, "asP");
-    if (u.beast) { const k = this.tier(u.side, "beasts"); if (k >= 0) p += [0.15, 0.3, 0.55][k]; }
+    if (u.beast) { const k = this.tier(u.side, "beasts"); if (k >= 0) p += [0.2, 0.35, 0.6][k]; }
     if (u.st === "lone" && this.tier(u.side, "lone") >= 0 && this.alone(u)) p += 0.4;
-    if (u.sp.has("ramp") && this.t > 5) p += 0.3;
+    if (u.sp.has("zeke") && this.t > 5) p += 0.3;
     if (u.frenzy) p += u.frenzy;
+    p += u.stackAS || 0;
+    if (u.unbanded) p += 0.35;
     return Math.min(3, u.as * (1 + p));
   }
   // ─ targeting: the front row first; melee only fights from the front row
@@ -1045,14 +1144,18 @@ class Sim {
   float(u, text, cls) { this.emit({ k: "float", id: u.fid, text, cls }); }
   heal(u, n, src) {
     if (!u.alive || n <= 0) return;
+    if (u.wound > 0) n *= 0.67;
+    if (this.t >= 20) n *= 0.5;
     const h = Math.min(u.maxHp - u.hp, n);
     u.hp += h;
     if (src) src.healed = (src.healed || 0) + h;
     if (h >= 1) this.emit({ k: "heal", id: u.fid, n: Math.round(h) });
   }
-  shield(u, n, dur) { if (u.alive && n > 0) { u.shields.push({ n, t: dur }); this.emit({ k: "shield", id: u.fid }); } }
+  shield(u, n, dur) { if (this.t >= 20) n *= 0.5; if (u.alive && n > 0) { u.shields.push({ n, t: dur }); this.emit({ k: "shield", id: u.fid }); } }
   buff(u, b, dur) { if (u.alive) u.buffs.push({ ...b, t: dur }); }
   stun(u, s) { if (u.alive && !u.creepBig) { u.stun = Math.max(u.stun, s * (u.creep && u.maxHp > 3000 ? 0.4 : 1)); this.emit({ k: "stun", id: u.fid }); } }
+  wound(u, s) { if (u.alive) { if (!(u.wound > 0)) this.emit({ k: "status", id: u.fid, text: "Wounded", cls: "wound" }); u.wound = Math.max(u.wound, s); } }
+  sunder(u, s) { if (u.alive) { if (!(u.sunder > 0)) this.emit({ k: "status", id: u.fid, text: "Sundered", cls: "sunder" }); u.sunder = Math.max(u.sunder, s); } }
   rotOn(u, n, src) { if (!u.alive) return; if (!u.rot) u.rot = { n: 0, t: 0, src }; u.rot.n = Math.min(8, u.rot.n + n); u.rot.t = 4; }
   summon(side, kind, owner, start) {
     // empty slot, front row first
@@ -1071,11 +1174,14 @@ class Sim {
   }
   dmg(src, t, raw, kind, o = {}) {
     if (!t || !t.alive || raw <= 0) return 0;
-    let a = raw;
+    let a = raw, crit = false;
+    // critical strikes: attacks always can, abilities only with the Lantern
+    if (src && !o.noCrit && (o.attack || (o.abil && src.sp.has("abilcrit"))) && R() < src.crit) { a *= src.critDmg; crit = true; }
+    // overtime: from 20 s the bells ring and every blow lands harder
+    if (this.t >= 20) a *= 1 + (this.t - 20) * 0.15;
     if (kind === "phys") a *= 100 / (100 + Math.max(-50, this.armorOf(t)));
     if (src) {
-      if (src.st === "blood") { const k = this.tier(src.side, "blood"); if (k >= 0) a *= [1.5, 1.95][k]; }
-      if (src.sp.has("execute") && t.hp < t.maxHp * 0.5 && kind === "phys") a *= 1.3;
+      if (src.st === "blood") { const k = this.tier(src.side, "blood"); if (k >= 0) a *= [1.6, 2.1][k]; }
     }
     a *= 1 + this.buffSum(t, "taken");
     a *= 1 - Math.min(0.6, t.dmgRed);
@@ -1084,13 +1190,17 @@ class Sim {
     t.shields = t.shields.filter((s) => s.n > 0.5);
     if (o.noKill) a = Math.min(a, t.hp - 1);
     a = Math.max(0, a);
+    const real = Math.min(a, Math.max(0, t.hp));
     t.hp -= a;
-    if (!t.silence && t.maxMana) t.mana = Math.min(t.maxMana, t.mana + Math.min(15, a * 0.045));
-    t.taken = (t.taken || 0) + a;
-    if (src) src.dealt = (src.dealt || 0) + a;
-    this.emit({ k: "dmg", id: t.fid, n: Math.round(a), kind, fx: o.fx, abil: o.abil });
-    if (src && src.sp.has("lifesteal") && src.alive) this.heal(src, a * 0.25, src);
-    if (src && src.sp.has("abilrot") && o.abil) this.rotOn(t, 3, src);
+    if (!t.silence && t.maxMana && !(t.lock > 0)) t.mana = Math.min(t.maxMana, t.mana + Math.min(15, a * 0.045));
+    t.taken = (t.taken || 0) + real;
+    if (src) src.dealt = (src.dealt || 0) + real;
+    this.emit({ k: "dmg", id: t.fid, n: Math.round(real), kind, fx: o.fx, abil: o.abil, crit });
+    if (src && src.omni > 0 && src.alive && src !== t) this.heal(src, real * src.omni, src);
+    if (src && src.sp.has("abilrot") && o.abil) { this.rotOn(t, 3, src); this.wound(t, 5); }
+    // Bloodthirster: once, below 40% Health, a shield
+    if (t.alive && t.sp.has("lifesteal") && !t.btUsed && t.hp - 0 < t.maxHp * 0.4 && t.hp > 0) { t.btUsed = true; this.shield(t, t.maxHp * 0.25, 5); }
+    if (t.sp.has("titan") && t.alive && (t.titan || 0) < 40) { t.titan = (t.titan || 0) + 1; t.armor += 1; }
     if (t.hp <= 0.5) this.die(t, src);
     return a;
   }
@@ -1102,12 +1212,13 @@ class Sim {
     if (p && p.mods.spade && !this.spadeUsed[t.side] && !t.summon) { this.spadeUsed[t.side] = true; t.hp = t.maxHp * 0.5; this.emit({ k: "rise", id: t.fid }); return; }
     t.alive = false; t.hp = 0; this.dead++;
     this.emit({ k: "die", id: t.fid });
-    if (src && src.alive && src.sp.has("frenzy")) src.frenzy = (src.frenzy || 0) + 0.2;
+    if (src && src.alive && src.sp.has("frenzy")) { src.frenzy = (src.frenzy || 0) + 0.2; this.heal(src, src.maxHp * 0.15, src); }
+    if (src && src.alive && src.owner && src.owner.mods && src.owner.mods.thrill) this.heal(src, 250 + this.stage * 50, src);
     for (const side of [0, 1]) {
       if (!this.owner[side]) continue;
       const mine = this.live(side);
       let k = this.tier(side, "plague");
-      if (k >= 0) mine.filter((f) => f.co === "plague").forEach((f) => { this.heal(f, f.maxHp * [0.05, 0.09, 0.15][k], f); f.atkP += [0.03, 0.06, 0.1][k]; });
+      if (k >= 0) mine.filter((f) => f.co === "plague").forEach((f) => { this.heal(f, f.maxHp * [0.06, 0.11, 0.18][k], f); f.atkP += [0.035, 0.07, 0.11][k]; });
       if (side === t.side) {
         k = this.tier(side, "martyr");
         if (k >= 0) mine.filter((f) => f.st === "martyr").forEach((f) => { if (!f.silence) f.mana = Math.min(f.maxMana, f.mana + [15, 30][k]); f.atkP += [0.07, 0.14][k]; });
@@ -1118,21 +1229,23 @@ class Sim {
   cast(u) {
     const a = ABIL[u.creep && u.creep !== true ? u.creep : u.key];
     u.mana = 0;
+    u.lock = 1; // TFT's mana lock: no mana for a second after casting
     if (!a) return;
     this.emit({ k: "cast", id: u.fid, n: a.n });
     a.c(u, this);
-    if (u.sp.has("castshield")) this.shield(u, 220, 4);
-    if (u.sp.has("castheal")) { const l = this.lowestAlly(u); if (l) this.heal(l, 220, u); }
+    if (u.sp.has("castshield")) this.shield(u, u.maxHp * 0.15, 4);
+    if (u.sp.has("castheal")) { const l = this.lowestAlly(u); if (l) this.heal(l, 180 + this.stage * 40, u); }
     if (u.sp.has("casthaste")) this.buff(u, { asP: 0.4 }, 4);
+    if (u.sp.has("bluebuff")) { u.lock = 0; u.mana = 10; }
   }
   attack(u, t) {
     u.hitN++;
     const ranged = u.range === "r";
     this.emit({ k: "atk", id: u.fid, t: t.fid, ranged });
-    const hits = u.sp.has("twin") && u.hitN % 3 === 0 ? 2 : 1;
-    for (let i = 0; i < hits && t.alive; i++) {
-      this.dmg(u, t, this.atkOf(u), "phys");
-      if (u.sp.has("onhit")) this.dmg(u, t, 25 + this.stage * 6, "magic");
+    if (u.sp.has("rageblade")) u.stackAS += 0.06;
+    for (let i = 0; i < 1 && t.alive; i++) {
+      this.dmg(u, t, this.atkOf(u), "phys", { attack: true });
+      if (u.sp.has("onhit")) { this.dmg(u, t, 25 + this.stage * 6, "magic"); this.sunder(t, 3); }
       // rot from the Rot trait
       const rk = this.tier(u.side, "rot");
       if (rk === 1) this.rotOn(t, 2, u); else if (rk === 0 && u.st === "rot") this.rotOn(t, 1, u);
@@ -1142,8 +1255,8 @@ class Sim {
         if (toll > 0 && !ranged) this.dmg(t, u, toll, "magic");
       }
     }
-    if (u.alive && u.st === "blood" && this.tier(u.side, "blood") >= 0) this.dmg(null, u, u.maxHp * 0.012, "true", { noKill: true });
-    if (u.alive && u.maxMana && !u.silence) u.mana = Math.min(u.maxMana, u.mana + 10 + (u.sp.has("manahit") ? 6 : 0));
+    if (u.alive && u.st === "blood" && this.tier(u.side, "blood") >= 0) this.dmg(null, u, u.maxHp * 0.01, "true", { noKill: true });
+    if (u.alive && u.maxMana && !u.silence && !(u.lock > 0)) u.mana = Math.min(u.maxMana, u.mana + 10 + (u.sp.has("manahit") ? 5 : 0));
   }
   step(dt) {
     if (this.done) return;
@@ -1151,6 +1264,15 @@ class Sim {
     this.secT += dt; this.drillT += dt;
     const tick = this.secT >= 1; if (tick) this.secT -= 1;
     const drill = this.drillT >= 2.5; if (drill) this.drillT -= 2.5;
+    if (!this.otSaid && this.t >= 20) { this.otSaid = true; this.ring = 1; this.emit({ k: "banner", text: "The bells ring: every blow lands harder" }); }
+    for (const side of [0, 1]) {
+      const p = this.owner[side];
+      if (p && p.mods.secondWind && !this.swDone?.[side] && this.t >= 10) {
+        this.swDone = this.swDone || [false, false]; this.swDone[side] = true;
+        this.live(side).forEach((f) => this.heal(f, (f.maxHp - f.hp) * 0.3, f));
+        this.emit({ k: "banner", text: side ? "Second wind for the enemy" : "Second wind" });
+      }
+    }
     const order = this.f.filter((f) => f.alive);
     // alternate who acts first so neither side always strikes first
     if (Math.floor(this.t / dt) % 2) order.reverse();
@@ -1159,10 +1281,13 @@ class Sim {
       u.buffs = u.buffs.filter((b) => (b.t -= dt) > 0);
       u.shields = u.shields.filter((s) => (s.t -= dt) > 0);
       if (u.silence > 0) u.silence -= dt;
+      if (u.wound > 0) u.wound -= dt;
+      if (u.sunder > 0) u.sunder -= dt;
+      if (u.lock > 0) u.lock -= dt;
       if (tick) {
-        if (u.rot && u.rot.n > 0) { this.dmg(null, u, u.rot.n * (6 + 0.006 * u.maxHp), "true", { fx: "rot" }); if (u.rot) { u.rot.t -= 1; if (u.rot.t <= 0) u.rot = null; } if (!u.alive) continue; }
+        if (u.rot && u.rot.n > 0) { this.dmg(null, u, u.rot.n * (6.5 + 0.0065 * u.maxHp), "true", { fx: "rot" }); if (u.rot) { u.rot.t -= 1; if (u.rot.t <= 0) u.rot = null; } if (!u.alive) continue; }
         if (u.sp.has("regen")) this.heal(u, u.maxHp * 0.03, u);
-        if (u.sp.has("manaregen") && !u.silence) u.mana = Math.min(u.maxMana, u.mana + 4);
+
       }
       if (drill && u.st === "drill") { const k = this.tier(u.side, "drill"); if (k >= 0) { u.armor += [8, 15][k]; u.atkP += [0.07, 0.14][k]; this.emit({ k: "hold", id: u.fid }); } }
       if (u.stun > 0) { u.stun -= dt; continue; }
@@ -1209,6 +1334,10 @@ function aiScore(p, k) {
   return s;
 }
 function aiTargetLevel(p) {
+  const lv = aiBaseLevel(p), adj = G.diff != null ? DIFF[G.diff].lv : 0;
+  return clamp(lv + (G.sched[G.ri].st >= 3 ? adj : 0), 1, MAXLV);
+}
+function aiBaseLevel(p) {
   const r = G.sched[G.ri], st = r.st, n = r.n;
   if (st === 1) return 1;
   if (st === 2) return n <= 1 ? 3 : n <= 4 ? 4 : 5;
@@ -1228,7 +1357,7 @@ function aiPlan(p) {
     const order = p.shop.map((k, i) => [k, i]).filter(([k]) => k).sort((a, b) => aiScore(p, b[0]) - aiScore(p, a[0]));
     for (const [k, i] of order) {
       const sc = aiScore(p, k);
-      const need = boardCount(p) < p.level;
+      const need = boardCount(p) < maxUnits(p);
       const want = sc >= 4 || (need && sc >= 0.5) || (st <= 2 && sc >= 2);
       if (want && p.gold - UD(k).cost >= Math.min(reserve, sc >= 6 ? 0 : reserve)) {
         if (!buy(p, i)) { aiTrim(p); buy(p, i); }
@@ -1260,8 +1389,9 @@ function aiArrange(p) {
   const all = allUnits(p);
   const chosen = [];
   const pool = all.slice().sort((a, b) => aiKeep(p, b) - aiKeep(p, a));
-  for (const u of pool) { if (chosen.length >= p.level) break; if (!chosen.some((c) => c.key === u.key && c.star === u.star && UD(u.key).cost < 5) || chosen.length >= p.level - 1) chosen.push(u); }
-  for (const u of pool) if (chosen.length < p.level && !chosen.includes(u)) chosen.push(u);
+  const cap = maxUnits(p);
+  for (const u of pool) { if (chosen.length >= cap) break; if (!chosen.some((c) => c.key === u.key && c.star === u.star && UD(u.key).cost < 5) || chosen.length >= cap - 1) chosen.push(u); }
+  for (const u of pool) if (chosen.length < cap && !chosen.includes(u)) chosen.push(u);
   p.board = Array(10).fill(null); p.bench = Array(9).fill(null);
   const melee = chosen.filter((u) => UD(u.key).range === "m").sort((a, b) => baseStats(b.key, b.star).hp - baseStats(a.key, a.star).hp);
   const ranged = chosen.filter((u) => UD(u.key).range === "r");
@@ -1270,18 +1400,27 @@ function aiArrange(p) {
   for (const u of ranged) { const j = bk.find((x) => !p.board[x]) ?? fr.find((x) => !p.board[x]); p.board[j] = u; }
   let bi = 0; for (const u of all) if (!chosen.includes(u)) p.bench[bi++] = u;
 }
+const TANK_ITEMS = new Set(["brokenseal", "formation", "taunt", "castshield", "regen", "rise"]);
 function aiItems(p) {
-  const carriers = p.board.filter(Boolean).sort((a, b) => unitValue(b) - unitValue(a));
-  if (!carriers.length) return;
+  const onBoard = p.board.map((u, i) => [u, i]).filter(([u]) => u);
+  if (!onBoard.length) return;
+  // damage trinkets to the most valuable unit, tank trinkets to the toughest front-liner
+  const carriers = onBoard.map(([u]) => u).sort((a, b) => unitValue(b) - unitValue(a));
+  const tanks = onBoard.filter(([u, i]) => i < 5 && UD(u.key).range === "m").map(([u]) => u).sort((a, b) => baseStats(b.key, b.star).hp - baseStats(a.key, a.star).hp);
+  const tools = p.items.filter(isTool);
+  p.items = p.items.filter((x) => !isTool(x));
   p.items.sort((a, b) => isComp(a) - isComp(b)); // finished first
-  const keep = [];
+  const keep = tools;
   for (const it of p.items) {
-    const u = carriers.find((c) => canTakeItem(c, it));
+    const isTank = !isComp(it) && TANK_ITEMS.has(itemInfo(it).sp);
+    const order = isTank && tanks.length ? tanks.concat(carriers) : carriers;
+    const u = order.find((c) => canTakeItem(c, it));
     if (u) giveItemTo(u.items, it, p); else keep.push(it);
   }
   p.items = keep;
 }
 function aiPact(p, choices) {
+  if (!choices.length) return;
   const crest = choices.find((c) => c.id === "crest_" + p.ai.co);
   const c = crest || pick(choices);
   c.f(p); p.pacts.push(c.id);
@@ -1294,7 +1433,7 @@ function startRound(first) {
   for (const p of alivePlayers()) {
     if (!first) { p.gold += income(p); if (r.st > 1 || r.n > 1) addXp(p, 2); }
     else p.gold += 2;
-    p.rolled = 0;
+    p.rolled = 0; p.freeUsed = 0;
     if (!p.locked) rollShop(p); p.locked = false;
   }
   // events: pacts and the wagon, then the rivals plan
@@ -1312,7 +1451,10 @@ function startRound(first) {
   render();
   if (G.pending.length) nextEvent();
 }
-function pactChoices(p) { return shuffle(PACTS.filter((x) => !p.pacts.includes(x.id))).slice(0, 3); }
+function pactChoices(p, tier) {
+  tier = tier || G.sched[G.ri].pact || 1;
+  return shuffle(PACTS.filter((x) => x.t === tier && !p.pacts.includes(x.id))).slice(0, 3);
+}
 function wagonOffer() {
   const st = stage();
   const tiers = st <= 2 ? [1, 2] : st === 3 ? [2, 3] : st === 4 ? [3, 4] : [3, 4, 5];
@@ -1370,6 +1512,7 @@ function resolveRound(humanSim) {
       const got = [];
       for (let i = 0; i < (L.comp || 0); i++) { const c = randComp(); p.items.push(c); got.push(c); }
       for (let i = 0; i < (L.done || 0); i++) { const c = randDone(); p.items.push(c); got.push(c); }
+      if (L.tool) { p.items.push(L.tool); got.push(L.tool); }
       p.gold += L.gold || 0;
       p.gold += sim.goldEarned[0] || 0;
       if (p.human) results.push({ won, dmg: won ? 0 : lossDamage(sim, 0), loot: got, gold: L.gold || 0 });
@@ -1477,13 +1620,13 @@ function render() {
   <section id="fieldwrap">
     <div class="foe-label">${esc(oppName)}${opp?.scout ? ` <button class="mini" data-act="unscout">×</button>` : ""}</div>
     <div id="field" class="${fighting ? "fighting" : ""}"></div>
-    <div class="me-label">${boardCount(h)}/${h.level} on the field</div>
+    <div class="me-label">${boardCount(h)}/${maxUnits(h)} on the field</div>
   </section>
   <div id="bench">${h.bench.map((u, i) => `<div class="slot" data-drop="bench:${i}">${u ? benchTile(u, i) : ""}</div>`).join("")}</div>
   <div id="items">${h.items.length ? h.items.map((it, i) => `<button class="item ${G.ui?.item === i ? "sel" : ""} ${G.ui?.item != null && G.ui.item !== i && isComp(it) && isComp(h.items[G.ui.item]) ? "combo" : ""}" data-act="item" data-i="${i}" data-h="i:${i}" title="${esc(G.ui?.item != null && G.ui.item !== i && isComp(it) && isComp(h.items[G.ui.item]) ? "Combine into " + itemInfo(pairKey(it, h.items[G.ui.item])).n : itemInfo(it).n)}"><img src="${art(itemInfo(it).art)}" alt=""></button>`).join("") : `<span class="hint">Trinkets you win go here. Tap one, then a unit. Two components dropped on each other combine.</span>`}</div>
   <div id="actions">${fighting ? fightControls() : G.ui?.sel && getLoc(h, G.ui.sel) ? selBar(h) : G.ui?.item != null && h.items[G.ui.item] ? itemBar(h) : `
     <button class="act" data-act="xp" ${h.gold < 4 || h.level >= MAXLV ? "disabled" : ""}><b>Level up</b><span>● 4</span></button>
-    <button class="act" data-act="roll" ${h.gold < 2 && !(h.mods.freeRoll && !h.rolled) ? "disabled" : ""}><b>Reroll</b><span>${h.mods.freeRoll && !h.rolled ? "free" : "● 2"}</span></button>
+    <button class="act" data-act="roll" ${h.gold < 2 && !(h.mods.freeRoll && (h.freeUsed || 0) < h.mods.freeRoll) ? "disabled" : ""}><b>Reroll</b><span>${h.mods.freeRoll && (h.freeUsed || 0) < h.mods.freeRoll ? "free" : "● 2"}</span></button>
     <button class="act lock ${h.locked ? "on" : ""}" data-act="lock" title="Keep this shop for next round">${h.locked ? "🔒" : "🔓"}</button>
     <button class="act fight" data-act="fight"><b>Fight</b><span>⚔</span></button>`}
   </div>
@@ -1503,7 +1646,7 @@ function traitChips(tc) {
 }
 function tileInner(u, star, opts = {}) {
   const d = U[u.key] ? UD(u.key) : null;
-  return `<img src="${art(opts.art || u.key)}" alt="" draggable="false"><span class="st s${star}">${STARS[star]}</span>${opts.name ? `<span class="nm">${esc(opts.name)}</span>` : ""}${u.items && u.items.length ? `<span class="its">${u.items.map((it) => `<img src="${art(itemInfo(it).art)}" alt="">`).join("")}</span>` : ""}`;
+  return `<img src="${art(opts.art || u.key)}" alt="" draggable="false">${opts.reach ? `<span class="reach" title="Melee: waits in the back row until a front slot frees">⇡</span>` : ""}<span class="st s${star}">${STARS[star]}</span>${opts.name ? `<span class="nm">${esc(opts.name)}</span>` : ""}${u.items && u.items.length ? `<span class="its">${u.items.map((it) => `<img src="${art(itemInfo(it).art)}" alt="">`).join("")}</span>` : ""}`;
 }
 function benchTile(u, i) {
   return `<div class="tile u ${COSTCOL[UD(u.key).cost]} ${G.ui?.sel === "bench:" + i ? "sel" : ""} ${G.ui?.flash === u.uid ? "flash" : ""}" data-loc="bench:${i}" data-h="u:${u.key}:${u.star}:bench:${i}">${tileInner(u, u.star)}</div>`;
@@ -1545,7 +1688,7 @@ function drawField() {
   const h = human();
   h.board.forEach((u, i) => {
     if (!u) return;
-    html += `<div class="tile u ${COSTCOL[UD(u.key).cost]} ${G.ui?.sel === "board:" + i ? "sel" : ""} ${G.ui?.flash === u.uid ? "flash" : ""}" data-loc="board:${i}" data-h="u:${u.key}:${u.star}:board:${i}" style="${boxStyle(L.box(0, i >= 5 ? 1 : 0, i % 5))}">${tileInner(u, u.star, { name: UD(u.key).name })}</div>`;
+    html += `<div class="tile u ${COSTCOL[UD(u.key).cost]} ${G.ui?.sel === "board:" + i ? "sel" : ""} ${G.ui?.flash === u.uid ? "flash" : ""}" data-loc="board:${i}" data-h="u:${u.key}:${u.star}:board:${i}" style="${boxStyle(L.box(0, i >= 5 ? 1 : 0, i % 5))}">${tileInner(u, u.star, { name: UD(u.key).name, reach: i >= 5 && UD(u.key).range === "m" && h.board.slice(0, 5).every(Boolean) })}</div>`;
   });
   // the enemy half: next opponent, a scouted rival, or the creeps
   const opp = G.ui?.scout != null ? { p: G.players[G.ui.scout] } : G.opp;
@@ -1577,12 +1720,15 @@ function addFighterTile(u, L) {
 function updTile(u, el, L) {
   el = el || $(`[data-fid="${u.fid}"]`);
   if (!el) return;
-  const hp = el.querySelector(".hpb em"); if (hp) hp.style.width = (Math.max(0, u.hp) / u.maxHp) * 100 + "%";
+  const hp = el.querySelector(".hpb em"); if (hp) { hp.style.width = (Math.max(0, u.hp) / u.maxHp) * 100 + "%"; hp.parentElement.style.setProperty("--tick", ((250 / u.maxHp) * 100).toFixed(2) + "%"); }
   const sh = el.querySelector(".hpb s"); if (sh) { const s = u.shields.reduce((a, x) => a + x.n, 0); sh.style.width = Math.min(100, (s / u.maxHp) * 100) + "%"; }
   const mp = el.querySelector(".mpb em"); if (mp) mp.style.width = u.maxMana ? (u.mana / u.maxMana) * 100 + "%" : "0";
   el.classList.toggle("stunned", u.stun > 0);
   el.classList.toggle("rotting", !!(u.rot && u.rot.n));
   el.classList.toggle("silenced", u.silence > 0);
+  el.classList.toggle("wounded", u.wound > 0);
+  el.classList.toggle("sundered", u.sunder > 0);
+  el.classList.toggle("ready", !!u.maxMana && u.mana >= u.maxMana * 0.9);
   el.classList.toggle("dead", !u.alive);
   if (L) el.style.cssText = boxStyle(L.box(u.side, u.row, u.col));
 }
@@ -1615,7 +1761,7 @@ function handleEvents(S) {
       if (e.ranged) projectile(el, t, "arrow");
       else if (el) { const u = S.f.find((x) => x.fid === e.id); el.classList.remove("lunge-up", "lunge-down"); void el.offsetWidth; el.classList.add(u.side ? "lunge-down" : "lunge-up"); }
     } else if (e.k === "dmg") {
-      if (el && e.n >= 1) { floatText(el, e.n, (e.kind === "phys" ? "hit" : e.kind === "true" ? (e.fx === "rot" ? "rot" : "true") : "magic") + (e.abil ? " fbig" : "")); el.classList.remove("hurt"); void el.offsetWidth; el.classList.add("hurt"); }
+      if (el && e.n >= 1) { floatText(el, e.crit ? e.n + "!" : e.n, (e.kind === "phys" ? "hit" : e.kind === "true" ? (e.fx === "rot" ? "rot" : "true") : "magic") + (e.abil ? " fbig" : "") + (e.crit ? " crit" : "")); el.classList.remove("hurt"); void el.offsetWidth; el.classList.add("hurt"); }
       if (e.fx && el) { const fx = el.querySelector(".fx"); fx.className = "fx " + e.fx; void fx.offsetWidth; fx.classList.add("go"); }
     } else if (e.k === "heal") floatText(el, "+" + e.n, "heal");
     else if (e.k === "cast") { floatText(el, e.n, "cast"); if (el) { el.classList.remove("casting"); void el.offsetWidth; el.classList.add("casting"); } }
@@ -1623,10 +1769,18 @@ function handleEvents(S) {
     else if (e.k === "rise") { floatText(el, "Rises!", "cast"); if (el) el.classList.add("risen"); }
     else if (e.k === "hold") floatText(el, "Hold", "hold");
     else if (e.k === "float") floatText(el, e.text, e.cls);
+    else if (e.k === "status") floatText(el, e.text, "status " + e.cls);
+    else if (e.k === "banner") banner(e.text);
     else if (e.k === "move") { const u = S.f.find((x) => x.fid === e.id); if (el) el.style.cssText = boxStyle(L.box(u.side, u.row, u.col)); }
   }
   if (S.ring) { S.ring = 0; const f = $("#field"); f.classList.remove("bells"); void f.offsetWidth; f.classList.add("bells"); }
   for (const u of S.f) { const el = tile(u.fid); if (el) updTile(u, el); else if (u.alive) addFighterTile(u, L); }
+}
+function banner(text) {
+  const f = $("#fieldwrap"); if (!f) return;
+  const b = document.createElement("div");
+  b.className = "fbanner"; b.textContent = text;
+  f.appendChild(b); setTimeout(() => b.remove(), 2200);
 }
 function startFight() {
   const h = human(), r = G.sched[G.ri];
@@ -1695,8 +1849,20 @@ function closeSheet() { const s = $("#sheet"); if (s) s.classList.remove("open")
 function modal(html, locked) { const m = $("#modal"); m.innerHTML = `<div class="modal-in">${locked ? "" : `<button class="x" data-act="closemodal">×</button>`}${html}</div>`; m.classList.add("open"); m.dataset.locked = locked ? 1 : ""; }
 function closeModal() { $("#modal").classList.remove("open"); }
 function toast(t) { const el = document.createElement("div"); el.className = "toast"; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 1800); }
-function unitSheet(key, star, loc) { sheet(unitDetail(key, star, loc)); }
-function unitDetail(key, star, loc, owner) {
+function unitSheet(key, star, loc) { sheet(unitDetail(key, star, loc, null, !loc || loc.startsWith("bench") ? traitPreview(key) : "")); }
+function traitPreview(key) {
+  const h = human();
+  if (h.board.some((u) => u && u.key === key)) return `<p class="tp">Already on your field: another copy adds no trait count.</p>`;
+  const tc = countTraits(h), d = UD(key);
+  const rows = [d.co, d.st].map((k) => {
+    const n = tc[k] || 0, t0 = tierOf(k, n), t1 = tierOf(k, n + 1), next = TR[k].bp.find((b) => b > n + 1);
+    const lit = t1 > t0;
+    return `<li class="${lit ? "lit" : ""}">${ti(k)} <b>${esc(TR[k].n)}</b> ${n} → ${n + 1}${lit ? ` <em>switches on: ${esc(TR[k].v[t1])}</em>` : next ? ` <span>(${next - n - 1} more for the next step)</span>` : ""}</li>`;
+  }).join("");
+  const copies = allUnits(h).filter((u) => u.key === key && u.star === 1).length;
+  return `<div class="tp"><b>On your field it would add:</b><ul>${rows}</ul>${copies >= 2 ? `<p class="up">You have ${copies}: buying it makes ★★ ${esc(starName(key, 2))}.</p>` : copies === 1 ? `<p>You have one. Two more make ★★.</p>` : ""}</div>`;
+}
+function unitDetail(key, star, loc, owner, extra = "") {
   const d = UD(key), m = META[key], b = baseStats(key, star), a = ABIL[key];
   const u = loc ? getLoc(owner || human(), loc) : null;
   return `<div class="us">
@@ -1705,7 +1871,7 @@ function unitDetail(key, star, loc, owner) {
     <p class="sub">${m.sub ? esc(m.sub) + " · " : ""}● ${d.cost} · ${d.range === "m" ? "melee, fights from the front row" : "ranged"}</p>
     <div class="us-tr"><button class="trait on co ${d.co}" data-act="trait" data-k="${d.co}"><i>${ti(d.co)}</i><span>${TR[d.co].n}</span></button><button class="trait on" data-act="trait" data-k="${d.st}"><i>${ti(d.st)}</i><span>${TR[d.st].n}</span></button></div>
     <div class="us-stats"><span>♥ ${b.hp}</span><span>⚔ ${b.atk}</span><span>⛨ ${b.armor}</span><span>⏱ ${b.as.toFixed(2)}/s</span><span>✦ ${d.mana0}/${d.mana}</span></div>
-    <div class="abil"><b>${esc(a.n)}</b><p>${esc(a.t(star - 1))}</p></div>
+    <div class="abil"><b>${esc(a.n)}</b><p>${esc(a.t(star - 1))}</p></div>${extra}
     ${u && u.items.length ? `<div class="us-items">${u.items.map((it) => { const i = itemInfo(it); return `<div><img src="${art(i.art)}" alt=""><span><b>${esc(i.n)}</b> ${esc(i.d)}${i.stats ? ` <em>${i.stats}</em>` : ""}</span></div>`; }).join("")}</div>` : ""}
     <p class="bio">${esc(m.bio)}</p>
     ${star < 3 && m.paths ? `<p class="next">Three of them make ${esc(m.paths[star - 1])}${star === 1 ? "" : ""}.</p>` : ""}
@@ -1722,6 +1888,7 @@ function traitSheet(k) {
 }
 function itemSheet(i) {
   const it = human().items[i], inf = itemInfo(it);
+  if (inf.tool || !inf.comp) return sheet(itemDetail(it));
   let extra = "";
   if (inf.comp) extra = `<p class="sub">Give two components to one unit and they become a trinket:</p><div class="recipes">${CKEYS.map((c) => { const r = itemInfo(pairKey(it, c)); return `<div><img src="${art("i_" + c)}" alt=""> → <img src="${art(r.art)}" alt=""><span><b>${esc(r.n)}</b> ${esc(r.d)}</span></div>`; }).join("")}</div>`;
   sheet(`<div class="is"><img class="is-art" src="${art(inf.art)}" alt=""><h3>${esc(inf.n)}</h3><p>${esc(inf.d)}${inf.stats ? `<br><em>${inf.stats}</em>` : ""}</p>${extra}<p class="hint">Tap a unit to give it this.</p></div>`);
@@ -1788,7 +1955,7 @@ function inspectorHTML() {
   if (hv) {
     const [k, a, b, c, d] = hv.split(":");
     try {
-      if (k === "u") return unitDetail(a, +b, c ? c + ":" + d : null);
+      if (k === "u") return unitDetail(a, +b, c ? c + ":" + d : null, null, !c || c === "bench" ? traitPreview(a) : "");
       if (k === "o") { const p = G.players[+a], u = p.board[+b]; if (u) return unitDetail(u.key, u.star, "board:" + b, p); }
       if (k === "t") return traitDetail(a);
       if (k === "i") { const it = human().items[+a]; if (it) return itemDetail(it); }
@@ -1816,8 +1983,9 @@ function traitDetail(k) {
 }
 function itemDetail(it) {
   const inf = itemInfo(it);
-  const rec = inf.comp ? `<p class="sub">Combines with:</p><div class="recipes">${CKEYS.map((c) => { const r = itemInfo(pairKey(it, c)); return `<div><img src="${art("i_" + c)}" alt=""> → <img src="${art(r.art)}" alt=""><span><b>${esc(r.n)}</b> ${esc(r.d)}</span></div>`; }).join("")}</div>` : `<p class="sub">Made from ${inf.from.map((c) => esc(COMP[c].n)).join(" + ")}.</p>`;
-  return `<div class="is"><img class="is-art" src="${art(inf.art)}" alt=""><h3>${esc(inf.n)}</h3><p>${esc(inf.d)}${inf.stats ? `<br><em>${inf.stats}</em>` : ""}</p>${rec}</div>`;
+  const rec = inf.tool ? "" : inf.comp ? `<p class="sub">Combines with:</p><div class="recipes">${CKEYS.map((c) => { const r = itemInfo(pairKey(it, c)); return `<div><img src="${art("i_" + c)}" alt=""> → <img src="${art(r.art)}" alt=""><span><b>${esc(r.n)}</b> <i class="jobt">${esc(r.job)}</i> ${esc(r.d)}</span></div>`; }).join("")}</div>` : `<p class="sub">Made from ${inf.from.map((c) => esc(COMP[c].n)).join(" + ")}.</p>`;
+  if (inf.tool) return `<div class="is"><img class="is-art" src="${art(inf.art)}" alt=""><h3>${esc(inf.n)}</h3><p>${esc(inf.d)}</p><p class="tip">A tool, not a trinket: drop it on a unit to use it.</p></div>`;
+  return `<div class="is"><img class="is-art" src="${art(inf.art)}" alt=""><h3>${esc(inf.n)}</h3>${inf.job ? `<p class="job">${esc(inf.job)}</p>` : ""}<p>${esc(inf.d)}${inf.stats ? `<br><em>${inf.stats}</em>` : ""}</p>${rec}</div>`;
 }
 function creepDetail(kind) { const c = CREEPS[kind]; return `<div class="us"><div class="us-art creep"><img src="${art(c[0])}" alt=""></div><h3>${esc(c[1])}</h3><div class="us-stats"><span>♥ ${c[2]}</span><span>⚔ ${c[3]}</span><span>⛨ ${c[4]}</span></div>${c[6] ? `<div class="abil"><b>${esc(ABIL[c[6]].n)}</b><p>${{ lunge: "Lunges at the weakest of your units.", swallow: "Swallows your weakest unit whole, near enough, and heals.", slam: "Slams every one of your units.", toll: "Tolls: every unit of yours is Snared and takes damage." }[c[6]]}</p></div>` : ""}</div>`; }
 function captainDetail(p) {
@@ -1887,6 +2055,7 @@ document.addEventListener("keydown", (e) => {
     if (!p[3]) return;
     const loc = p[3] + ":" + p[4];
     if (k === "e") { sell(h, p[3], +p[4]); G.ui.hover = null; }
+    else if (p[3] === "bench" && boardCount(h) >= maxUnits(h)) toast(`Your field holds ${maxUnits(h)}. Level up for more.`);
     else if (p[3] === "bench") { const j = (UD(p[1]).range === "m" ? [2, 1, 3, 0, 4, 7, 6, 8, 5, 9] : [7, 6, 8, 5, 9, 2, 1, 3, 0, 4]).find((x) => !h.board[x]); if (j != null) moveUnit(loc, "board:" + j); else toast("The field is full."); }
     else { const j = h.bench.indexOf(null); if (j >= 0) moveUnit(loc, "bench:" + j); else toast("The bench is full."); }
     G.ui.hover = null;
@@ -1903,12 +2072,18 @@ function moveUnit(from, to) {
   const a = getLoc(h, from), b = getLoc(h, to);
   if (!a) return;
   // the field holds as many units as your level
-  if (to.startsWith("board") && from.startsWith("bench") && !b && boardCount(h) >= h.level) { toast(`Your field holds ${h.level} at level ${h.level}. Level up for more.`); return; }
+  if (to.startsWith("board") && from.startsWith("bench") && !b && boardCount(h) >= maxUnits(h)) { toast(`Your field holds ${maxUnits(h)} at level ${h.level}. Level up for more.`); return; }
   setLoc(h, from, b || null); setLoc(h, to, a);
 }
 function giveItem(i, loc) {
   const h = human(), u = getLoc(h, loc), it = h.items[i];
   if (!u || it == null) return;
+  if (isTool(it)) {
+    if (!useTool(h, it, u)) { toast("That unit has nothing to reforge."); return; }
+    h.items.splice(h.items.indexOf(it), 1); G.ui.item = null;
+    toast(it === "x:pincers" ? "Trinkets taken back." : "Reforged.");
+    return;
+  }
   if (!canTakeItem(u, it)) { toast("A unit can carry three trinkets."); return; }
   const before = u.items.filter((x) => !isComp(x)).length;
   giveItemTo(u.items, it, h);
@@ -1987,6 +2162,7 @@ function onClick(e) {
     case "help": return helpModal();
     case "record": return recordModal();
     case "cap": return beginGame(a.dataset.k);
+    case "diff": LS.set("diff", +a.dataset.i); return captainPick();
     case "close": return closeSheet();
     case "closemodal": return closeModal();
     case "pact": return choosePact(+a.dataset.i);
@@ -2057,12 +2233,14 @@ function titleScreen() {
     </div></section>`;
 }
 function captainPick() {
+  const dsel = LS.get("diff", 1);
   app().innerHTML = `<section class="pick"><small>Choose your captain</small><h2>Who sits at the table?</h2><p class="lede">Your captain is only a face here. The other seven become your rivals.</p>
+    <div class="diffs">${DIFF.map((d, i) => `<button class="diff ${i === dsel ? "on" : ""}" data-act="diff" data-i="${i}"><b>${esc(d.n)}</b><span>${esc(d.d)}</span></button>`).join("")}</div>
     <div class="caps">${Object.entries(CAPS).map(([k, n]) => `<button class="cap" data-act="cap" data-k="${k}"><img src="${art("cap_" + k)}" alt=""><span>${esc(n)}</span></button>`).join("")}</div>
     <button class="ghostbtn" data-act="title">Back</button></section>`;
 }
 function beginGame(cap) {
-  newGame(cap);
+  newGame(cap, undefined, LS.get("diff", 1));
   G.ui = { speed: LS.get("speed", 1) };
   toast(pick(REINER.start));
 }
@@ -2072,7 +2250,8 @@ function nextEvent() {
   const h = human();
   if (ev === "pact") {
     G.pactOffer = G.pactOffer || pactChoices(h).map((p) => p.id);
-    modal(`<div class="choose"><small>${rlabel()} · a pact</small><h2>Choose a pact</h2><p class="lede">${stage() === 2 ? "Draghul's man leans over the table. “Everyone makes a deal on this road. Make a good one.”" : "Another offer slides across the table."}</p>
+    const tier = G.sched[G.ri].pact || 1;
+    modal(`<div class="choose tier${tier}"><small>${rlabel()} · ${PACT_TIER[tier]}</small><h2>Choose a pact</h2><p class="lede">${stage() === 2 ? "Draghul's man leans over the table. “Everyone makes a deal on this road. Make a good one.”" : "Another offer slides across the table."}</p>
       <div class="pacts">${G.pactOffer.map((id, i) => { const p = PACTS.find((x) => x.id === id); return `<button class="pact" data-act="pact" data-i="${i}"><img src="${art(p.art)}" alt=""><b>${esc(p.n)}</b><span>${esc(p.d)}</span></button>`; }).join("")}</div></div>`, true);
   } else if (ev === "wagon") {
     G.wagonOffer = G.wagonOffer || wagonOffer();
@@ -2097,7 +2276,7 @@ function showEnd() {
     G.recorded = true;
     const rec = LS.get("record", { games: 0, wins: 0, top4: 0, best: 9, hist: [] });
     rec.games++; if (h.place === 1) rec.wins++; if (h.place <= 4) rec.top4++; rec.best = Math.min(rec.best || 9, h.place);
-    rec.hist = [{ place: h.place, cap: h.cap, round: rlabel(), board: h.board.filter(Boolean).map((u) => u.key + ":" + u.star), date: new Date().toISOString().slice(0, 10) }, ...(rec.hist || [])].slice(0, 20);
+    rec.hist = [{ place: h.place, cap: h.cap, round: rlabel(), diff: G.diff ?? 1, board: h.board.filter(Boolean).map((u) => u.key + ":" + u.star), date: new Date().toISOString().slice(0, 10) }, ...(rec.hist || [])].slice(0, 20);
     LS.set("record", rec);
     LS.del("run");
   }
@@ -2116,15 +2295,17 @@ function helpModal() {
     <p><b>Gold.</b> You get 5 gold each round, 1 for every 10 you keep (up to 5), and extra for a winning or losing streak. Winning a fight pays 1 more.</p>
     <p><b>The field.</b> Two rows. Melee units fight only from the front row; one in the back steps up when a front slot frees. Ranged units shoot from anywhere. Enemies hit your front row first.</p>
     <p><b>Traits.</b> Each unit has a company (Wings, Plague, Forsaken, Beasts) and a style. Field enough different units of a trait to switch it on. Tap a trait to see what it does.</p>
-    <p><b>Mana.</b> Units gain mana by attacking and being hit. A full blue bar casts their ability.</p>
-    <p><b>Trinkets.</b> Creep rounds (x-7) drop components. Two components on one unit become a trinket. Tap a component to see what it combines into.</p>
-    <p><b>Pacts and the Black Wagon.</b> At 2-1, 3-2 and 4-2 you choose a pact. At every x-4 the Black Wagon offers a free unit carrying a component.</p>
+    <p><b>Mana.</b> Units gain mana by attacking and being hit. A full blue bar casts their ability (the portrait glows blue just before). After a cast they gain no mana for a second.</p>
+    <p><b>In a fight.</b> Attacks can critically strike (yellow numbers with a “!”). Wounded units heal a third less; Sundered units lose 30% of their Armor. Each tick on a health bar is 250 Health. From 20 seconds the bells ring: every blow lands harder and healing is halved, so fights end.</p>
+    <p><b>Trinkets.</b> Creep rounds (x-7) drop components. Two components on one unit, or dropped on each other in the trinket row, become a trinket with one clear job (damage, speed, anti-heal, tank and so on). Tap one to see what it makes. The Bog Wyrm drops Reiner's Pincers (take a unit's trinkets back) and the Bell-Eater the Smith's Hammer (reforge them).</p>
+    <p><b>Pacts and the Black Wagon.</b> At 2-1 you choose a silver pact, at 3-2 a gold one, at 4-2 a prismatic one that can turn the game. At every x-4 the Black Wagon offers a free unit carrying a component.</p>
+    <p><b>The rivals.</b> Choose how sharp they play when you pick your captain: green recruits, seasoned captains or hardened veterans.</p>
     <p><b>Moving units.</b> Drag, or tap a unit and then tap where it should go. Drag a unit onto the shop to sell it.</p></div>`);
 }
 function recordModal() {
   const rec = LS.get("record", { games: 0, wins: 0, top4: 0, hist: [] });
   modal(`<div class="help"><h2>Your record</h2>${rec.games ? `<p class="recnums"><span><b>${rec.games}</b> games</span><span><b>${rec.wins}</b> wins</span><span><b>${rec.top4}</b> top four</span><span><b>${ordinal(rec.best)}</b> best</span></p>
-    <ol class="hist">${(rec.hist || []).map((g) => `<li><b>${ordinal(g.place)}</b> <img src="${art("cap_" + g.cap)}" alt=""> <span>${esc(CAPS[g.cap])} · out at ${g.round} · ${g.date}</span><span class="hb">${g.board.map((x) => `<img src="${art(x.split(":")[0])}" alt="">`).join("")}</span></li>`).join("")}</ol>` : `<p>No games yet. Reiner's book is waiting.</p>`}</div>`);
+    <ol class="hist">${(rec.hist || []).map((g) => `<li><b>${ordinal(g.place)}</b> <img src="${art("cap_" + g.cap)}" alt=""> <span>${esc(CAPS[g.cap])} · ${esc(DIFF[g.diff ?? 1].n.toLowerCase())} · out at ${g.round} · ${g.date}</span><span class="hb">${g.board.map((x) => `<img src="${art(x.split(":")[0])}" alt="">`).join("")}</span></li>`).join("")}</ol>` : `<p>No games yet. Reiner's book is waiting.</p>`}</div>`);
 }
 function menuModal() {
   modal(`<div class="help"><h2>${rlabel()}</h2><div class="menu">
