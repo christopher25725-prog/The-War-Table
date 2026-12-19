@@ -374,6 +374,106 @@ i.rW { background: #3d5a2a; color: #cfe8b8; } i.rL { background: #5a2420; color:
   .toast { bottom: 50%; }
 }
 @media (min-width: 1000px) and (max-height: 820px) { .card .ctr { display: none; } .card img { aspect-ratio: 2.8; } #bench { grid-template-columns: repeat(9, minmax(0, 58px)); } .act { min-height: 42px; } #top { padding-bottom: 2px; } }
+
+/* ── Look E: Tsaragor's style on an angled board ── */
+.ti { width: 1.15em; height: 1.15em; display: inline-block; vertical-align: -.22em; }
+.trait .ti { width: 15px; height: 15px; }
+.card .tr .ti, .ctr .ti { width: 12px; height: 12px; }
+#field .road { position: absolute; font: italic 16px var(--body); color: rgba(239, 230, 210, .82); text-shadow: 0 1px 4px #000; pointer-events: none; white-space: nowrap; }
+#field.persp .cell { position: absolute; padding: 0; }
+#field.persp .cell::after { display: none; }
+#field.persp .cell.edge.mine { background: rgba(195, 154, 69, .5); }
+#field.persp .cell.in.mine { background: rgba(20, 15, 10, .62); }
+#field.persp .cell.edge.foe { background: rgba(163, 50, 42, .45); }
+#field.persp .cell.in.foe { background: rgba(26, 12, 10, .55); }
+body.dragging #field.persp .cell.in.mine { background: rgba(60, 45, 22, .72); }
+/* miniatures: an arched portrait on a bronze base */
+#field.persp .tile { padding: 0; }
+#field.persp .tile::before { content: ""; position: absolute; left: 3%; right: 3%; bottom: 0; height: 19%; border-radius: 50%; background: radial-gradient(ellipse at 50% 35%, #8a6d3b, #3a2c18 70%); box-shadow: 0 8px 14px rgba(0, 0, 0, .7), inset 0 -4px 0 rgba(0, 0, 0, .4); border: 2px solid #2a2118; box-sizing: border-box; }
+#field.persp .tile.foe::before { border-color: #7a2a22; background: radial-gradient(ellipse at 50% 35%, #7a4a3b, #3a1a14 70%); }
+#field.persp .tile > img { position: absolute; left: 11%; width: 78%; bottom: 9%; height: 82%; border-radius: 999px 999px 8px 8px; border-width: 3px; box-sizing: border-box; object-position: 50% 20%; box-shadow: 0 6px 16px rgba(0, 0, 0, .55); }
+#field.persp .tile.c5 > img { box-shadow: 0 0 16px rgba(216, 165, 58, .55); }
+#field.persp .tile.c4 > img { box-shadow: 0 0 14px rgba(154, 91, 199, .45); }
+#field.persp .tile .nm { left: 0; right: 0; bottom: 2%; background: none; font: 13px var(--serif); font-variant: small-caps; color: #f3e7cc; text-shadow: 0 1px 2px #000, 0 0 4px #000; padding: 0; }
+#field.persp .tile .st { top: -2px; font-size: 14px; color: #ffd36b; z-index: 2; }
+#field.persp .tile .its { right: 6%; top: 22%; }
+#field.persp .ftr .bars { top: -10px; bottom: auto; left: 12%; right: 12%; z-index: 3; }
+#field.persp .ftr .st { top: -26px; }
+#field.persp .ftr .nm2 { bottom: 2%; font: 12px var(--serif); font-variant: small-caps; }
+#field.persp .tile.sel > img { outline: 3px solid var(--gold); outline-offset: 1px; }
+#field.persp .ftr.lunge-up { animation: lungeU2 .22s; } #field.persp .ftr.lunge-down { animation: lungeD2 .22s; }
+@keyframes lungeU2 { 50% { transform: translateY(-10%) scale(1.04); } } @keyframes lungeD2 { 50% { transform: translateY(8%) scale(.97); } }
+/* wax seals */
+.seal { border-radius: 48% 52% 45% 55% / 55% 45% 55% 45%; box-shadow: inset 0 0 0 3px rgba(0, 0, 0, .22), 0 2px 4px rgba(0, 0, 0, .8); display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 40% 35%, #5a5248, #2a2620 70%); }
+.trow.on .seal.s-wings { background: radial-gradient(circle at 40% 35%, #c39a45, #6d4f1c 70%); }
+.trow.on .seal.s-plague { background: radial-gradient(circle at 40% 35%, #a3322a, #5c120c 68%); }
+.trow.on .seal.s-forsaken { background: radial-gradient(circle at 40% 35%, #6b665c, #2e2b26 70%); }
+.trow.on .seal.s-beasts { background: radial-gradient(circle at 40% 35%, #5d7a3a, #26331a 70%); }
+@media (min-width: 1000px) {
+  body { background-color: #0c0b09; background-size: cover; background-position: center; background-attachment: fixed; }
+  body[data-scene=road] { background-image: linear-gradient(180deg, rgba(8, 7, 6, .55), rgba(8, 7, 6, .25) 30%, rgba(8, 7, 6, .35) 60%, rgba(8, 7, 6, .85)), url("art/bg-road.webp"); }
+  body[data-scene=burning] { background-image: linear-gradient(180deg, rgba(8, 7, 6, .55), rgba(8, 7, 6, .25) 30%, rgba(8, 7, 6, .35) 60%, rgba(8, 7, 6, .85)), url("art/bg-burning.webp"); }
+  body[data-scene=abbey] { background-image: linear-gradient(180deg, rgba(8, 7, 6, .55), rgba(8, 7, 6, .25) 30%, rgba(8, 7, 6, .35) 60%, rgba(8, 7, 6, .85)), url("art/bg-abbey.webp"); }
+  .pan { background: rgba(20, 16, 12, .82); backdrop-filter: blur(2px); }
+  #fieldwrap { background: none; border: 0; padding: 20px 0 22px; }
+  .foe-label, .me-label { text-shadow: 0 1px 3px #000; color: #d9cbab; }
+  #field.persp { overflow: visible; }
+  /* versus bar */
+  .mecap { width: 50px; height: 50px; border-radius: 50%; object-fit: cover; object-position: 50% 20%; border: 3px solid #c39a45; box-shadow: 0 0 0 2px #2a2118; }
+  .vsbar { display: flex !important; align-items: center; gap: 10px; margin: 0 auto 0 12px; }
+  .vsbar .vs { font: italic 22px var(--serif); color: #c39a45; }
+  .vsbar b { font: 400 21px var(--serif); color: #f3e7cc; }
+  .vsbar .vshp { display: flex; align-items: center; gap: 6px; font-weight: 700; color: #e07a6c; }
+  .vsbar .vshp i { width: 90px; height: 7px; border-radius: 4px; background: rgba(0, 0, 0, .6); overflow: hidden; } .vsbar .vshp em { display: block; height: 100%; background: linear-gradient(90deg, #c9694f, #8e3e38); }
+  .vsbar img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; object-position: 50% 20%; border: 3px solid #a3322a; }
+  #top .round { margin-right: 0; }
+  /* trait rows with seals */
+  .trow > i.seal { width: 40px; height: 40px; flex: none; font-size: 0; opacity: 1; filter: none; }
+  .trow > i.seal .ti { width: 24px; height: 24px; }
+  .trow:not(.on) > i.seal .ti { opacity: .55; }
+  /* the shop as vellum Tsaragor cards */
+  .card { background: linear-gradient(#e3d5b4, #cdbb94); color: #1d1710; box-shadow: 0 8px 18px rgba(0, 0, 0, .55); }
+  .card img { border-bottom: 2px solid #2a2118; }
+  .card b { font: 16px var(--serif); font-variant: small-caps; text-align: center; color: #1d1710; padding-top: 4px; }
+  .card .cost { left: 5px; right: auto; top: 5px; width: 24px; height: 24px; padding: 0 !important; border-radius: 50% !important; background: radial-gradient(circle at 40% 35%, #a3322a, #5c120c) !important; color: #f3dfc6; font: 700 12px var(--sans); display: flex; align-items: center; justify-content: center; }
+  .card .ctr { color: #4e3f2a; text-align: center; font: 600 10px var(--sans); letter-spacing: .3px; }
+  .card .ctr .ti, .card .tr .ti { filter: brightness(0) opacity(.7); }
+  .card .cab { color: #6a2a1e; text-align: center; }
+  .card .info { color: #f3dfc6; }
+  .card.poor { filter: grayscale(.6) brightness(.6); }
+  /* the detail panel as a vellum card */
+  .pan.insp { background: linear-gradient(#e6d9ba, #cfbd96); color: #1d1710; border: 2px solid #c39a45; }
+  .pan.insp h3, .pan.insp h4, .pan.insp b { color: #1d1710; }
+  .pan.insp h3 { font-variant: small-caps; }
+  .pan.insp .sub, .pan.insp .tip, .pan.insp .us-stats, .pan.insp .next { color: #4e3f2a; }
+  .pan.insp .bio { color: #5a4630; }
+  .pan.insp .abil { background: rgba(60, 40, 20, .08); border-left-color: #8e1f17; }
+  .pan.insp .lede, .pan.insp .ts p, .pan.insp .is p { color: #2b2116; }
+  .pan.insp .sched li { color: #4e3f2a; } .pan.insp .sched li.now { background: rgba(60, 40, 20, .12); color: #1d1710; }
+  .pan.insp .sched li b { color: #1d1710; }
+  .pan.insp .tiers li { color: #4e3f2a; } .pan.insp .tiers li.on { background: rgba(195, 154, 69, .35); color: #1d1710; }
+  .pan.insp .mini-u span { color: #2b2116; }
+  .pan.insp .recipes span, .pan.insp .us-items div { color: #2b2116; }
+  .pan.insp em { color: #6a5638; }
+  .pan.insp .tt { background: rgba(60, 40, 20, .12); color: #1d1710; }
+  .pan.insp .trait { background: #2a2118; color: #f3e7cc; }
+  .pan.insp kbd { background: #f3ead3; color: #1d1710; border-color: #8a6d3b; }
+  .pan.insp .us-art img { border-color: #2a2118 !important; }
+  #bench .slot { background: rgba(12, 11, 9, .45); }
+  #actions .act { background: linear-gradient(#2e261d, #1c1712); border-color: #8a6d3b; }
+  #actions .act b { font-family: var(--serif); }
+  #actions .act.fight { background: linear-gradient(#b4473a, #7a2a22); border-color: #e07a6c; }
+}
+@media (min-width: 1000px) and (max-width: 1560px) {
+  .vsbar .vshp i, .round span { display: none; }
+  .vsbar { gap: 7px; margin-left: 6px; } .vsbar b { font-size: 18px; } .vsbar .vs { font-size: 18px; }
+  .stat.lv i { width: 40px; } .stat { padding: 5px 9px; } .mecap { width: 42px; height: 42px; }
+}
+@media (min-width: 1000px) {
+  #top .round b { white-space: nowrap; }
+  .vsbar { min-width: 0; flex: 1; } .vsbar b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .vsbar img, .vsbar .vshp, .vsbar .vs { flex: none; }
+}
 </style>
 </head>
 <body>
@@ -1312,16 +1412,40 @@ const REINER = {
 function layout() {
   const f = $("#field");
   if (!f) return null;
-  const W = f.clientWidth, cw = W / 5, gap = 14;
-  let ch = Math.round(cw * 0.9);
-  if (isWide()) {
-    // the field gets whatever height the rest of the column leaves free
-    const c = $("#center"), other = c ? c.getBoundingClientRect().height - f.getBoundingClientRect().height : 440;
-    ch = Math.round(Math.min(ch, Math.max(68, (window.innerHeight - other - 24 - gap) / 4)));
+  const W = f.clientWidth, gap = 14;
+  if (!isWide()) {
+    const cw = W / 5, ch = Math.round(cw * 0.9);
+    f.style.height = ch * 4 + gap + "px";
+    f.classList.remove("persp");
+    const pos = (side, row, col) => ({ x: col * cw, y: (side === 1 ? (1 - row) * ch : 2 * ch + gap + row * ch) });
+    const box = (side, row, col) => { const p = pos(side, row, col); return { x: p.x, y: p.y, w: cw, h: ch, z: 1 }; };
+    return { persp: false, cw, ch, gap, pos, box, cell: (side, row, col) => { const p = pos(side, row, col); return `left:${p.x}px;top:${p.y}px;width:${cw}px;height:${ch}px`; } };
   }
-  f.style.height = ch * 4 + gap + "px";
-  return { cw, ch, gap, pos: (side, row, col) => ({ x: col * cw, y: (side === 1 ? (1 - row) * ch : 2 * ch + gap + row * ch) }) };
+  // PC: the board seen at an angle, like TFT. Design space: 1080 wide at the near edge, y from 100 to 660.
+  const c = $("#center"), other = c ? c.getBoundingClientRect().height - f.getBoundingClientRect().height : 440;
+  const avail = window.innerHeight - other - 20;
+  const k = Math.min(W / 1080, Math.max(0.42, avail / 560));
+  f.style.height = Math.round(560 * k) + "px";
+  f.classList.add("persp");
+  const VY = -720, YB = 646, WB = 1080, CX = W / 2;
+  const Wd = (y) => (WB * (y - VY)) / (YB - VY);
+  const Y = (y) => (y - 100) * k;
+  const X = (frac, y) => CX + (frac - 0.5) * Wd(y) * k;
+  const ROWS = { "1,1": [160, 246], "1,0": [246, 338], "0,0": [392, 508], "0,1": [508, 646] };
+  const box = (side, row, col) => {
+    const [y0, y1] = ROWS[side + "," + row];
+    const ya = y0 + (y1 - y0) * 0.8, s = Wd(ya) / WB;
+    const w = 142 * k * s, h = 198 * k * s;
+    return { x: X((col + 0.5) / 5, ya) - w / 2, y: Y(ya) - h, w, h, z: Math.round(ya) };
+  };
+  const cell = (side, row, col, inset = 0) => {
+    const [y0, y1] = ROWS[side + "," + row], i = inset;
+    const pts = [[X(col / 5, y0) + i, Y(y0) + i], [X((col + 1) / 5, y0) - i, Y(y0) + i], [X((col + 1) / 5, y1) - i, Y(y1) - i], [X(col / 5, y1) + i, Y(y1) - i]];
+    return "inset:0;clip-path:polygon(" + pts.map((q) => q[0].toFixed(1) + "px " + q[1].toFixed(1) + "px").join(",") + ")";
+  };
+  return { persp: true, k, gap, box, cell, pos: (s2, r, c2) => box(s2, r, c2), roadY: Y(356), roadX: X(0, 370) };
 }
+const boxStyle = (b) => `left:${b.x.toFixed(1)}px;top:${b.y.toFixed(1)}px;width:${b.w.toFixed(1)}px;height:${b.h.toFixed(1)}px;z-index:${b.z}`;
 function render() {
   if (!G) return;
   if (G.done && G.phase === "plan") return showEnd();
@@ -1331,10 +1455,14 @@ function render() {
   const opp = G.ui?.scout != null ? { p: G.players[G.ui.scout], scout: true } : G.opp;
   const oppName = opp?.pve ? PVE[opp.pve].name : opp?.p ? (opp.scout ? "Scouting " : "Next: ") + opp.p.name : "";
   const fighting = G.phase === "fight";
+  document.body.dataset.scene = r.st <= 2 ? "road" : r.st <= 4 ? "burning" : "abbey";
+  const vsP = G.opp?.p;
   app().innerHTML = `<div id="shell"><aside id="left">${leftPanel(h, tc)}</aside><div id="center">
   <header id="top">
     <button class="ico" data-act="menu" aria-label="Menu">☰</button>
+    <img class="wide-only mecap" src="${art("cap_" + h.cap)}" alt="">
     <div class="round"><b>${rlabel()}</b><span>${r.pve ? "Creep round" : "Against a rival"}</span></div>
+    <div class="wide-only vsbar">${r.pve ? `<span class="vs">versus</span><b>${esc(PVE[r.pve].name)}</b>` : vsP ? `<span class="vs">versus</span><b>${esc(vsP.name)}</b><span class="vshp"><i><em style="width:${Math.max(0, vsP.hp)}%"></em></i>${vsP.hp}</span><img src="${art("cap_" + vsP.cap)}" alt="">` : ""}</div>
     <div class="stat hp" title="Health">♥ <b>${h.hp}</b></div>
     <div class="stat gold" title="Gold">● <b>${h.gold}</b></div>
     <div class="stat lv" title="Level and XP">Lv <b>${h.level}</b><i><em style="width:${h.level >= MAXLV ? 100 : (h.xp / XPNEED[h.level]) * 100}%"></em></i><small>${h.level >= MAXLV ? "max" : h.xp + "/" + XPNEED[h.level]}</small></div>
@@ -1368,7 +1496,7 @@ function traitChips(tc) {
   ks.sort((a, b) => (tierOf(b, tc[b]) >= 0) - (tierOf(a, tc[a]) >= 0) || tierOf(b, tc[b]) - tierOf(a, tc[a]) || tc[b] - tc[a]);
   return ks.map((k) => {
     const t = TR[k], n = tc[k], tier = tierOf(k, n), next = t.bp.find((b) => b > n);
-    return `<button class="trait ${tier >= 0 ? "on t" + Math.min(tier, 2) : ""} ${t.co ? "co " + k : ""}" data-act="trait" data-k="${k}" data-h="t:${k}"><i>${ICON[k]}</i><b>${n}</b><small>/${next ?? t.bp[t.bp.length - 1]}</small><span>${t.n}</span></button>`;
+    return `<button class="trait ${tier >= 0 ? "on t" + Math.min(tier, 2) : ""} ${t.co ? "co " + k : ""}" data-act="trait" data-k="${k}" data-h="t:${k}"><i>${ti(k)}</i><b>${n}</b><small>/${next ?? t.bp[t.bp.length - 1]}</small><span>${t.n}</span></button>`;
   }).join("");
 }
 function tileInner(u, star, opts = {}) {
@@ -1383,8 +1511,8 @@ function shopCard(k, i, h) {
   return `<button class="card ${COSTCOL[d.cost]} ${h.gold < d.cost ? "poor" : ""} ${own >= 2 ? "three" : own ? "pair" : ""}" data-act="buy" data-i="${i}" data-h="u:${k}:1">
     <img src="${art(k)}" alt="" draggable="false">
     <span class="info" data-act="info" data-k="${k}" aria-label="About ${esc(d.name)}">i</span>
-    <span class="tr">${ICON[d.co]} ${ICON[d.st]}</span>
-    <b>${esc(d.name)}</b><span class="cost">● ${d.cost}</span><span class="wide-only ctr">${ICON[d.co]} ${TR[d.co].n}<br>${ICON[d.st]} ${TR[d.st].n}</span><span class="wide-only cab">✦ ${esc(ABIL[k].n)}</span>${own ? `<span class="own">${own >= 2 ? "★★ ready" : "pair"}</span>` : ""}</button>`;
+    <span class="tr">${ti(d.co)} ${ti(d.st)}</span>
+    <b>${esc(d.name)}</b><span class="cost">● ${d.cost}</span><span class="wide-only ctr">${ti(d.co)} ${TR[d.co].n}<br>${ti(d.st)} ${TR[d.st].n}</span><span class="wide-only cab">✦ ${esc(ABIL[k].n)}</span>${own ? `<span class="own">${own >= 2 ? "★★ ready" : "pair"}</span>` : ""}</button>`;
 }
 function selBar(h) {
   const u = getLoc(h, G.ui.sel);
@@ -1404,28 +1532,28 @@ function drawField() {
   const f = $("#field"); if (!f) return;
   const L = layout();
   let html = "";
-  // cells
+  // cells (on PC an edge and an inner layer, cut to the angled board)
   for (const side of [1, 0]) for (let row = 0; row < 2; row++) for (let col = 0; col < 5; col++) {
-    const p = L.pos(side, row, col);
-    html += `<div class="cell ${side ? "foe" : "mine"} r${row}" style="left:${p.x}px;top:${p.y}px;width:${L.cw}px;height:${L.ch}px" ${side ? "" : `data-drop="board:${row * 5 + col}"`}></div>`;
+    const drop = side ? "" : `data-drop="board:${row * 5 + col}"`;
+    if (L.persp) html += `<div class="cell edge ${side ? "foe" : "mine"}" style="${L.cell(side, row, col)}" ${drop}></div><div class="cell in ${side ? "foe" : "mine"}" style="${L.cell(side, row, col, 2.5)}" ${drop}></div>`;
+    else html += `<div class="cell ${side ? "foe" : "mine"} r${row}" style="${L.cell(side, row, col)}" ${drop}></div>`;
   }
+  if (L.persp) html += `<div class="road" style="left:${L.roadX.toFixed(0)}px;top:${L.roadY.toFixed(0)}px">the road between</div>`;
   if (G.phase === "fight" && G.sim) { f.innerHTML = html; G.sim.f.forEach((u) => addFighterTile(u, L)); return; }
   const h = human();
   h.board.forEach((u, i) => {
     if (!u) return;
-    const p = L.pos(0, i >= 5 ? 1 : 0, i % 5);
-    html += `<div class="tile u ${COSTCOL[UD(u.key).cost]} ${G.ui?.sel === "board:" + i ? "sel" : ""} ${G.ui?.flash === u.uid ? "flash" : ""}" data-loc="board:${i}" data-h="u:${u.key}:${u.star}:board:${i}" style="left:${p.x}px;top:${p.y}px;width:${L.cw}px;height:${L.ch}px">${tileInner(u, u.star, { name: UD(u.key).name })}</div>`;
+    html += `<div class="tile u ${COSTCOL[UD(u.key).cost]} ${G.ui?.sel === "board:" + i ? "sel" : ""} ${G.ui?.flash === u.uid ? "flash" : ""}" data-loc="board:${i}" data-h="u:${u.key}:${u.star}:board:${i}" style="${boxStyle(L.box(0, i >= 5 ? 1 : 0, i % 5))}">${tileInner(u, u.star, { name: UD(u.key).name })}</div>`;
   });
   // the enemy half: next opponent, a scouted rival, or the creeps
   const opp = G.ui?.scout != null ? { p: G.players[G.ui.scout] } : G.opp;
   if (opp?.pve) PVE[opp.pve].units.forEach(([row, col, kind]) => {
-    const p = L.pos(1, row, col), c = CREEPS[kind];
-    html += `<div class="tile u foe creep" style="left:${p.x}px;top:${p.y}px;width:${L.cw}px;height:${L.ch}px" data-act="creep" data-k="${kind}" data-h="c:${kind}"><img src="${art(c[0])}" alt=""><span class="nm">${esc(c[1])}</span></div>`;
+    const c = CREEPS[kind];
+    html += `<div class="tile u foe creep" style="${boxStyle(L.box(1, row, col))}" data-act="creep" data-k="${kind}" data-h="c:${kind}"><img src="${art(c[0])}" alt=""><span class="nm">${esc(c[1])}</span></div>`;
   });
   else if (opp?.p) opp.p.board.forEach((u, i) => {
     if (!u) return;
-    const p = L.pos(1, i >= 5 ? 1 : 0, i % 5);
-    html += `<div class="tile u foe ${COSTCOL[UD(u.key).cost]}" style="left:${p.x}px;top:${p.y}px;width:${L.cw}px;height:${L.ch}px" data-act="foeinfo" data-k="${u.key}" data-s="${u.star}" data-h="o:${opp.p.id}:${i}">${tileInner(u, u.star, { name: UD(u.key).name })}</div>`;
+    html += `<div class="tile u foe ${COSTCOL[UD(u.key).cost]}" style="${boxStyle(L.box(1, i >= 5 ? 1 : 0, i % 5))}" data-act="foeinfo" data-k="${u.key}" data-s="${u.star}" data-h="o:${opp.p.id}:${i}">${tileInner(u, u.star, { name: UD(u.key).name })}</div>`;
   });
   f.innerHTML = html;
   if (G.ui) G.ui.flash = null;
@@ -1434,12 +1562,11 @@ function drawField() {
 /* ── combat view ── */
 function addFighterTile(u, L) {
   L = L || layout();
-  const p = L.pos(u.side, u.row, u.col);
   const el = document.createElement("div");
   el.className = `tile u ftr ${u.side ? "foe" : "mine"} ${u.cost ? COSTCOL[u.cost] : u.creep ? "creep" : "summon"}`;
   el.dataset.fid = u.fid;
   el.dataset.h = "f:" + u.fid;
-  el.style.cssText = `left:${p.x}px;top:${p.y}px;width:${L.cw}px;height:${L.ch}px`;
+  el.style.cssText = boxStyle(L.box(u.side, u.row, u.col));
   el.innerHTML = `<img src="${art(u.art)}" alt="">${u.cost ? `<span class="st s${u.star}">${STARS[u.star]}</span>` : ""}<span class="nm2">${esc(u.cost ? UD(u.key).name : u.name)}</span><span class="bars"><i class="hpb"><em></em><s></s></i>${u.maxMana ? `<i class="mpb"><em></em></i>` : ""}</span><span class="fx"></span>`;
   $("#field").appendChild(el);
   updTile(u, el);
@@ -1455,7 +1582,7 @@ function updTile(u, el, L) {
   el.classList.toggle("rotting", !!(u.rot && u.rot.n));
   el.classList.toggle("silenced", u.silence > 0);
   el.classList.toggle("dead", !u.alive);
-  if (L) { const p = L.pos(u.side, u.row, u.col); el.style.left = p.x + "px"; el.style.top = p.y + "px"; }
+  if (L) el.style.cssText = boxStyle(L.box(u.side, u.row, u.col));
 }
 function floatText(el, text, cls) {
   if (!el) return;
@@ -1494,7 +1621,7 @@ function handleEvents(S) {
     else if (e.k === "rise") { floatText(el, "Rises!", "cast"); if (el) el.classList.add("risen"); }
     else if (e.k === "hold") floatText(el, "Hold", "hold");
     else if (e.k === "float") floatText(el, e.text, e.cls);
-    else if (e.k === "move") { const u = S.f.find((x) => x.fid === e.id); const p = L.pos(u.side, u.row, u.col); if (el) { el.style.left = p.x + "px"; el.style.top = p.y + "px"; } }
+    else if (e.k === "move") { const u = S.f.find((x) => x.fid === e.id); if (el) el.style.cssText = boxStyle(L.box(u.side, u.row, u.col)); }
   }
   if (S.ring) { S.ring = 0; const f = $("#field"); f.classList.remove("bells"); void f.offsetWidth; f.classList.add("bells"); }
   for (const u of S.f) { const el = tile(u.fid); if (el) updTile(u, el); else if (u.alive) addFighterTile(u, L); }
@@ -1574,7 +1701,7 @@ function unitDetail(key, star, loc, owner) {
     <div class="us-art ${COSTCOL[d.cost]}"><img src="${art(key)}" alt=""><span class="st s${star}">${STARS[star]}</span></div>
     <h3>${esc(starName(key, star))}</h3>
     <p class="sub">${m.sub ? esc(m.sub) + " · " : ""}● ${d.cost} · ${d.range === "m" ? "melee, fights from the front row" : "ranged"}</p>
-    <div class="us-tr"><button class="trait on co ${d.co}" data-act="trait" data-k="${d.co}"><i>${ICON[d.co]}</i><span>${TR[d.co].n}</span></button><button class="trait on" data-act="trait" data-k="${d.st}"><i>${ICON[d.st]}</i><span>${TR[d.st].n}</span></button></div>
+    <div class="us-tr"><button class="trait on co ${d.co}" data-act="trait" data-k="${d.co}"><i>${ti(d.co)}</i><span>${TR[d.co].n}</span></button><button class="trait on" data-act="trait" data-k="${d.st}"><i>${ti(d.st)}</i><span>${TR[d.st].n}</span></button></div>
     <div class="us-stats"><span>♥ ${b.hp}</span><span>⚔ ${b.atk}</span><span>⛨ ${b.armor}</span><span>⏱ ${b.as.toFixed(2)}/s</span><span>✦ ${d.mana0}/${d.mana}</span></div>
     <div class="abil"><b>${esc(a.n)}</b><p>${esc(a.t(star - 1))}</p></div>
     ${u && u.items.length ? `<div class="us-items">${u.items.map((it) => { const i = itemInfo(it); return `<div><img src="${art(i.art)}" alt=""><span><b>${esc(i.n)}</b> ${esc(i.d)}${i.stats ? ` <em>${i.stats}</em>` : ""}</span></div>`; }).join("")}</div>` : ""}
@@ -1587,7 +1714,7 @@ function traitSheet(k) {
   const t = TR[k], tc = countTraits(human()), n = tc[k] || 0, tier = tierOf(k, n);
   const units = KEYS.filter((x) => UD(x).co === k || UD(x).st === k).sort((a, b) => UD(a).cost - UD(b).cost);
   const have = new Set(human().board.filter(Boolean).map((u) => u.key));
-  sheet(`<div class="ts"><h3>${ICON[k]} ${esc(t.full || t.n)}</h3><p>${esc(t.d)}</p>
+  sheet(`<div class="ts"><h3>${ti(k)} ${esc(t.full || t.n)}</h3><p>${esc(t.d)}</p>
     <ol class="tiers">${t.bp.map((b, i) => `<li class="${i === tier ? "on" : ""}"><b>(${b})</b> ${esc(t.v[i])}</li>`).join("")}</ol>
     <div class="ts-units">${units.map((x) => `<button class="mini-u ${COSTCOL[UD(x).cost]} ${have.has(x) ? "have" : ""}" data-act="info" data-k="${x}"><img src="${art(x)}" alt=""><span>${esc(UD(x).name)}</span></button>`).join("")}</div></div>`);
 }
@@ -1601,6 +1728,8 @@ function creepSheet(kind) { const c = CREEPS[kind]; sheet(`<div class="us"><div 
 
 
 /* ── 11b. the PC layout: side panels, hover inspector, damage meter ── */
+const ti = (k) => `<img class="ti" src="art/icons/${k}.svg" alt="">`;
+const coOf = (k) => (TR[k].co ? k : COS.find((c) => CO_STYLES[c].includes(k)));
 const isWide = () => window.matchMedia("(min-width: 1000px)").matches;
 function nextIncome(h) {
   const st = G.sched[Math.min(G.ri + 1, G.sched.length - 1)].st;
@@ -1617,7 +1746,7 @@ function leftPanel(h, tc) {
     const t = TR[k], n = tc[k], tier = tierOf(k, n);
     const units = [...new Set(onBoard.filter((u) => UD(u.key).co === k || UD(u.key).st === k).map((u) => u.key))];
     return `<div class="trow ${tier >= 0 ? "on t" + Math.min(tier, 2) : ""} ${t.co ? "co " + k : ""}" data-act="trait" data-k="${k}" data-h="t:${k}">
-      <i>${ICON[k]}</i><div class="tb"><div class="tn"><b>${esc(t.n)}</b><span class="lad">${t.bp.map((b, i) => `<em class="${i <= tier ? "hit" : ""}">${b}</em>`).join("›")}</span><span class="cnt">${n}</span></div>
+      <i class="seal s-${coOf(k)}">${ti(k)}</i><div class="tb"><div class="tn"><b>${esc(t.n)}</b><span class="lad">${t.bp.map((b, i) => `<em class="${i <= tier ? "hit" : ""}">${b}</em>`).join("›")}</span><span class="cnt">${n}</span></div>
       <p>${tier >= 0 ? esc(t.v[tier]) : `${t.bp[0] - n} more: ${esc(t.v[0])}`}</p>
       <div class="tu">${units.map((x) => `<img src="${art(x)}" alt="" title="${esc(UD(x).name)}">`).join("")}</div></div></div>`;
   }).join("");
@@ -1638,7 +1767,7 @@ function leftPanel(h, tc) {
 function topTraits(p) {
   const tc = countTraits(p);
   return Object.keys(tc).filter((k) => tierOf(k, tc[k]) >= 0).sort((a, b) => tierOf(b, tc[b]) - tierOf(a, tc[a]) || tc[b] - tc[a]).slice(0, 3)
-    .map((k) => `<span class="tt ${TR[k].co ? k : ""}">${ICON[k]} ${tc[k]}</span>`).join("");
+    .map((k) => `<span class="tt ${TR[k].co ? k : ""}">${ti(k)} ${tc[k]}</span>`).join("");
 }
 function rightPanel(h) {
   const opp = G.ui?.scout != null ? G.players[G.ui.scout] : G.opp?.p;
@@ -1679,7 +1808,7 @@ function traitDetail(k) {
   const t = TR[k], tc = countTraits(human()), n = tc[k] || 0, tier = tierOf(k, n);
   const units = KEYS.filter((x) => UD(x).co === k || UD(x).st === k).sort((a, b) => UD(a).cost - UD(b).cost);
   const have = new Set(human().board.filter(Boolean).map((u) => u.key)), own = new Set(allUnits(human()).map((u) => u.key));
-  return `<div class="ts"><h3>${ICON[k]} ${esc(t.full || t.n)}</h3><p>${esc(t.d)}</p>
+  return `<div class="ts"><h3>${ti(k)} ${esc(t.full || t.n)}</h3><p>${esc(t.d)}</p>
     <ol class="tiers">${t.bp.map((b, i) => `<li class="${i === tier ? "on" : ""}"><b>(${b})</b> ${esc(t.v[i])}</li>`).join("")}</ol>
     <div class="ts-units">${units.map((x) => `<div class="mini-u ${COSTCOL[UD(x).cost]} ${have.has(x) ? "have" : own.has(x) ? "benched" : ""}"><img src="${art(x)}" alt=""><span>${esc(UD(x).name)} ● ${UD(x).cost}</span></div>`).join("")}</div></div>`;
 }
@@ -1695,7 +1824,7 @@ function captainDetail(p) {
   const act = Object.keys(tc).filter((k) => tierOf(k, tc[k]) >= 0);
   return `<div class="cd"><div class="cd-h"><img src="${art("cap_" + p.cap)}" alt=""><div><h3>${p.human ? "You" : esc(p.name)}</h3><p class="sub">${p.alive ? `♥ ${p.hp} · Lv ${p.level}${p.human ? ` · ● ${p.gold}` : ""}` : "Out, " + ordinal(p.place)}</p></div></div>
     ${p.ai ? `<p class="tip">Plays ${esc(TR[p.ai.co].full)}, leaning on ${esc(TR[p.ai.st].n)}.</p>` : ""}
-    <div class="cd-tr">${act.map((k) => `<span class="tt ${TR[k].co ? k : ""}">${ICON[k]} ${esc(TR[k].n)} ${tc[k]}</span>`).join("") || `<span class="tip">No traits active.</span>`}</div>
+    <div class="cd-tr">${act.map((k) => `<span class="tt ${TR[k].co ? k : ""}">${ti(k)} ${esc(TR[k].n)} ${tc[k]}</span>`).join("") || `<span class="tip">No traits active.</span>`}</div>
     <div class="cd-b">${p.board.filter(Boolean).map((u) => `<div class="mini-u ${COSTCOL[UD(u.key).cost]} have"><img src="${art(u.key)}" alt=""><span>${STARS[u.star]} ${esc(UD(u.key).name)}${u.items.length ? " · " + u.items.length + "✦" : ""}</span></div>`).join("")}</div>
     <p class="tip">Last fights: ${p.hist.slice(-8).map((r) => `<i class="r${r}">${r}</i>`).join("") || "none yet"}</p></div>`;
 }

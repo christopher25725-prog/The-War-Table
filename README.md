@@ -22,6 +22,7 @@ It works offline once it has been opened, and updates itself the next time you o
 - **Trinkets**: six components from Tsaragor's trinkets. Two on one unit, or dropped on each other in the trinket row, make one of 21 finished trinkets.
 - **Pacts**: a choice of three at 2-1, 3-2 and 4-2.
 - **The Black Wagon**: a free unit carrying a component at every x-4 round.
+- **Tsaragor's look**: on a computer the fight happens on an angled board, like TFT, over Tsaragor's painted battlefields (the road, the burning field, the abbey), with units as painted miniatures on bronze bases, every trait drawn as its own wax seal, and the shop and details on vellum cards.
 - **Built for PC and phone**: on a computer, traits, gold, shop odds, the captains, a detail panel and a damage meter stay on screen. Point at anything to see what it does. Keys: D reroll, F level up, E sell, W field/bench, 1–5 buy, Space fight.
 - **Your record**: games, wins, top-four finishes, and your last 20 final boards.
 
