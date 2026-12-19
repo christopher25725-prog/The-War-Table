@@ -22,6 +22,7 @@ It works offline once it has been opened, and updates itself the next time you o
 - **Trinkets**: six components from Tsaragor's trinkets. Two on one unit make one of 21 finished trinkets.
 - **Pacts**: a choice of three at 2-1, 3-2 and 4-2.
 - **The Black Wagon**: a free unit carrying a component at every x-4 round.
+- **Built for PC and phone**: on a computer, traits, gold, shop odds, the captains, a detail panel and a damage meter stay on screen. Point at anything to see what it does. Keys: D reroll, F level up, E sell, W field/bench, 1–5 buy, Space fight.
 - **Your record**: games, wins, top-four finishes, and your last 20 final boards.
 
 ## Your data

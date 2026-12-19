@@ -131,7 +131,7 @@ body.dragging .cell.mine::after { border-color: rgba(195, 154, 69, .5); }
 .proj { position: absolute; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #f0e2b0; box-shadow: 0 0 6px #ffd36b; transition: transform .2s linear; z-index: 5; pointer-events: none; }
 .float { position: absolute; top: 30%; z-index: 6; font: 700 13px var(--sans); color: #fff; text-shadow: 0 1px 2px #000, 0 0 4px #000; pointer-events: none; animation: rise .9s forwards; white-space: nowrap; }
 .float.hit { color: #f2e6cf; } .float.magic { color: #b9a4ff; } .float.true { color: #fff; } .float.rot { color: #a9c94a; font-size: 11px; }
-.float.heal { color: #8fe07a; } .float.big { font-size: 16px; } .float.cast { color: #9cc4ff; font: italic 600 13px var(--body); top: 10%; }
+.float.heal { color: #8fe07a; } .float.fbig { font-size: 16px; } .float.cast { color: #9cc4ff; font: italic 600 13px var(--body); top: 10%; }
 .float.hold { color: var(--gold); font-size: 10px; } .float.gold { color: var(--gold); }
 @keyframes rise { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-28px); opacity: 0; } }
 .fx { position: absolute; inset: 8px; border-radius: 8px; pointer-events: none; opacity: 0; }
@@ -270,6 +270,109 @@ h2 { font-size: 26px; } h3 { font-size: 21px; padding-right: 30px; }
 .selbar > img { width: 36px; height: 36px; border-radius: 7px; object-fit: cover; }
 .selbar .act { flex: 0 0 64px; } .selbar .act.lock { flex: 0 0 42px; }
 .act.sellb { border-color: #b4473a; }
+
+/* ── PC layout: three columns from 1000px ── */
+aside, .wide-only, .ftr .nm2 { display: none; }
+.pan h4 { font: 17px var(--serif); font-weight: 400; margin: 0 0 8px; color: #e9dcc0; display: flex; align-items: center; gap: 8px; }
+.tip { font-size: 12px; color: var(--muted); margin: 6px 0 0; line-height: 1.4; }
+kbd { font: 11px var(--sans); border: 1px solid #5a4a33; border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: #241d15; color: var(--text); }
+.r0 { color: var(--muted); }
+i.rW, i.rL, i.rD { font-style: normal; font-size: 10px; font-weight: 700; display: inline-block; width: 15px; text-align: center; border-radius: 3px; margin-left: 2px; }
+i.rW { background: #3d5a2a; color: #cfe8b8; } i.rL { background: #5a2420; color: #f0c2ba; } i.rD { background: #3a342a; }
+@media (min-width: 1000px) {
+  #app { max-width: 1640px; padding: 10px 14px; }
+  #shell { display: grid; grid-template-columns: 290px minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+  aside { display: block; position: sticky; top: 10px; max-height: calc(100dvh - 20px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #4a3d2c transparent; }
+  .wide-only { display: block; }
+  #center { min-width: 0; max-width: 880px; width: 100%; margin: 0 auto; }
+  #rivals, #traits { display: none; }
+  .pan { background: rgba(23, 19, 15, .92); border: 1px solid var(--line); border-radius: 12px; padding: 12px 12px 14px; margin-bottom: 12px; }
+  #top { padding-top: 0; }
+  .round b { font-size: 24px; }
+  .stat { font-size: 14px; padding: 6px 12px; } .stat b { font-size: 17px; } .stat.lv i { width: 70px; }
+  #fieldwrap { padding: 22px 8px 20px; }
+  .foe-label, .me-label { font-size: 15px; }
+  .tile .nm { font-size: 12px; } .tile .st { font-size: 14px; } .tile .its img { width: 20px; height: 20px; }
+  .ftr .bars i { height: 8px; } .ftr .bars i.mpb { height: 4px; }
+  .float { font-size: 16px; } .float.fbig { font-size: 20px; } .float.cast { font-size: 16px; }
+  #bench { gap: 6px; } #bench .tile .st { font-size: 11px; } #bench .tile .its img { width: 14px; height: 14px; }
+  #items { min-height: 44px; } .item { width: 42px; height: 42px; }
+  .act { min-height: 48px; } .act b { font-size: 18px; }
+  .act:hover:not(:disabled), .card:hover, .caprow:hover, .trow:hover { filter: brightness(1.18); }
+  #shop { gap: 8px; }
+  .card { min-height: 0; } .card img { aspect-ratio: 1.75; }
+  .card b { font-size: 15px; padding: 5px 7px 0; } .card .cost { font-size: 13px; padding: 0 7px 2px; position: absolute; top: 4px; right: 26px; background: rgba(12, 11, 9, .8); border-radius: 5px; padding: 0 5px; }
+  .card .ctr { font-size: 11px; color: #d9cbab; padding: 2px 7px 0; line-height: 1.35; }
+  .card .cab { font: italic 13px var(--body); color: #9cc4ff; padding: 2px 7px 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card .own { bottom: auto; top: 26px; right: 4px; background: rgba(12, 11, 9, .8); border-radius: 4px; padding: 0 4px; font-size: 11px; }
+  .card .tr { display: none; }
+  .tile.u[data-loc], .card, .item { cursor: grab; }
+  /* trait rows */
+  .trow { display: flex; gap: 8px; padding: 7px 8px; border-radius: 8px; border: 1px solid transparent; cursor: pointer; margin-bottom: 4px; background: rgba(255, 255, 255, .015); }
+  .trow > i { font-style: normal; font-size: 18px; width: 24px; text-align: center; filter: grayscale(1); opacity: .5; }
+  .trow.on > i { filter: none; opacity: 1; }
+  .trow .tb { flex: 1; min-width: 0; }
+  .trow .tn { display: flex; align-items: baseline; gap: 6px; } .trow .tn b { font: 15px var(--serif); font-weight: 400; color: var(--muted); }
+  .trow.on .tn b { color: var(--text); }
+  .trow .lad { font-size: 11px; color: #6d6253; } .trow .lad em { font-style: normal; padding: 0 2px; } .trow .lad em.hit { color: var(--gold); font-weight: 700; }
+  .trow .cnt { margin-left: auto; font: 16px var(--serif); color: var(--text); }
+  .trow p { margin: 1px 0 3px; font-size: 12px; color: var(--muted); } .trow.on p { color: #e9dcc0; }
+  .trow .tu { display: flex; gap: 3px; } .trow .tu img { width: 24px; height: 24px; border-radius: 5px; object-fit: cover; object-position: 50% 20%; }
+  .trow.on { background: linear-gradient(90deg, #2e2416, #1d1710); border-color: #6f5730; }
+  .trow.on.t1 { border-color: #c39a45; } .trow.on.t2 { border-color: #e9c46a; box-shadow: 0 0 10px rgba(233, 196, 106, .2); }
+  .trow.co.on.wings { border-left: 3px solid var(--wings); } .trow.co.on.plague { border-left: 3px solid var(--plague); } .trow.co.on.forsaken { border-left: 3px solid var(--forsaken); } .trow.co.on.beasts { border-left: 3px solid var(--beasts); }
+  .econ { display: flex; justify-content: space-between; align-items: center; font-size: 14px; } .econ b { color: var(--gold); font: 22px var(--serif); }
+  .econ.sub2 { font-size: 12px; color: var(--muted); padding: 2px 0; border-top: 1px solid rgba(201, 180, 138, .08); }
+  .odds { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; text-align: center; }
+  .odds span { border-radius: 6px; padding: 4px 0; background: #1f1913; border-bottom: 3px solid var(--c1); display: flex; flex-direction: column; }
+  .odds b { font-size: 14px; } .odds small { font-size: 10px; }
+  .odds .c2 { border-color: var(--c2); } .odds .c3 { border-color: var(--c3); } .odds .c4 { border-color: var(--c4); } .odds .c5 { border-color: var(--c5); }
+  .oc { padding: 0 2px; border-bottom: 2px solid var(--c1); } .oc.c2 { border-color: var(--c2); } .oc.c3 { border-color: var(--c3); } .oc.c4 { border-color: var(--c4); } .oc.c5 { border-color: var(--c5); }
+  .pactrow { display: flex; gap: 8px; margin: 6px 0; font-size: 12px; color: var(--muted); } .pactrow img { width: 34px; height: 34px; border-radius: 6px; object-fit: cover; }
+  .pactrow b { display: block; color: var(--text); font: 14px var(--serif); }
+  /* captains */
+  .caprow { display: flex; gap: 8px; align-items: center; padding: 3px 6px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; }
+  .caprow > img { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; object-position: 50% 20%; border: 2px solid #3a3127; }
+  .caprow .cb { flex: 1; min-width: 0; }
+  .caprow .cn { display: flex; gap: 6px; align-items: baseline; } .caprow .cn b { font: 14px var(--serif); font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .caprow .cn span { margin-left: auto; font-weight: 700; font-size: 14px; }
+  .caprow .vs { color: #e07a6c; font-size: 10px; }
+  .hpbar { display: block; height: 5px; background: #000; border-radius: 3px; overflow: hidden; margin: 2px 0; } .hpbar em { display: block; height: 100%; background: linear-gradient(90deg, #8e3e38, #c9694f); }
+  .caprow .cm { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; }
+  .caprow.me { background: #2a2114; } .caprow.me > img { border-color: var(--gold); }
+  .caprow.opp { border-color: #7a3027; background: #2a1613; } .caprow.opp > img { border-color: var(--red); }
+  .caprow.out { opacity: .4; filter: grayscale(1); }
+  .tt { display: inline-block; font-size: 11px; background: #241d15; border-radius: 4px; padding: 0 4px; margin-left: 2px; border-left: 2px solid #6b5a3c; }
+  .tt.wings { border-color: var(--wings); } .tt.plague { border-color: var(--plague); } .tt.forsaken { border-color: var(--forsaken); } .tt.beasts { border-color: var(--beasts); }
+  /* inspector */
+  .insp { min-height: 300px; }
+  #inspector .us-art img { aspect-ratio: 2.6; }
+  .h4n { margin-left: auto; font: 11px var(--sans); color: var(--label); }
+  .ftr .nm2 { display: block; position: absolute; left: 7px; right: 7px; bottom: 22px; font-size: 11px; text-align: center; text-shadow: 0 1px 2px #000, 0 0 3px #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+  #bench { grid-template-columns: repeat(9, minmax(0, 76px)); justify-content: center; }
+  .card img { aspect-ratio: 2.1; }
+  #inspector h3 { font-size: 20px; padding-right: 0; }
+  #inspector .abil p, #inspector .bio, #inspector .ts p, #inspector .is p { font-size: 15px; }
+  #inspector .sellbtn { display: none; }
+  .lede.small { font-size: 15px; margin: 0 0 8px; }
+  .sched { list-style: none; padding: 0; margin: 0; } .sched li { display: flex; gap: 10px; padding: 4px 6px; font-size: 13px; color: var(--muted); border-radius: 6px; }
+  .sched li b { width: 30px; color: var(--text); font-weight: 600; } .sched li.now { background: #2e2416; color: var(--text); }
+  .mini-u.benched { opacity: .8; } .mini-u.benched img { border-style: dashed; }
+  .cd-h { display: flex; gap: 12px; align-items: center; } .cd-h img { width: 60px; height: 60px; border-radius: 50%; object-fit: cover; object-position: 50% 20%; border: 2px solid #5a4a33; }
+  .cd-tr { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0; } .cd-b { display: flex; flex-wrap: wrap; gap: 6px; }
+  .cd-b .mini-u { width: 70px; } .cd-b .mini-u img { width: 70px; }
+  /* damage meter */
+  .mtabs { margin-left: auto; display: flex; gap: 2px; } .mtabs button { font: 11px var(--sans); color: var(--muted); padding: 2px 6px; border-radius: 5px; border: 1px solid transparent; }
+  .mtabs button.on { color: var(--text); border-color: #6b5a3c; background: #241d15; }
+  .mrow { display: flex; gap: 8px; align-items: center; margin: 5px 0; } .mrow.dead { opacity: .55; }
+  .mrow img { width: 30px; height: 30px; border-radius: 6px; object-fit: cover; object-position: 50% 20%; }
+  .mrow > div { flex: 1; min-width: 0; } .mrow span { display: flex; font-size: 12px; } .mrow span b { margin-left: auto; }
+  .mrow i { display: block; height: 6px; border-radius: 3px; background: #000; overflow: hidden; } .mrow i em { display: block; height: 100%; background: #c9694f; }
+  .mrow i.taken em { background: #8a8478; } .mrow i.healed em { background: var(--hp); }
+  #sheet .sheet-in { max-width: 560px; }
+  .toast { bottom: 50%; }
+}
+@media (min-width: 1000px) and (max-height: 820px) { .card .ctr { display: none; } .card img { aspect-ratio: 2.8; } #bench { grid-template-columns: repeat(9, minmax(0, 58px)); } .act { min-height: 42px; } #top { padding-bottom: 2px; } }
 </style>
 </head>
 <body>
@@ -841,6 +944,7 @@ class Sim {
     if (!u.alive || n <= 0) return;
     const h = Math.min(u.maxHp - u.hp, n);
     u.hp += h;
+    if (src) src.healed = (src.healed || 0) + h;
     if (h >= 1) this.emit({ k: "heal", id: u.fid, n: Math.round(h) });
   }
   shield(u, n, dur) { if (u.alive && n > 0) { u.shields.push({ n, t: dur }); this.emit({ k: "shield", id: u.fid }); } }
@@ -879,6 +983,8 @@ class Sim {
     a = Math.max(0, a);
     t.hp -= a;
     if (!t.silence && t.maxMana) t.mana = Math.min(t.maxMana, t.mana + Math.min(15, a * 0.045));
+    t.taken = (t.taken || 0) + a;
+    if (src) src.dealt = (src.dealt || 0) + a;
     this.emit({ k: "dmg", id: t.fid, n: Math.round(a), kind, fx: o.fx, abil: o.abil });
     if (src && src.sp.has("lifesteal") && src.alive) this.heal(src, a * 0.25, src);
     if (src && src.sp.has("abilrot") && o.abil) this.rotOn(t, 3, src);
@@ -1205,7 +1311,13 @@ const REINER = {
 function layout() {
   const f = $("#field");
   if (!f) return null;
-  const W = f.clientWidth, cw = W / 5, ch = Math.round(cw * 0.9), gap = 14;
+  const W = f.clientWidth, cw = W / 5, gap = 14;
+  let ch = Math.round(cw * 0.9);
+  if (isWide()) {
+    // the field gets whatever height the rest of the column leaves free
+    const c = $("#center"), other = c ? c.getBoundingClientRect().height - f.getBoundingClientRect().height : 440;
+    ch = Math.round(Math.min(ch, Math.max(68, (window.innerHeight - other - 24 - gap) / 4)));
+  }
   f.style.height = ch * 4 + gap + "px";
   return { cw, ch, gap, pos: (side, row, col) => ({ x: col * cw, y: (side === 1 ? (1 - row) * ch : 2 * ch + gap + row * ch) }) };
 }
@@ -1218,7 +1330,7 @@ function render() {
   const opp = G.ui?.scout != null ? { p: G.players[G.ui.scout], scout: true } : G.opp;
   const oppName = opp?.pve ? PVE[opp.pve].name : opp?.p ? (opp.scout ? "Scouting " : "Next: ") + opp.p.name : "";
   const fighting = G.phase === "fight";
-  app().innerHTML = `
+  app().innerHTML = `<div id="shell"><aside id="left">${leftPanel(h, tc)}</aside><div id="center">
   <header id="top">
     <button class="ico" data-act="menu" aria-label="Menu">☰</button>
     <div class="round"><b>${rlabel()}</b><span>${r.pve ? "Creep round" : "Against a rival"}</span></div>
@@ -1237,7 +1349,7 @@ function render() {
     <div class="me-label">${boardCount(h)}/${h.level} on the field</div>
   </section>
   <div id="bench">${h.bench.map((u, i) => `<div class="slot" data-drop="bench:${i}">${u ? benchTile(u, i) : ""}</div>`).join("")}</div>
-  <div id="items">${h.items.length ? h.items.map((it, i) => `<button class="item ${G.ui?.item === i ? "sel" : ""}" data-act="item" data-i="${i}" title="${esc(itemInfo(it).n)}"><img src="${art(itemInfo(it).art)}" alt=""></button>`).join("") : `<span class="hint">Trinkets you win go here. Tap one, then tap a unit.</span>`}</div>
+  <div id="items">${h.items.length ? h.items.map((it, i) => `<button class="item ${G.ui?.item === i ? "sel" : ""}" data-act="item" data-i="${i}" data-h="i:${i}" title="${esc(itemInfo(it).n)}"><img src="${art(itemInfo(it).art)}" alt=""></button>`).join("") : `<span class="hint">Trinkets you win go here. Tap one, then tap a unit.</span>`}</div>
   <div id="actions">${fighting ? fightControls() : G.ui?.sel && getLoc(h, G.ui.sel) ? selBar(h) : G.ui?.item != null && h.items[G.ui.item] ? itemBar(h) : `
     <button class="act" data-act="xp" ${h.gold < 4 || h.level >= MAXLV ? "disabled" : ""}><b>Level up</b><span>● 4</span></button>
     <button class="act" data-act="roll" ${h.gold < 2 && !(h.mods.freeRoll && !h.rolled) ? "disabled" : ""}><b>Reroll</b><span>${h.mods.freeRoll && !h.rolled ? "free" : "● 2"}</span></button>
@@ -1245,7 +1357,8 @@ function render() {
     <button class="act fight" data-act="fight"><b>Fight</b><span>⚔</span></button>`}
   </div>
   <div id="shop" class="${fighting ? "dim" : ""}" data-drop="shop">${h.shop.map((k, i) => (k ? shopCard(k, i, h) : `<div class="card empty"></div>`)).join("")}</div>
-  <div id="sell" data-drop="shop">Drop here to sell</div>`;
+  <div id="sell" data-drop="shop">Drop here to sell</div></div>
+  <aside id="right">${rightPanel(h)}</aside></div>`;
   drawField();
 }
 function traitChips(tc) {
@@ -1254,7 +1367,7 @@ function traitChips(tc) {
   ks.sort((a, b) => (tierOf(b, tc[b]) >= 0) - (tierOf(a, tc[a]) >= 0) || tierOf(b, tc[b]) - tierOf(a, tc[a]) || tc[b] - tc[a]);
   return ks.map((k) => {
     const t = TR[k], n = tc[k], tier = tierOf(k, n), next = t.bp.find((b) => b > n);
-    return `<button class="trait ${tier >= 0 ? "on t" + Math.min(tier, 2) : ""} ${t.co ? "co " + k : ""}" data-act="trait" data-k="${k}"><i>${ICON[k]}</i><b>${n}</b><small>/${next ?? t.bp[t.bp.length - 1]}</small><span>${t.n}</span></button>`;
+    return `<button class="trait ${tier >= 0 ? "on t" + Math.min(tier, 2) : ""} ${t.co ? "co " + k : ""}" data-act="trait" data-k="${k}" data-h="t:${k}"><i>${ICON[k]}</i><b>${n}</b><small>/${next ?? t.bp[t.bp.length - 1]}</small><span>${t.n}</span></button>`;
   }).join("");
 }
 function tileInner(u, star, opts = {}) {
@@ -1262,15 +1375,15 @@ function tileInner(u, star, opts = {}) {
   return `<img src="${art(opts.art || u.key)}" alt="" draggable="false"><span class="st s${star}">${STARS[star]}</span>${opts.name ? `<span class="nm">${esc(opts.name)}</span>` : ""}${u.items && u.items.length ? `<span class="its">${u.items.map((it) => `<img src="${art(itemInfo(it).art)}" alt="">`).join("")}</span>` : ""}`;
 }
 function benchTile(u, i) {
-  return `<div class="tile u ${COSTCOL[UD(u.key).cost]} ${G.ui?.sel === "bench:" + i ? "sel" : ""} ${G.ui?.flash === u.uid ? "flash" : ""}" data-loc="bench:${i}">${tileInner(u, u.star)}</div>`;
+  return `<div class="tile u ${COSTCOL[UD(u.key).cost]} ${G.ui?.sel === "bench:" + i ? "sel" : ""} ${G.ui?.flash === u.uid ? "flash" : ""}" data-loc="bench:${i}" data-h="u:${u.key}:${u.star}:bench:${i}">${tileInner(u, u.star)}</div>`;
 }
 function shopCard(k, i, h) {
   const d = UD(k), own = allUnits(h).filter((u) => u.key === k && u.star === 1).length;
-  return `<button class="card ${COSTCOL[d.cost]} ${h.gold < d.cost ? "poor" : ""} ${own >= 2 ? "three" : own ? "pair" : ""}" data-act="buy" data-i="${i}">
+  return `<button class="card ${COSTCOL[d.cost]} ${h.gold < d.cost ? "poor" : ""} ${own >= 2 ? "three" : own ? "pair" : ""}" data-act="buy" data-i="${i}" data-h="u:${k}:1">
     <img src="${art(k)}" alt="" draggable="false">
     <span class="info" data-act="info" data-k="${k}" aria-label="About ${esc(d.name)}">i</span>
     <span class="tr">${ICON[d.co]} ${ICON[d.st]}</span>
-    <b>${esc(d.name)}</b><span class="cost">● ${d.cost}</span>${own ? `<span class="own">${own >= 2 ? "★★ ready" : "pair"}</span>` : ""}</button>`;
+    <b>${esc(d.name)}</b><span class="cost">● ${d.cost}</span><span class="wide-only ctr">${ICON[d.co]} ${TR[d.co].n}<br>${ICON[d.st]} ${TR[d.st].n}</span><span class="wide-only cab">✦ ${esc(ABIL[k].n)}</span>${own ? `<span class="own">${own >= 2 ? "★★ ready" : "pair"}</span>` : ""}</button>`;
 }
 function selBar(h) {
   const u = getLoc(h, G.ui.sel);
@@ -1300,18 +1413,18 @@ function drawField() {
   h.board.forEach((u, i) => {
     if (!u) return;
     const p = L.pos(0, i >= 5 ? 1 : 0, i % 5);
-    html += `<div class="tile u ${COSTCOL[UD(u.key).cost]} ${G.ui?.sel === "board:" + i ? "sel" : ""} ${G.ui?.flash === u.uid ? "flash" : ""}" data-loc="board:${i}" style="left:${p.x}px;top:${p.y}px;width:${L.cw}px;height:${L.ch}px">${tileInner(u, u.star, { name: UD(u.key).name })}</div>`;
+    html += `<div class="tile u ${COSTCOL[UD(u.key).cost]} ${G.ui?.sel === "board:" + i ? "sel" : ""} ${G.ui?.flash === u.uid ? "flash" : ""}" data-loc="board:${i}" data-h="u:${u.key}:${u.star}:board:${i}" style="left:${p.x}px;top:${p.y}px;width:${L.cw}px;height:${L.ch}px">${tileInner(u, u.star, { name: UD(u.key).name })}</div>`;
   });
   // the enemy half: next opponent, a scouted rival, or the creeps
   const opp = G.ui?.scout != null ? { p: G.players[G.ui.scout] } : G.opp;
   if (opp?.pve) PVE[opp.pve].units.forEach(([row, col, kind]) => {
     const p = L.pos(1, row, col), c = CREEPS[kind];
-    html += `<div class="tile u foe creep" style="left:${p.x}px;top:${p.y}px;width:${L.cw}px;height:${L.ch}px" data-act="creep" data-k="${kind}"><img src="${art(c[0])}" alt=""><span class="nm">${esc(c[1])}</span></div>`;
+    html += `<div class="tile u foe creep" style="left:${p.x}px;top:${p.y}px;width:${L.cw}px;height:${L.ch}px" data-act="creep" data-k="${kind}" data-h="c:${kind}"><img src="${art(c[0])}" alt=""><span class="nm">${esc(c[1])}</span></div>`;
   });
   else if (opp?.p) opp.p.board.forEach((u, i) => {
     if (!u) return;
     const p = L.pos(1, i >= 5 ? 1 : 0, i % 5);
-    html += `<div class="tile u foe ${COSTCOL[UD(u.key).cost]}" style="left:${p.x}px;top:${p.y}px;width:${L.cw}px;height:${L.ch}px" data-act="foeinfo" data-k="${u.key}" data-s="${u.star}">${tileInner(u, u.star, { name: UD(u.key).name })}</div>`;
+    html += `<div class="tile u foe ${COSTCOL[UD(u.key).cost]}" style="left:${p.x}px;top:${p.y}px;width:${L.cw}px;height:${L.ch}px" data-act="foeinfo" data-k="${u.key}" data-s="${u.star}" data-h="o:${opp.p.id}:${i}">${tileInner(u, u.star, { name: UD(u.key).name })}</div>`;
   });
   f.innerHTML = html;
   if (G.ui) G.ui.flash = null;
@@ -1324,8 +1437,9 @@ function addFighterTile(u, L) {
   const el = document.createElement("div");
   el.className = `tile u ftr ${u.side ? "foe" : "mine"} ${u.cost ? COSTCOL[u.cost] : u.creep ? "creep" : "summon"}`;
   el.dataset.fid = u.fid;
+  el.dataset.h = "f:" + u.fid;
   el.style.cssText = `left:${p.x}px;top:${p.y}px;width:${L.cw}px;height:${L.ch}px`;
-  el.innerHTML = `<img src="${art(u.art)}" alt="">${u.cost ? `<span class="st s${u.star}">${STARS[u.star]}</span>` : ""}<span class="bars"><i class="hpb"><em></em><s></s></i>${u.maxMana ? `<i class="mpb"><em></em></i>` : ""}</span><span class="fx"></span>`;
+  el.innerHTML = `<img src="${art(u.art)}" alt="">${u.cost ? `<span class="st s${u.star}">${STARS[u.star]}</span>` : ""}<span class="nm2">${esc(u.cost ? UD(u.key).name : u.name)}</span><span class="bars"><i class="hpb"><em></em><s></s></i>${u.maxMana ? `<i class="mpb"><em></em></i>` : ""}</span><span class="fx"></span>`;
   $("#field").appendChild(el);
   updTile(u, el);
   return el;
@@ -1371,7 +1485,7 @@ function handleEvents(S) {
       if (e.ranged) projectile(el, t, "arrow");
       else if (el) { const u = S.f.find((x) => x.fid === e.id); el.classList.remove("lunge-up", "lunge-down"); void el.offsetWidth; el.classList.add(u.side ? "lunge-down" : "lunge-up"); }
     } else if (e.k === "dmg") {
-      if (el && e.n >= 1) { floatText(el, e.n, (e.kind === "phys" ? "hit" : e.kind === "true" ? (e.fx === "rot" ? "rot" : "true") : "magic") + (e.abil ? " big" : "")); el.classList.remove("hurt"); void el.offsetWidth; el.classList.add("hurt"); }
+      if (el && e.n >= 1) { floatText(el, e.n, (e.kind === "phys" ? "hit" : e.kind === "true" ? (e.fx === "rot" ? "rot" : "true") : "magic") + (e.abil ? " fbig" : "")); el.classList.remove("hurt"); void el.offsetWidth; el.classList.add("hurt"); }
       if (e.fx && el) { const fx = el.querySelector(".fx"); fx.className = "fx " + e.fx; void fx.offsetWidth; fx.classList.add("go"); }
     } else if (e.k === "heal") floatText(el, "+" + e.n, "heal");
     else if (e.k === "cast") { floatText(el, e.n, "cast"); if (el) { el.classList.remove("casting"); void el.offsetWidth; el.classList.add("casting"); } }
@@ -1401,6 +1515,7 @@ function startFight() {
     acc += Math.min(0.1, (now - last) / 1000) * (G.ui.speed || 1); last = now;
     while (acc >= 0.05 && !S.done) { S.step(0.05); acc -= 0.05; }
     handleEvents(S);
+    if (now - (G.ui.panelT || 0) > 250) { G.ui.panelT = now; refreshPanels(); }
     if (S.done) { setTimeout(() => endFight(S), 700 / (G.ui.speed || 1)); return; }
     requestAnimationFrame(loop);
   };
@@ -1414,6 +1529,7 @@ function skipFight() {
 }
 function endFight(S) {
   if (G.phase !== "fight") return;
+  G.lastMeter = meterData(S);
   resolveRound(S);
   G.sim = null;
   G.phase = "result";
@@ -1449,10 +1565,11 @@ function closeSheet() { const s = $("#sheet"); if (s) s.classList.remove("open")
 function modal(html, locked) { const m = $("#modal"); m.innerHTML = `<div class="modal-in">${locked ? "" : `<button class="x" data-act="closemodal">×</button>`}${html}</div>`; m.classList.add("open"); m.dataset.locked = locked ? 1 : ""; }
 function closeModal() { $("#modal").classList.remove("open"); }
 function toast(t) { const el = document.createElement("div"); el.className = "toast"; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 1800); }
-function unitSheet(key, star, loc) {
+function unitSheet(key, star, loc) { sheet(unitDetail(key, star, loc)); }
+function unitDetail(key, star, loc, owner) {
   const d = UD(key), m = META[key], b = baseStats(key, star), a = ABIL[key];
-  const u = loc ? getLoc(human(), loc) : null;
-  sheet(`<div class="us">
+  const u = loc ? getLoc(owner || human(), loc) : null;
+  return `<div class="us">
     <div class="us-art ${COSTCOL[d.cost]}"><img src="${art(key)}" alt=""><span class="st s${star}">${STARS[star]}</span></div>
     <h3>${esc(starName(key, star))}</h3>
     <p class="sub">${m.sub ? esc(m.sub) + " · " : ""}● ${d.cost} · ${d.range === "m" ? "melee, fights from the front row" : "ranged"}</p>
@@ -1462,8 +1579,8 @@ function unitSheet(key, star, loc) {
     ${u && u.items.length ? `<div class="us-items">${u.items.map((it) => { const i = itemInfo(it); return `<div><img src="${art(i.art)}" alt=""><span><b>${esc(i.n)}</b> ${esc(i.d)}${i.stats ? ` <em>${i.stats}</em>` : ""}</span></div>`; }).join("")}</div>` : ""}
     <p class="bio">${esc(m.bio)}</p>
     ${star < 3 && m.paths ? `<p class="next">Three of them make ${esc(m.paths[star - 1])}${star === 1 ? "" : ""}.</p>` : ""}
-    ${u && G.phase === "plan" ? `<button class="big sellbtn" data-act="sell" data-loc="${loc}">Sell for ● ${sellValue(u)}</button>` : ""}
-  </div>`);
+    ${u && !owner && G.phase === "plan" ? `<button class="big sellbtn" data-act="sell" data-loc="${loc}">Sell for ● ${sellValue(u)}</button>` : ""}
+  </div>`;
 }
 function traitSheet(k) {
   const t = TR[k], tc = countTraits(human()), n = tc[k] || 0, tier = tierOf(k, n);
@@ -1480,6 +1597,170 @@ function itemSheet(i) {
   sheet(`<div class="is"><img class="is-art" src="${art(inf.art)}" alt=""><h3>${esc(inf.n)}</h3><p>${esc(inf.d)}${inf.stats ? `<br><em>${inf.stats}</em>` : ""}</p>${extra}<p class="hint">Tap a unit to give it this.</p></div>`);
 }
 function creepSheet(kind) { const c = CREEPS[kind]; sheet(`<div class="us"><div class="us-art creep"><img src="${art(c[0])}" alt=""></div><h3>${esc(c[1])}</h3><div class="us-stats"><span>♥ ${c[2]}</span><span>⚔ ${c[3]}</span><span>⛨ ${c[4]}</span></div>${c[6] ? `<div class="abil"><b>${esc(ABIL[c[6]].n)}</b><p>${{ lunge: "Lunges at the weakest of your units.", swallow: "Swallows your weakest unit whole, near enough, and heals.", slam: "Slams every one of your units.", toll: "Tolls: every unit of yours is Snared and takes damage." }[c[6]]}</p></div>` : ""}</div>`); }
+
+
+/* ── 11b. the PC layout: side panels, hover inspector, damage meter ── */
+const isWide = () => window.matchMedia("(min-width: 1000px)").matches;
+function nextIncome(h) {
+  const st = G.sched[Math.min(G.ri + 1, G.sched.length - 1)].st;
+  if (st === 1) return { total: 2, parts: [["Base", 2]] };
+  const parts = [["Base", 5], ["Interest", interest(h)], ["Streak", streakGold(h)]];
+  if (h.mods.goldRound) parts.push(["The Keeper's Tab", h.mods.goldRound]);
+  return { total: parts.reduce((a, p) => a + p[1], 0), parts };
+}
+function leftPanel(h, tc) {
+  const ks = Object.keys(tc).filter((k) => tc[k] > 0);
+  ks.sort((a, b) => (tierOf(b, tc[b]) >= 0) - (tierOf(a, tc[a]) >= 0) || tierOf(b, tc[b]) - tierOf(a, tc[a]) || tc[b] - tc[a]);
+  const onBoard = h.board.filter(Boolean);
+  const rows = ks.map((k) => {
+    const t = TR[k], n = tc[k], tier = tierOf(k, n);
+    const units = [...new Set(onBoard.filter((u) => UD(u.key).co === k || UD(u.key).st === k).map((u) => u.key))];
+    return `<div class="trow ${tier >= 0 ? "on t" + Math.min(tier, 2) : ""} ${t.co ? "co " + k : ""}" data-act="trait" data-k="${k}" data-h="t:${k}">
+      <i>${ICON[k]}</i><div class="tb"><div class="tn"><b>${esc(t.n)}</b><span class="lad">${t.bp.map((b, i) => `<em class="${i <= tier ? "hit" : ""}">${b}</em>`).join("›")}</span><span class="cnt">${n}</span></div>
+      <p>${tier >= 0 ? esc(t.v[tier]) : `${t.bp[0] - n} more: ${esc(t.v[0])}`}</p>
+      <div class="tu">${units.map((x) => `<img src="${art(x)}" alt="" title="${esc(UD(x).name)}">`).join("")}</div></div></div>`;
+  }).join("");
+  const inc = nextIncome(h);
+  const odds = ODDS[h.level], nOdds = ODDS[Math.min(MAXLV, h.level + 1)];
+  const st = h.streak > 1 ? `${h.streak} wins in a row` : h.streak < -1 ? `${-h.streak} losses in a row` : "No streak";
+  return `<section class="pan"><h4>Traits</h4>${rows || `<p class="hint">Put units on the field to start traits.</p>`}</section>
+    <section class="pan"><h4>Gold</h4>
+      <div class="econ"><span>Next round</span><b>+${inc.total}</b></div>
+      ${inc.parts.map(([n, v]) => `<div class="econ sub2"><span>${esc(n)}</span><span>+${v}</span></div>`).join("")}
+      <div class="econ sub2"><span>${st}</span><span>${h.hist.slice(-6).map((r) => `<i class="r${r}">${r}</i>`).join("")}</span></div>
+      <p class="tip">Interest: 1 gold for every 10 you keep, up to ${h.mods.interestCap}. ${h.gold % 10 ? `${10 - (h.gold % 10)} more gold for the next one.` : ""}</p></section>
+    <section class="pan"><h4>Shop odds · level ${h.level}</h4>
+      <div class="odds">${odds.map((o, i) => `<span class="c${i + 1}"><b>${o}%</b><small>● ${i + 1}</small></span>`).join("")}</div>
+      ${h.level < MAXLV ? `<p class="tip">At level ${h.level + 1}: ${nOdds.map((o, i) => `<span class="oc c${i + 1}">${o}%</span>`).join(" ")}</p><p class="tip">${h.xp}/${XPNEED[h.level]} XP. Level up buys 4 XP for 4 gold.</p>` : `<p class="tip">Highest level.</p>`}</section>
+    ${h.pacts.length ? `<section class="pan"><h4>Your pacts</h4>${h.pacts.map((id) => { const p = PACTS.find((x) => x.id === id); return `<div class="pactrow"><img src="${art(p.art)}" alt=""><span><b>${esc(p.n)}</b>${esc(p.d)}</span></div>`; }).join("")}</section>` : ""}`;
+}
+function topTraits(p) {
+  const tc = countTraits(p);
+  return Object.keys(tc).filter((k) => tierOf(k, tc[k]) >= 0).sort((a, b) => tierOf(b, tc[b]) - tierOf(a, tc[a]) || tc[b] - tc[a]).slice(0, 3)
+    .map((k) => `<span class="tt ${TR[k].co ? k : ""}">${ICON[k]} ${tc[k]}</span>`).join("");
+}
+function rightPanel(h) {
+  const opp = G.ui?.scout != null ? G.players[G.ui.scout] : G.opp?.p;
+  const ps = G.players.slice().sort((a, b) => (b.alive - a.alive) || b.hp - a.hp || a.place - b.place);
+  return `<section class="pan"><h4>Captains<small class="h4n">click one to see their field</small></h4>${ps.map((p, i) => `
+    <div class="caprow ${p.alive ? "" : "out"} ${p.human ? "me" : ""} ${opp === p ? "opp" : ""}" data-act="scout" data-id="${p.id}" data-h="p:${p.id}">
+      <img src="${art("cap_" + p.cap)}" alt=""><div class="cb"><div class="cn"><b>${p.human ? "You" : esc(p.name)}</b>${opp === p ? `<small class="vs">${G.ui?.scout != null ? "scouting" : "next"}</small>` : ""}<span>${p.alive ? p.hp : ordinal(p.place)}</span></div>
+      <i class="hpbar"><em style="width:${Math.max(0, p.hp)}%"></em></i>
+      <div class="cm">${p.alive ? `Lv ${p.level} · ${p.streak > 1 ? "W" + p.streak : p.streak < -1 ? "L" + -p.streak : "–"} ${topTraits(p)}` : "out"}</div></div></div>`).join("")}
+    </section>
+    ${G.phase === "fight" ? `<section class="pan"><div id="meter">${meterHTML()}</div></section><section class="pan insp"><div id="inspector">${inspectorHTML()}</div></section>`
+      : `<section class="pan insp"><div id="inspector">${inspectorHTML()}</div></section><section class="pan"><div id="meter">${meterHTML()}</div></section>`}`;
+}
+function inspectorHTML() {
+  const hv = G?.ui?.hover;
+  if (hv) {
+    const [k, a, b, c, d] = hv.split(":");
+    try {
+      if (k === "u") return unitDetail(a, +b, c ? c + ":" + d : null);
+      if (k === "o") { const p = G.players[+a], u = p.board[+b]; if (u) return unitDetail(u.key, u.star, "board:" + b, p); }
+      if (k === "t") return traitDetail(a);
+      if (k === "i") { const it = human().items[+a]; if (it) return itemDetail(it); }
+      if (k === "c") return creepDetail(a);
+      if (k === "p") return captainDetail(G.players[+a]);
+      if (k === "f" && G.sim) { const u = G.sim.f.find((x) => x.fid === +a); if (u) return fighterDetail(u, G.sim); }
+    } catch (e) {}
+  }
+  return roundOverview();
+}
+function roundOverview() {
+  const h = human(), r = G.sched[G.ri];
+  const up = G.sched.slice(G.ri, G.ri + 8).map((x) => `<li class="${x === r ? "now" : ""}"><b>${x.st}-${x.n}</b><span>${x.pve ? "☠ " + esc(PVE[x.pve].name) : "⚔ a rival"}${x.pact ? " · ✦ pact" : ""}${x.wagon ? " · 🛒 Black Wagon" : ""}</span></li>`).join("");
+  return `<h4>Round ${rlabel()}</h4><p class="lede small">${r.pve ? `Creeps: <b>${esc(PVE[r.pve].name)}</b>. Win to take their loot.` : G.opp?.p ? `Next you fight <b>${esc(G.opp.p.name)}</b>, who has ${G.opp.p.hp} Health.` : ""}</p>
+    <ol class="sched">${up}</ol>
+    <p class="tip">Point at anything to see what it does here.<br>Keys: <kbd>D</kbd> reroll · <kbd>F</kbd> level up · <kbd>E</kbd> sell the unit under the mouse · <kbd>W</kbd> move it between field and bench · <kbd>1</kbd>–<kbd>5</kbd> buy · <kbd>Space</kbd> fight</p>`;
+}
+function traitDetail(k) {
+  const t = TR[k], tc = countTraits(human()), n = tc[k] || 0, tier = tierOf(k, n);
+  const units = KEYS.filter((x) => UD(x).co === k || UD(x).st === k).sort((a, b) => UD(a).cost - UD(b).cost);
+  const have = new Set(human().board.filter(Boolean).map((u) => u.key)), own = new Set(allUnits(human()).map((u) => u.key));
+  return `<div class="ts"><h3>${ICON[k]} ${esc(t.full || t.n)}</h3><p>${esc(t.d)}</p>
+    <ol class="tiers">${t.bp.map((b, i) => `<li class="${i === tier ? "on" : ""}"><b>(${b})</b> ${esc(t.v[i])}</li>`).join("")}</ol>
+    <div class="ts-units">${units.map((x) => `<div class="mini-u ${COSTCOL[UD(x).cost]} ${have.has(x) ? "have" : own.has(x) ? "benched" : ""}"><img src="${art(x)}" alt=""><span>${esc(UD(x).name)} ● ${UD(x).cost}</span></div>`).join("")}</div></div>`;
+}
+function itemDetail(it) {
+  const inf = itemInfo(it);
+  const rec = inf.comp ? `<p class="sub">Combines with:</p><div class="recipes">${CKEYS.map((c) => { const r = itemInfo(pairKey(it, c)); return `<div><img src="${art("i_" + c)}" alt=""> → <img src="${art(r.art)}" alt=""><span><b>${esc(r.n)}</b> ${esc(r.d)}</span></div>`; }).join("")}</div>` : `<p class="sub">Made from ${inf.from.map((c) => esc(COMP[c].n)).join(" + ")}.</p>`;
+  return `<div class="is"><img class="is-art" src="${art(inf.art)}" alt=""><h3>${esc(inf.n)}</h3><p>${esc(inf.d)}${inf.stats ? `<br><em>${inf.stats}</em>` : ""}</p>${rec}</div>`;
+}
+function creepDetail(kind) { const c = CREEPS[kind]; return `<div class="us"><div class="us-art creep"><img src="${art(c[0])}" alt=""></div><h3>${esc(c[1])}</h3><div class="us-stats"><span>♥ ${c[2]}</span><span>⚔ ${c[3]}</span><span>⛨ ${c[4]}</span></div>${c[6] ? `<div class="abil"><b>${esc(ABIL[c[6]].n)}</b><p>${{ lunge: "Lunges at the weakest of your units.", swallow: "Swallows your weakest unit whole, near enough, and heals.", slam: "Slams every one of your units.", toll: "Tolls: every unit of yours is Snared and takes damage." }[c[6]]}</p></div>` : ""}</div>`; }
+function captainDetail(p) {
+  if (!p) return roundOverview();
+  const tc = countTraits(p);
+  const act = Object.keys(tc).filter((k) => tierOf(k, tc[k]) >= 0);
+  return `<div class="cd"><div class="cd-h"><img src="${art("cap_" + p.cap)}" alt=""><div><h3>${p.human ? "You" : esc(p.name)}</h3><p class="sub">${p.alive ? `♥ ${p.hp} · Lv ${p.level}${p.human ? ` · ● ${p.gold}` : ""}` : "Out, " + ordinal(p.place)}</p></div></div>
+    ${p.ai ? `<p class="tip">Plays ${esc(TR[p.ai.co].full)}, leaning on ${esc(TR[p.ai.st].n)}.</p>` : ""}
+    <div class="cd-tr">${act.map((k) => `<span class="tt ${TR[k].co ? k : ""}">${ICON[k]} ${esc(TR[k].n)} ${tc[k]}</span>`).join("") || `<span class="tip">No traits active.</span>`}</div>
+    <div class="cd-b">${p.board.filter(Boolean).map((u) => `<div class="mini-u ${COSTCOL[UD(u.key).cost]} have"><img src="${art(u.key)}" alt=""><span>${STARS[u.star]} ${esc(UD(u.key).name)}${u.items.length ? " · " + u.items.length + "✦" : ""}</span></div>`).join("")}</div>
+    <p class="tip">Last fights: ${p.hist.slice(-8).map((r) => `<i class="r${r}">${r}</i>`).join("") || "none yet"}</p></div>`;
+}
+function fighterDetail(u, S) {
+  const ab = ABIL[u.creep && u.creep !== true ? u.creep : u.key];
+  const sh = u.shields.reduce((a, x) => a + x.n, 0);
+  const st = [u.stun > 0 && "Snared", u.rot?.n && "Rot " + u.rot.n, u.silence > 0 && "Silenced", sh > 0 && "Shield " + Math.round(sh), u.risen && "Risen"].filter(Boolean);
+  return `<div class="us"><div class="us-art ${COSTCOL[u.cost] || ""}"><img src="${art(u.art)}" alt="">${u.cost ? `<span class="st s${u.star}">${STARS[u.star]}</span>` : ""}</div>
+    <h3>${esc(u.cost ? starName(u.key, u.star) : u.name)}</h3><p class="sub">${u.side ? "Enemy" : "Yours"}${u.summon ? " · summoned" : ""}</p>
+    <div class="us-stats"><span>♥ ${Math.max(0, Math.round(u.hp))}/${Math.round(u.maxHp)}</span><span>⚔ ${Math.round(S.atkOf(u))}</span><span>⛨ ${Math.round(S.armorOf(u))}</span><span>⏱ ${S.asOf(u).toFixed(2)}/s</span>${u.maxMana ? `<span>✦ ${Math.round(u.mana)}/${u.maxMana}</span>` : ""}</div>
+    ${st.length ? `<p class="tip">${st.join(" · ")}</p>` : ""}
+    ${ab && u.cost ? `<div class="abil"><b>${esc(ab.n)}</b><p>${esc(ab.t(u.star - 1))}</p></div>` : ""}
+    <div class="us-stats"><span>Dealt ${Math.round(u.dealt || 0)}</span><span>Taken ${Math.round(u.taken || 0)}</span>${u.healed ? `<span>Healed ${Math.round(u.healed)}</span>` : ""}</div></div>`;
+}
+function meterData(S) {
+  return S.f.filter((f) => f.side === 0).map((f) => ({ name: f.cost ? UD(f.key).name : f.name, art: f.art, star: f.star, cost: f.cost, dealt: Math.round(f.dealt || 0), taken: Math.round(f.taken || 0), healed: Math.round(f.healed || 0), alive: f.alive }));
+}
+function meterHTML() {
+  const live = G?.sim && G.phase === "fight";
+  const rows = live ? meterData(G.sim) : G?.lastMeter;
+  if (!rows || !rows.length) return `<h4>Damage</h4><p class="tip">After a fight, who did the work shows here.</p>`;
+  const mode = G.ui?.meter || "dealt";
+  const max = Math.max(1, ...rows.map((r) => r[mode]));
+  const sorted = rows.slice().sort((a, b) => b[mode] - a[mode]).filter((r) => r.dealt + r.taken + r.healed > 0);
+  return `<h4>${live ? "This fight" : "Last fight"}<span class="mtabs">${["dealt", "taken", "healed"].map((m) => `<button class="${m === mode ? "on" : ""}" data-act="meter" data-m="${m}">${{ dealt: "Dealt", taken: "Taken", healed: "Healed" }[m]}</button>`).join("")}</span></h4>
+    ${sorted.map((r) => `<div class="mrow ${r.alive ? "" : "dead"}"><img src="${art(r.art)}" alt=""><div><span>${r.cost ? STARS[r.star] + " " : ""}${esc(r.name)}<b>${r[mode]}</b></span><i class="${mode}"><em style="width:${(r[mode] / max) * 100}%"></em></i></div></div>`).join("")}`;
+}
+function refreshPanels() {
+  if (!isWide()) return;
+  const i = $("#inspector"); if (i) i.innerHTML = inspectorHTML();
+  const m = $("#meter"); if (m) m.innerHTML = meterHTML();
+}
+let hoverRaf = 0;
+document.addEventListener("mouseover", (e) => {
+  if (!G || !isWide() || drag) return;
+  const el = e.target.closest("[data-h]");
+  const h = el ? el.dataset.h : null;
+  if (h === G.ui?.hover || !G.ui) return;
+  G.ui.hover = h;
+  G.ui.hoverEl = el;
+  cancelAnimationFrame(hoverRaf);
+  hoverRaf = requestAnimationFrame(() => { const i = $("#inspector"); if (i) i.innerHTML = inspectorHTML(); });
+});
+document.addEventListener("keydown", (e) => {
+  if (!G || !G.ui || e.ctrlKey || e.metaKey || e.altKey || /input|textarea/i.test(e.target.tagName)) return;
+  if (e.key === "Escape") { G.ui.sel = null; G.ui.item = null; closeSheet(); if (!$("#modal").dataset.locked) closeModal(); render(); return; }
+  if ($("#modal").classList.contains("open")) { if ((e.key === " " || e.key === "Enter") && $("#modal [data-act=next]")) { e.preventDefault(); nextRound(); } return; }
+  const h = human(), k = e.key.toLowerCase();
+  if (G.phase === "fight") { if (k === " ") { e.preventDefault(); skipFight(); } return; }
+  if (G.phase !== "plan") return;
+  let changed = true;
+  if (k === "d") reroll(h);
+  else if (k === "f") buyXp(h);
+  else if (k === " ") { e.preventDefault(); return startFight(); }
+  else if (/^[1-5]$/.test(k)) { if (!buy(h, +k - 1)) toast("Can't buy that one."); }
+  else if ((k === "e" || k === "w") && G.ui.hover?.startsWith("u:")) {
+    const p = G.ui.hover.split(":");
+    if (!p[3]) return;
+    const loc = p[3] + ":" + p[4];
+    if (k === "e") { sell(h, p[3], +p[4]); G.ui.hover = null; }
+    else if (p[3] === "bench") { const j = (UD(p[1]).range === "m" ? [2, 1, 3, 0, 4, 7, 6, 8, 5, 9] : [7, 6, 8, 5, 9, 2, 1, 3, 0, 4]).find((x) => !h.board[x]); if (j != null) moveUnit(loc, "board:" + j); else toast("The field is full."); }
+    else { const j = h.bench.indexOf(null); if (j >= 0) moveUnit(loc, "bench:" + j); else toast("The bench is full."); }
+    G.ui.hover = null;
+  } else changed = false;
+  if (changed) { save(); render(); }
+});
 
 /* ── 12. input ──────────────────────────────────────────────────── */
 function getLoc(p, loc) { const [w, i] = loc.split(":"); return p[w][+i]; }
@@ -1572,6 +1853,7 @@ function onClick(e) {
     case "menu": return menuModal();
   }
   if (!G) return;
+  if (act === "meter") { G.ui.meter = a.dataset.m; return refreshPanels(); }
   if (G.phase === "fight") {
     if (act === "speed") { G.ui.speed = +a.dataset.s; LS.set("speed", G.ui.speed); $$("[data-act=speed]").forEach((b) => b.classList.toggle("on", b === a)); }
     if (act === "skip") skipFight();
@@ -1733,7 +2015,8 @@ document.addEventListener("pointerdown", onDown);
 document.addEventListener("pointermove", onMove, { passive: false });
 document.addEventListener("pointerup", onUp);
 document.addEventListener("pointercancel", () => { if (drag) { drag.g?.remove(); drag.t.classList.remove("lifted"); drag = null; document.body.classList.remove("dragging"); } });
-window.addEventListener("resize", () => { if (G && G.phase === "plan") drawField(); });
+let wasWide = null;
+window.addEventListener("resize", () => { if (!G || !$("#field")) return; const w = isWide(); if (w !== wasWide && G.phase !== "fight") { wasWide = w; render(); } else if (G.phase === "plan") drawField(); });
 $("#modal").addEventListener("click", (e) => { if (e.target.id === "modal" && !$("#modal").dataset.locked) closeModal(); });
 titleScreen();
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
