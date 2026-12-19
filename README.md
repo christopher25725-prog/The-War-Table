@@ -19,7 +19,7 @@ It works offline once it has been opened, and updates itself the next time you o
 - **Two-row field**: melee units fight from the front row, ranged units shoot from anywhere, and enemies hit your front row first.
 - **Seven rival captains**: Edric Murrow, Vessa Morn, Old Mercy, Tova Halden and the rest. Each one plays its own company and style, levels up, rerolls and fights the others every round.
 - **A full game**: about 35 rounds, from the raiders at the palisade (1-1) to the Bell-Eater (6-7). There's gold, interest, streaks, levels and shop odds.
-- **Trinkets**: six components from Tsaragor's trinkets. Two on one unit make one of 21 finished trinkets.
+- **Trinkets**: six components from Tsaragor's trinkets. Two on one unit, or dropped on each other in the trinket row, make one of 21 finished trinkets.
 - **Pacts**: a choice of three at 2-1, 3-2 and 4-2.
 - **The Black Wagon**: a free unit carrying a component at every x-4 round.
 - **Built for PC and phone**: on a computer, traits, gold, shop odds, the captains, a detail panel and a damage meter stay on screen. Point at anything to see what it does. Keys: D reroll, F level up, E sell, W field/bench, 1–5 buy, Space fight.

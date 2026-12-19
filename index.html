@@ -154,6 +154,7 @@ body.dragging .cell.mine::after { border-color: rgba(195, 154, 69, .5); }
 .item { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 7px; border: 1px solid #6b5a3c; overflow: hidden; touch-action: none; }
 .item img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .item.sel { outline: 2px solid var(--gold); box-shadow: 0 0 8px var(--gold); }
+.item.combo { outline: 1px dashed #9cc4ff; }
 
 /* actions, shop */
 #actions { display: flex; gap: 5px; margin-bottom: 6px; }
@@ -1349,7 +1350,7 @@ function render() {
     <div class="me-label">${boardCount(h)}/${h.level} on the field</div>
   </section>
   <div id="bench">${h.bench.map((u, i) => `<div class="slot" data-drop="bench:${i}">${u ? benchTile(u, i) : ""}</div>`).join("")}</div>
-  <div id="items">${h.items.length ? h.items.map((it, i) => `<button class="item ${G.ui?.item === i ? "sel" : ""}" data-act="item" data-i="${i}" data-h="i:${i}" title="${esc(itemInfo(it).n)}"><img src="${art(itemInfo(it).art)}" alt=""></button>`).join("") : `<span class="hint">Trinkets you win go here. Tap one, then tap a unit.</span>`}</div>
+  <div id="items">${h.items.length ? h.items.map((it, i) => `<button class="item ${G.ui?.item === i ? "sel" : ""} ${G.ui?.item != null && G.ui.item !== i && isComp(it) && isComp(h.items[G.ui.item]) ? "combo" : ""}" data-act="item" data-i="${i}" data-h="i:${i}" title="${esc(G.ui?.item != null && G.ui.item !== i && isComp(it) && isComp(h.items[G.ui.item]) ? "Combine into " + itemInfo(pairKey(it, h.items[G.ui.item])).n : itemInfo(it).n)}"><img src="${art(itemInfo(it).art)}" alt=""></button>`).join("") : `<span class="hint">Trinkets you win go here. Tap one, then a unit. Two components dropped on each other combine.</span>`}</div>
   <div id="actions">${fighting ? fightControls() : G.ui?.sel && getLoc(h, G.ui.sel) ? selBar(h) : G.ui?.item != null && h.items[G.ui.item] ? itemBar(h) : `
     <button class="act" data-act="xp" ${h.gold < 4 || h.level >= MAXLV ? "disabled" : ""}><b>Level up</b><span>● 4</span></button>
     <button class="act" data-act="roll" ${h.gold < 2 && !(h.mods.freeRoll && !h.rolled) ? "disabled" : ""}><b>Reroll</b><span>${h.mods.freeRoll && !h.rolled ? "free" : "● 2"}</span></button>
@@ -1392,7 +1393,7 @@ function selBar(h) {
 }
 function itemBar(h) {
   const it = itemInfo(h.items[G.ui.item]);
-  return `<div class="selbar"><img src="${art(it.art)}" alt=""><span><b>${esc(it.n)}</b><small>Tap a unit to give it this</small></span>
+  return `<div class="selbar"><img src="${art(it.art)}" alt=""><span><b>${esc(it.n)}</b><small>${it.comp ? "Tap a unit to give it this, or another component to combine them" : "Tap a unit to give it this"}</small></span>
     <button class="act" data-act="iinfo"><b>Info</b></button><button class="act lock" data-act="desel">×</button></div>`;
 }
 function fightControls() {
@@ -1785,6 +1786,17 @@ function giveItem(i, loc) {
   const fin = u.items.filter((x) => !isComp(x));
   if (isComp(it) && fin.length > before) toast("Combined into " + itemInfo(fin[fin.length - 1]).n);
 }
+function combineItems(i, j) {
+  const h = human(), a = h.items[i], b = h.items[j];
+  if (i === j || a == null || b == null) return false;
+  if (!isComp(a) || !isComp(b)) { toast("Only two components combine."); return false; }
+  const made = pairKey(a, b);
+  h.items = h.items.filter((_, k) => k !== i && k !== j);
+  h.items.push(made);
+  G.ui.item = null;
+  toast("Combined into " + itemInfo(made).n);
+  return true;
+}
 let drag = null;
 function onDown(e) {
   if (G?.phase !== "plan" || $("#modal").classList.contains("open")) return;
@@ -1815,9 +1827,11 @@ function onUp(e) {
   d.g.remove(); d.t.classList.remove("lifted");
   d.suppress = true; suppressClick = performance.now();
   const under = document.elementFromPoint(e.clientX, e.clientY);
+  const h = human();
+  const onItem = under && under.closest(".item");
+  if (d.t.classList.contains("item") && onItem) { combineItems(+d.t.dataset.i, +onItem.dataset.i); G.ui.sel = null; save(); render(); return; }
   const drop = under && under.closest("[data-drop], [data-loc]");
   if (!drop) return;
-  const h = human();
   if (d.t.classList.contains("item")) {
     const loc = drop.dataset.loc || (drop.querySelector("[data-loc]")?.dataset.loc);
     if (loc) giveItem(+d.t.dataset.i, loc);
@@ -1874,7 +1888,7 @@ function onClick(e) {
     case "unscout": G.ui.scout = null; break;
     case "buy": if (e.target.closest(".info")) return; if (!buy(h, +a.dataset.i)) toast(h.gold < UD(h.shop[+a.dataset.i] || "rusk").cost ? "Not enough gold." : "Your bench is full."); break;
     case "sell": { const loc = a.dataset.loc; sell(h, loc.split(":")[0], +loc.split(":")[1]); G.ui.sel = null; closeSheet(); break; }
-    case "item": { const i = +a.dataset.i; if (G.ui.item === i) G.ui.item = null; else { G.ui.item = i; G.ui.sel = null; } break; }
+    case "item": { const i = +a.dataset.i; if (G.ui.item === i) G.ui.item = null; else if (G.ui.item != null && isComp(h.items[G.ui.item]) && isComp(h.items[i])) combineItems(G.ui.item, i); else { G.ui.item = i; G.ui.sel = null; } break; }
     case "iinfo": return itemSheet(G.ui.item);
     case "uinfo": { const u = getLoc(h, G.ui.sel); return unitSheet(u.key, u.star, G.ui.sel); }
     case "desel": G.ui.sel = null; G.ui.item = null; closeSheet(); break;
