@@ -1,0 +1,1742 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c0b09">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="War Table">
+<title>The War Table · Tales of Tsaragor</title>
+<meta name="claude:search" content="A one-player autobattler in the dark-fantasy world of Tales of Tsaragor, in the style of Teamfight Tactics. Buy elites and bosses from a shop, place them on a two-row field, combine copies into stronger versions, and outlast seven rival captains over about 35 rounds. Woodcut-dark look with painted unit portraits.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+@font-face { font-family: "TS Cardo"; src: url("fonts/Cardo-Regular.woff") format("woff"); font-display: swap; }
+@font-face { font-family: "TS Crimson"; font-weight: 400; src: url("fonts/CrimsonText-Regular.woff") format("woff"); font-display: swap; }
+@font-face { font-family: "TS Crimson"; font-weight: 600; src: url("fonts/CrimsonText-SemiBold.woff") format("woff"); font-display: swap; }
+@font-face { font-family: "TS Crimson"; font-style: italic; src: url("fonts/CrimsonText-Italic.woff") format("woff"); font-display: swap; }
+:root {
+  color-scheme: dark;
+  --bg: #0c0b09; --panel: #17130f; --panel2: #211b15; --line: rgba(201, 180, 138, .22); --text: #efe6d2; --muted: #b9aa8c; --label: #a8946c;
+  --gold: #c39a45; --red: #a3322a; --hp: #6fae5a; --mana: #4f8fd6; --shield: #e9e2cf;
+  --c1: #8a8478; --c2: #4f9a5a; --c3: #3f7fc4; --c4: #9a5bc7; --c5: #d8a53a;
+  --wings: #7f9fc8; --plague: #c0483c; --forsaken: #9a978a; --beasts: #7f9e52;
+  --serif: "TS Cardo", Cardo, Georgia, serif; --body: "TS Crimson", "Crimson Text", Georgia, serif; --sans: Inter, system-ui, Arial, sans-serif;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.35 var(--sans); }
+body { min-height: 100dvh; background: radial-gradient(ellipse at 50% 0%, #2a2117 0%, #0c0b09 60%) fixed; overscroll-behavior: none; }
+body.dragging { cursor: grabbing; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+button:disabled { opacity: .4; cursor: default; }
+img { display: block; }
+#app { max-width: 540px; margin: 0 auto; padding: env(safe-area-inset-top) 6px calc(8px + env(safe-area-inset-bottom)); user-select: none; -webkit-user-select: none; }
+.hint { color: var(--muted); font: italic 13px var(--body); padding: 0 4px; }
+small { color: var(--label); }
+
+/* top bar */
+#top { display: flex; align-items: center; gap: 8px; padding: 8px 2px 6px; }
+.ico { width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 8px; font-size: 16px; color: var(--muted); }
+.round { display: flex; flex-direction: column; line-height: 1.05; margin-right: auto; }
+.round b { font: 20px var(--serif); color: var(--text); }
+.round span { font-size: 11px; color: var(--label); }
+.stat { display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; }
+.stat b { color: var(--text); font-size: 15px; }
+.stat.hp { color: #d06a5c; } .stat.gold { color: var(--gold); }
+.stat.lv { position: relative; padding-right: 8px; }
+.stat.lv i { width: 34px; height: 5px; background: #000; border-radius: 3px; overflow: hidden; display: inline-block; }
+.stat.lv em { display: block; height: 100%; background: var(--mana); }
+.stat.lv small { font-size: 10px; }
+
+/* rivals */
+#rivals { display: flex; gap: 4px; justify-content: space-between; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: none; }
+#rivals::-webkit-scrollbar { display: none; }
+.rival { position: relative; flex: 0 0 auto; width: 41px; }
+.rival img { width: 41px; height: 41px; object-fit: cover; object-position: 50% 20%; border-radius: 50%; border: 2px solid #3a3127; }
+.rival span { position: absolute; bottom: -2px; left: 50%; transform: translateX(-50%); background: #0c0b09; border: 1px solid var(--line); border-radius: 8px; font-size: 11px; padding: 0 5px; font-weight: 600; }
+.rival.me img { border-color: var(--gold); }
+.rival.opp img { border-color: var(--red); box-shadow: 0 0 0 2px rgba(163, 50, 42, .4); }
+.rival.out { opacity: .35; filter: grayscale(1); }
+
+/* traits */
+#traits { display: flex; gap: 5px; overflow-x: auto; padding: 2px 2px 6px; min-height: 36px; align-items: center; scrollbar-width: none; }
+#traits::-webkit-scrollbar { display: none; }
+.trait { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line); background: var(--panel); border-radius: 7px; padding: 4px 8px; font-size: 12px; color: var(--muted); }
+.trait i { font-style: normal; filter: grayscale(1); opacity: .6; }
+.trait b { color: var(--text); }
+.trait small { font-size: 10px; margin-left: -3px; }
+.trait span { white-space: nowrap; }
+.trait.on { color: var(--text); background: linear-gradient(#3a2e1e, #251d14); border-color: #8a6d3b; }
+.trait.on i { filter: none; opacity: 1; }
+.trait.on.t1 { background: linear-gradient(#4b3c22, #2d2416); border-color: #c39a45; }
+.trait.on.t2 { background: linear-gradient(#5e4a1c, #392b12); border-color: #e9c46a; box-shadow: 0 0 8px rgba(233, 196, 106, .35); }
+.trait.co.on.wings { border-left: 3px solid var(--wings); } .trait.co.on.plague { border-left: 3px solid var(--plague); }
+.trait.co.on.forsaken { border-left: 3px solid var(--forsaken); } .trait.co.on.beasts { border-left: 3px solid var(--beasts); }
+
+/* field */
+#fieldwrap { position: relative; background: linear-gradient(#1a140f, #120e0b); border: 1px solid var(--line); border-radius: 12px; padding: 18px 4px 16px; margin-bottom: 6px; }
+.foe-label, .me-label { position: absolute; left: 10px; font: italic 13px var(--body); color: var(--muted); }
+.foe-label { top: 1px; } .me-label { bottom: 0; }
+.mini { border: 1px solid var(--line); border-radius: 50%; width: 18px; height: 18px; line-height: 15px; font-size: 13px; font-style: normal; }
+#field { position: relative; width: 100%; }
+.cell { position: absolute; padding: 3px; }
+.cell::after { content: ""; position: absolute; inset: 3px; border: 1px dashed rgba(201, 180, 138, .13); border-radius: 8px; }
+.cell.mine.r0::after { border-color: rgba(201, 180, 138, .22); background: rgba(201, 180, 138, .03); }
+.cell.foe::after { border-color: rgba(163, 50, 42, .14); }
+body.dragging .cell.mine::after { border-color: rgba(195, 154, 69, .5); }
+
+/* unit tiles */
+.tile { position: absolute; padding: 3px; transition: left .3s, top .3s, transform .15s; touch-action: none; }
+.tile > img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; border-radius: 8px; border: 2px solid var(--c1); background: #222; pointer-events: none; }
+.tile.c2 > img { border-color: var(--c2); } .tile.c3 > img { border-color: var(--c3); } .tile.c4 > img { border-color: var(--c4); } .tile.c5 > img { border-color: var(--c5); box-shadow: 0 0 6px rgba(216, 165, 58, .4); }
+.tile.creep > img { border-color: #6b2a22; } .tile.summon > img { border-color: #6b6152; border-style: dashed; }
+.tile.foe:not(.ftr) { opacity: .8; }
+.tile .st { position: absolute; top: 0; left: 50%; transform: translateX(-50%); font-size: 11px; letter-spacing: -1px; color: #c9c2b0; text-shadow: 0 1px 2px #000, 0 0 3px #000; pointer-events: none; }
+.tile .st.s2 { color: #e2e2e2; } .tile .st.s3 { color: #ffd36b; font-size: 12px; }
+.tile .nm { position: absolute; left: 5px; right: 5px; bottom: 5px; font-size: 10px; text-align: center; background: rgba(12, 11, 9, .78); border-radius: 0 0 6px 6px; padding: 1px 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.tile .its { position: absolute; right: 5px; top: 14px; display: flex; flex-direction: column; gap: 1px; pointer-events: none; }
+.tile .its img { width: 15px; height: 15px; border-radius: 3px; border: 1px solid #000; object-fit: cover; }
+.tile.sel > img { outline: 3px solid var(--gold); outline-offset: -1px; }
+.tile.lifted { opacity: .3; }
+.tile.flash > img { animation: flash 1s; }
+@keyframes flash { 0% { filter: brightness(3); box-shadow: 0 0 20px #ffd36b; } 100% { filter: none; } }
+.ghost { position: fixed; left: 0; top: 0; z-index: 99; pointer-events: none; opacity: .9; }
+.ghost img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; }
+
+/* fight tiles */
+.ftr .bars { position: absolute; left: 5px; right: 5px; bottom: 5px; display: flex; flex-direction: column; gap: 1px; }
+.ftr .bars i { display: block; height: 6px; background: #000; border-radius: 2px; overflow: hidden; position: relative; }
+.ftr .bars i.mpb { height: 3px; }
+.ftr .hpb em { position: absolute; inset: 0 auto 0 0; background: var(--hp); transition: width .15s; }
+.ftr.foe .hpb em { background: #c85a4b; }
+.ftr .hpb s { position: absolute; inset: 0 auto 0 0; background: rgba(233, 226, 207, .85); }
+.ftr .mpb em { display: block; height: 100%; background: var(--mana); transition: width .15s; }
+.ftr.dead { opacity: 0; transform: scale(.7); transition: opacity .5s, transform .5s; pointer-events: none; }
+.ftr.stunned > img { filter: grayscale(.8) brightness(.7); }
+.ftr.stunned::after { content: "✦"; position: absolute; top: 2px; right: 6px; color: #ffd36b; font-size: 12px; animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.ftr.rotting > img { box-shadow: inset 0 0 0 2px #7c9a2b, 0 0 8px rgba(124, 154, 43, .5); }
+.ftr.silenced > img { filter: saturate(.3); }
+.ftr.hurt > img { animation: hurt .2s; }
+@keyframes hurt { 50% { filter: brightness(1.8) sepia(1) hue-rotate(-30deg); } }
+.ftr.lunge-up { animation: lungeU .22s; } .ftr.lunge-down { animation: lungeD .22s; }
+@keyframes lungeU { 50% { transform: translateY(-14%); } } @keyframes lungeD { 50% { transform: translateY(14%); } }
+.ftr.casting > img { animation: cast .5s; }
+@keyframes cast { 30% { filter: brightness(1.7); box-shadow: 0 0 18px #9cc4ff; } }
+.ftr.arrive { animation: arrive .4s; } @keyframes arrive { from { transform: scale(.3); opacity: 0; } }
+.ftr.risen > img { animation: flash 1s; }
+.proj { position: absolute; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #f0e2b0; box-shadow: 0 0 6px #ffd36b; transition: transform .2s linear; z-index: 5; pointer-events: none; }
+.float { position: absolute; top: 30%; z-index: 6; font: 700 13px var(--sans); color: #fff; text-shadow: 0 1px 2px #000, 0 0 4px #000; pointer-events: none; animation: rise .9s forwards; white-space: nowrap; }
+.float.hit { color: #f2e6cf; } .float.magic { color: #b9a4ff; } .float.true { color: #fff; } .float.rot { color: #a9c94a; font-size: 11px; }
+.float.heal { color: #8fe07a; } .float.big { font-size: 16px; } .float.cast { color: #9cc4ff; font: italic 600 13px var(--body); top: 10%; }
+.float.hold { color: var(--gold); font-size: 10px; } .float.gold { color: var(--gold); }
+@keyframes rise { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-28px); opacity: 0; } }
+.fx { position: absolute; inset: 8px; border-radius: 8px; pointer-events: none; opacity: 0; }
+.fx.go.fire { animation: fx .5s; background: radial-gradient(circle, rgba(255, 140, 40, .8), transparent 70%); }
+.fx.go.claw { animation: fx .4s; background: repeating-linear-gradient(120deg, transparent 0 8px, rgba(220, 40, 30, .8) 8px 11px); }
+.fx.go.exec { animation: fx .6s; background: radial-gradient(circle, rgba(255, 255, 255, .8), transparent 70%); }
+.fx.go.crow { animation: fx .5s; background: radial-gradient(circle, rgba(30, 30, 30, .9), transparent 70%); }
+.fx.go.slash { animation: fx .2s; background: linear-gradient(45deg, transparent 45%, rgba(255, 255, 255, .8) 50%, transparent 55%); }
+@keyframes fx { 0% { opacity: 1; transform: scale(.6); } 100% { opacity: 0; transform: scale(1.2); } }
+#field.bells { animation: bells .7s; } @keyframes bells { 25% { transform: translateX(-3px); } 50% { transform: translateX(3px); } 75% { transform: translateX(-2px); } }
+
+/* bench, items */
+#bench { display: grid; grid-template-columns: repeat(9, 1fr); gap: 3px; margin-bottom: 6px; }
+#bench .slot { position: relative; aspect-ratio: 1; border: 1px dashed rgba(201, 180, 138, .2); border-radius: 7px; }
+#bench .tile { position: absolute; inset: 0; padding: 0; }
+#bench .tile > img { border-width: 2px; border-radius: 6px; }
+#bench .tile .st { font-size: 9px; }
+#bench .tile .its { top: 9px; right: 1px; } #bench .tile .its img { width: 10px; height: 10px; }
+#items { display: flex; gap: 5px; overflow-x: auto; min-height: 36px; align-items: center; margin-bottom: 6px; scrollbar-width: none; }
+.item { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 7px; border: 1px solid #6b5a3c; overflow: hidden; touch-action: none; }
+.item img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.item.sel { outline: 2px solid var(--gold); box-shadow: 0 0 8px var(--gold); }
+
+/* actions, shop */
+#actions { display: flex; gap: 5px; margin-bottom: 6px; }
+.act { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 42px; background: var(--panel2); border: 1px solid #5a4a33; border-radius: 9px; line-height: 1.1; }
+.act b { font: 16px var(--serif); } .act span { font-size: 11px; color: var(--gold); }
+.act.lock { flex: 0 0 44px; font-size: 16px; } .act.lock.on { border-color: var(--gold); background: #3a2e1e; }
+.act.fight { background: linear-gradient(#7a2a22, #4d1712); border-color: #b4473a; flex: 1.3; }
+.act.fight span { color: #f3dfc6; }
+.act.on { border-color: var(--gold); background: #3a2e1e; }
+#shop { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+#shop.dim { opacity: .45; pointer-events: none; }
+.card { position: relative; display: flex; flex-direction: column; background: var(--panel); border: 2px solid var(--c1); border-radius: 9px; overflow: hidden; text-align: left; min-height: 106px; }
+.card.c2 { border-color: var(--c2); } .card.c3 { border-color: var(--c3); } .card.c4 { border-color: var(--c4); } .card.c5 { border-color: var(--c5); }
+.card.empty { border: 1px dashed var(--line); background: none; }
+.card img { width: 100%; aspect-ratio: 1.15; object-fit: cover; object-position: 50% 20%; pointer-events: none; }
+.card b { font: 12px/1.1 var(--serif); padding: 3px 4px 0; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card .cost { font-size: 11px; color: var(--gold); padding: 0 4px 3px; }
+.card .tr { position: absolute; top: 3px; left: 3px; font-size: 11px; background: rgba(12, 11, 9, .75); border-radius: 5px; padding: 0 3px; }
+.card .info { position: absolute; top: 3px; right: 3px; width: 18px; height: 18px; border-radius: 50%; background: rgba(12, 11, 9, .8); font: italic 600 12px/18px var(--body); text-align: center; border: 1px solid var(--line); }
+.card .own { position: absolute; right: 3px; bottom: 3px; font-size: 9px; color: #ffd36b; }
+.card.pair { box-shadow: 0 0 0 1px #ffd36b inset; } .card.three { box-shadow: 0 0 10px rgba(255, 211, 107, .7); animation: glow 1.4s infinite alternate; }
+@keyframes glow { to { box-shadow: 0 0 18px rgba(255, 211, 107, .9); } }
+.card.poor { filter: grayscale(.7) brightness(.7); }
+#sell { display: none; position: fixed; left: 0; right: 0; bottom: 0; height: 150px; background: linear-gradient(transparent, rgba(163, 50, 42, .6)); color: #fff; font: 18px var(--serif); align-items: flex-end; justify-content: center; padding-bottom: 30px; z-index: 50; }
+body.dragging #sell { display: flex; }
+
+/* sheet & modal */
+#sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; transform: translateY(105%); transition: transform .22s; pointer-events: none; }
+#sheet.open { transform: none; pointer-events: auto; }
+.sheet-in { position: relative; max-width: 540px; margin: 0 auto; max-height: 64dvh; overflow-y: auto; background: #1b1611; border: 1px solid #5a4a33; border-bottom: 0; border-radius: 16px 16px 0 0; padding: 14px 16px calc(16px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 30px rgba(0, 0, 0, .6); }
+.x { position: absolute; top: 8px; right: 10px; width: 30px; height: 30px; font-size: 22px; color: var(--muted); z-index: 2; }
+#modal { position: fixed; inset: 0; z-index: 80; background: rgba(0, 0, 0, .7); display: none; align-items: center; justify-content: center; padding: 14px; }
+#modal.open { display: flex; }
+.modal-in { position: relative; width: 100%; max-width: 520px; max-height: 92dvh; overflow-y: auto; background: #1b1611; border: 1px solid #5a4a33; border-radius: 14px; padding: 18px 16px; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 400; margin: 0; }
+h2 { font-size: 26px; } h3 { font-size: 21px; padding-right: 30px; }
+.sub { color: var(--muted); margin: 2px 0 8px; font-size: 13px; }
+.lede { font: 17px/1.35 var(--body); color: #d9cbab; }
+.big { display: block; width: 100%; padding: 13px; border-radius: 10px; background: linear-gradient(#7a2a22, #4d1712); border: 1px solid #b4473a; font: 18px var(--serif); color: #f3dfc6; margin-top: 10px; }
+.ghostbtn { display: block; width: 100%; padding: 11px; border-radius: 10px; border: 1px solid #5a4a33; background: var(--panel2); font: 16px var(--serif); margin-top: 8px; }
+.ghostbtn.danger { color: #e07a6c; }
+.us-art { position: relative; margin: -2px 0 10px; } .us-art img { width: 100%; aspect-ratio: 1.8; object-fit: cover; object-position: 50% 25%; border-radius: 10px; border: 2px solid var(--c1); }
+.us-art.c2 img { border-color: var(--c2); } .us-art.c3 img { border-color: var(--c3); } .us-art.c4 img { border-color: var(--c4); } .us-art.c5 img { border-color: var(--c5); }
+.us-art .st { position: absolute; top: 6px; left: 10px; font-size: 16px; color: #ffd36b; text-shadow: 0 1px 3px #000; }
+.us-tr { display: flex; gap: 6px; margin: 6px 0; }
+.us-stats { display: flex; flex-wrap: wrap; gap: 10px; font-size: 13px; color: #d9cbab; margin: 6px 0; }
+.abil { background: #241d15; border-left: 3px solid var(--mana); border-radius: 6px; padding: 8px 10px; margin: 8px 0; }
+.abil b { font: 16px var(--serif); } .abil p { margin: 3px 0 0; font: 16px/1.3 var(--body); }
+.bio { font: italic 16px/1.35 var(--body); color: var(--muted); margin: 8px 0 0; }
+.next { font-size: 12px; color: var(--label); }
+.us-items div { display: flex; gap: 8px; align-items: center; margin: 4px 0; font-size: 13px; }
+.us-items img { width: 30px; height: 30px; border-radius: 5px; object-fit: cover; }
+.us-items em { color: var(--label); font-style: normal; font-size: 11px; }
+.tiers { list-style: none; padding: 0; margin: 8px 0; } .tiers li { padding: 4px 8px; border-radius: 6px; color: var(--muted); } .tiers li.on { background: #3a2e1e; color: var(--text); }
+.ts p { font: 16px/1.35 var(--body); }
+.ts-units, .endboard { display: flex; flex-wrap: wrap; gap: 6px; }
+.mini-u { width: 64px; text-align: center; font-size: 10px; opacity: .55; } .mini-u.have { opacity: 1; }
+.mini-u img { width: 64px; height: 56px; object-fit: cover; object-position: 50% 20%; border-radius: 7px; border: 2px solid var(--c1); }
+.mini-u.c2 img { border-color: var(--c2); } .mini-u.c3 img { border-color: var(--c3); } .mini-u.c4 img { border-color: var(--c4); } .mini-u.c5 img { border-color: var(--c5); }
+.is-art { width: 72px; height: 72px; border-radius: 10px; object-fit: cover; border: 1px solid #6b5a3c; float: left; margin: 0 12px 6px 0; }
+.is p { font: 16px/1.35 var(--body); } .is em { color: var(--label); font: 13px var(--sans); }
+.recipes { clear: both; } .recipes div { display: flex; align-items: center; gap: 6px; margin: 5px 0; font-size: 12px; }
+.recipes img { width: 26px; height: 26px; border-radius: 4px; object-fit: cover; } .recipes span { flex: 1; }
+.toast { position: fixed; left: 50%; bottom: 40%; transform: translateX(-50%); background: #241d15; border: 1px solid #8a6d3b; padding: 10px 16px; border-radius: 10px; z-index: 99; font: 16px var(--body); max-width: 90vw; text-align: center; animation: toast 1.8s forwards; pointer-events: none; }
+@keyframes toast { 0% { opacity: 0; } 10%, 80% { opacity: 1; } 100% { opacity: 0; } }
+
+/* choices, results */
+.choose h2, .result h2 { margin: 2px 0 6px; }
+.pacts { display: grid; gap: 8px; margin-top: 10px; }
+.pact { display: grid; grid-template-columns: 56px 1fr; grid-template-rows: auto auto; column-gap: 12px; text-align: left; background: var(--panel2); border: 1px solid #5a4a33; border-radius: 10px; padding: 10px; }
+.pact img { grid-row: span 2; width: 56px; height: 56px; object-fit: cover; border-radius: 8px; }
+.pact b { font: 18px var(--serif); } .pact span { font: 15px/1.3 var(--body); color: #d9cbab; }
+.wagon { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; margin-top: 10px; }
+.wg { position: relative; background: var(--panel2); border: 2px solid var(--c1); border-radius: 10px; overflow: hidden; text-align: left; }
+.wg.c2 { border-color: var(--c2); } .wg.c3 { border-color: var(--c3); } .wg.c4 { border-color: var(--c4); } .wg.c5 { border-color: var(--c5); }
+.wg img { width: 100%; aspect-ratio: 1.1; object-fit: cover; object-position: 50% 20%; }
+.wg .wi { position: absolute; top: 4px; right: 4px; width: 30px; height: 30px; border-radius: 6px; border: 1px solid #000; }
+.wg b { display: block; font: 14px var(--serif); padding: 4px 6px 0; } .wg span { display: block; font-size: 10px; color: var(--muted); padding: 0 6px 6px; }
+.result { text-align: center; } .result h2 { font-size: 34px; } .result.won h2 { color: #e9c46a; } .result.lost h2 { color: #d06a5c; }
+.result .dmg { font-size: 16px; } .reiner { font: italic 17px var(--body); color: var(--muted); }
+.out { font: 15px var(--body); color: #d06a5c; }
+.loot { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin: 8px 0; }
+.lootit { display: flex; flex-direction: column; align-items: center; width: 80px; font-size: 11px; }
+.lootit img { width: 46px; height: 46px; border-radius: 8px; object-fit: cover; border: 1px solid #6b5a3c; }
+.lootit.gold { font-size: 20px; color: var(--gold); justify-content: center; }
+.help p { font: 16px/1.4 var(--body); margin: 8px 0; } .help b { font-family: var(--sans); font-size: 13px; }
+.recnums { display: flex; gap: 14px; flex-wrap: wrap; } .recnums b { font: 22px var(--serif); color: var(--gold); }
+.hist { list-style: none; padding: 0; } .hist li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 12px; }
+.hist li > b { width: 32px; font: 16px var(--serif); } .hist li > img { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; }
+.hist .hb { display: flex; gap: 2px; width: 100%; padding-left: 38px; } .hist .hb img { width: 22px; height: 22px; border-radius: 4px; object-fit: cover; }
+
+/* screens */
+.title, .pick, .end { padding: 18px 8px; text-align: center; }
+.title-art { display: flex; gap: 6px; margin: 8px 0 18px; }
+.title-art img { flex: 1; min-width: 0; height: 150px; object-fit: cover; border-radius: 10px; border: 1px solid #5a4a33; filter: sepia(.25); }
+.title-art img:nth-child(2) { height: 170px; margin-top: -10px; border-color: var(--gold); }
+.title h1 { font-size: 46px; line-height: 1; margin: 2px 0 10px; color: #f3e7cc; text-shadow: 0 2px 12px rgba(195, 154, 69, .3); }
+.end h1 { font-size: 64px; color: #e9c46a; }
+.menu { max-width: 340px; margin: 16px auto 0; }
+.caps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+.cap { background: var(--panel2); border: 1px solid #5a4a33; border-radius: 12px; padding: 8px 6px; }
+.cap img { width: 72px; height: 72px; margin: 0 auto 6px; object-fit: cover; object-position: 50% 20%; border-radius: 50%; border: 2px solid #5a4a33; }
+.cap span { font: 14px/1.15 var(--serif); }
+.endboard { justify-content: center; margin: 12px 0; }
+.standings { list-style: none; padding: 0; max-width: 360px; margin: 10px auto; text-align: left; }
+.standings li { display: flex; align-items: center; gap: 10px; padding: 5px 8px; border-bottom: 1px solid var(--line); }
+.standings li.me { background: #2d2416; border-radius: 8px; }
+.standings b { width: 34px; font: 17px var(--serif); } .standings img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; }
+.standings small { display: block; font-size: 11px; }
+@media (min-width: 700px) { #app { padding-top: 10px; } .card { min-height: 120px; } }
+.selbar { display: flex; gap: 5px; align-items: center; width: 100%; }
+.selbar > span { flex: 1; display: flex; flex-direction: column; line-height: 1.15; min-width: 0; padding-left: 4px; }
+.selbar > span b { font: 15px var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .selbar > span small { font-size: 11px; }
+.selbar > img { width: 36px; height: 36px; border-radius: 7px; object-fit: cover; }
+.selbar .act { flex: 0 0 64px; } .selbar .act.lock { flex: 0 0 42px; }
+.act.sellb { border-color: #b4473a; }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div id="sheet"></div>
+<div id="modal"></div>
+<script>
+const META = {"garran":{"full":"Garran Vale, the Tollbreaker","paths":["Garran, Oath Renewed","Garran, Paid in Full"],"card":{"atk":1,"hp":7,"cost":4},"bio":"A heavy, patient man who has held the Blackroad toll for twenty years, and is missing an ear."},"maela":{"full":"Maela Blackroad, the Snare Queen","paths":["Maela, Queen of the Black Road","Maela, the Snare Queen"],"card":{"atk":3,"hp":3,"cost":2},"bio":"Smuggler queen of the Black Road: wire, snares, and a laugh you hear before you see her."},"orric":{"full":"Orric Ironhand, the Gatekeeper","paths":["Orric, the Unbroken Gate","Orric, Garran's Gatekeeper"],"card":{"atk":1,"hp":2,"cost":1},"bio":"A giant with one iron hand, a devotee of Braz, the Keeper of Gates."},"rusk":{"full":"Rusk the Unpaid","paths":["Rusk, Paid at Last","Rusk, Levy Sergeant"],"card":{"atk":1,"hp":3,"cost":2},"bio":"A levy sergeant with a ledger he can't read and a knife he can."},"hessa":{"full":"Hessa Crowmark, the Scout","paths":["Hessa, Mistress of Crows","Hessa, Trail-Sister"],"card":{"atk":3,"hp":3,"cost":2},"bio":"A quiet scout who talks to her crows more than to people."},"bram":{"full":"Bram Redknife, the Deserter","paths":["Bram, Sworn Blade","Bram, the Bitter"],"card":{"atk":4,"hp":4,"cost":3},"bio":"A charming deserter who always sits nearest the door."},"ysolda":{"full":"Ysolda the Quartermaster","paths":["Ysolda, Faraday's Factor","Ysolda, the Hoard-Keeper"],"card":{"atk":1,"hp":6,"cost":3},"bio":"Brisk. Practical. Always counting. Spoons, mostly."},"corven":{"full":"Corven Pike, the Road Marshal","paths":["Lord Marshal Corven","Corven, Gate-Breaker"],"card":{"atk":3,"hp":6,"cost":2},"bio":"A hard, upright officer who hangs deserters and sleeps well."},"sereth":{"full":"Sereth, the Cinder Confessor","paths":["Sereth, Sole Confessor","Sereth, the Reconciled"],"card":{"atk":1,"hp":4,"cost":2},"bio":"A Scarlet Plague confessor. Smells of smoke. Speaks softly. You lean in, and wish you hadn't."},"dorran":{"full":"Dorran Ashshield, the Bulwark","paths":["Dorran, the Unmoving","Dorran, the Pike-Square Wall"],"card":{"atk":2,"hp":5,"cost":2},"bio":"A scarred shield-bearer who doesn't sit down in taverns."},"kestrel":{"full":"Kestrel Greyfield, the Sapper","paths":["Kestrel, Black Powder","Kestrel, Sapper's Tunnel"],"card":{"atk":3,"hp":3,"cost":2},"bio":"A soot-faced sapper with burnt fingertips and a nervous laugh."},"mirelle":{"full":"Mirelle of the Last Banner","paths":["Mirelle, Standard Reclaimed","Mirelle, Twin Standard"],"card":{"atk":1,"hp":6,"cost":3},"bio":"A tall, proud standard-bearer with an empty pole."},"varric":{"full":"Rimefang, the Packbreaker","paths":["Rimefang, Alpha of the Red-Maw","Rimefang, Pack-Father"],"card":{"atk":3,"hp":4,"cost":2},"bio":"An ash-grey wolf with a split muzzle and a mane of old scars, leader of the Red-Maw pack. He cannot speak; Nara, Tova Halden and the keeper tell his story."},"tamsin":{"full":"Tamsin Bloodledger, the Paymaster","paths":["Tamsin, Paymaster General","Tamsin, Keeper of the Levy"],"card":{"atk":1,"hp":3,"cost":2},"bio":"Sharp-tongued and precise, with ink on his fingers and blood on his ledger."},"grond":{"full":"Grond, the Scarred Bear","paths":["Grond, Awakened","Grond, Den Guardian"],"card":{"atk":4,"hp":9,"cost":4},"bio":"A gigantic brown bear marked by old spearheads, healed by Beastmasters after a siege. He cannot speak; Abram Odell and the keeper tell his story."},"edris":{"full":"Edris Flint, the Pikewarden","paths":["Edris, Warden of the Pass","Edris, Doctrine of the Pike"],"card":{"atk":3,"hp":6,"cost":2},"bio":"A lean, stubborn warden of the mountain pass, who argues doctrine with anyone."},"veska":{"full":"Veska Thorn, the Bell-Hunter","paths":["Veska, the Old Hunt","Veska, the Coin-Hunter"],"card":{"atk":2,"hp":5,"cost":2},"bio":"A bounty hunter with a bell on her belt that never rings."},"motherwax":{"full":"Mother Wax, the Candlekeeper","paths":["Mother Wax, the Effigy-Maker","Mother of the Choir"],"card":{"atk":3,"hp":5,"cost":2},"bio":"An old woman who never stops lighting candles, and never seems to speak above a whisper."},"othren":{"full":"Othren the Flesh-Stitcher","paths":["Othren, the Stitched Colossus","Othren, Master of the Procession"],"card":{"atk":8,"hp":9,"cost":5},"bio":"The abbey's surgeon: gentle hands, terrible work."},"sistervale":{"full":"Sister Vale, the Hollow Cantor","paths":["Sister Vale, the Hollow Hymn","Sister Vale, Cantor of the Procession"],"card":{"atk":2,"hp":6,"cost":3},"bio":"A cantor who sings without sound. Her lips move, and the enemy goes still."},"pale":{"full":"The Pale Confessor","paths":["The Pale Absolver","The Confessor, Heretic's Due"],"card":{"atk":3,"hp":5,"cost":2},"bio":"The abbey's inquisitor, bloodless and courteous."},"rhett":{"full":"Rhett the Gravebound","paths":["Rhett, at Peace","Rhett, the Grave-Lord"],"card":{"atk":4,"hp":6,"cost":2},"bio":"Rhett Gareth of House Sunderlin. A cheerful dead man who stitches himself back together with needle and thread. Smells of the fish market in high summer. Don't mention it."},"alwen":{"full":"Alwen of the Reliquary","paths":["Alwen, Relic-Saint","Alwen, Keeper of Relics"],"card":{"atk":3,"hp":5,"cost":2},"bio":"A relic dealer with clever hands and a saint's smile."},"penitent":{"full":"The Last Penitent","paths":["The Penitent, Ser Aldric","The Penitent, Brother Hask"],"card":{"atk":2,"hp":3,"cost":2},"bio":"A hooded penitent who doesn't know his own name. The account book has three for him."},"mara":{"full":"Mara Vesk, the Standardless","paths":["Mara Vesk, Sold Out","Mara Vesk, the Standard Bearer"],"card":{"atk":2,"hp":4,"cost":3},"bio":"A hard-eyed former standard-bearer who will follow any captain who keeps faith with the wounded."},"isel":{"full":"Isel of the Ash Choir","paths":["Isel, Voice of the Choir","Isel, the Reconciled"],"card":{"atk":1,"hp":3,"cost":2},"bio":"The last voice of the Ash Choir. She sings the names of the dead every night, all of them."},"torren":{"full":"Torren Grey, the Last Shield","paths":["Torren, the Captain's Shield","Torren, the Last Standing"],"card":{"atk":2,"hp":6,"cost":3},"bio":"A grey, quiet shieldman who always sits with his back to the wall."},"nara":{"full":"Nara Fen, Wolf-Sister","paths":["Nara, the Wolf-Mother","Nara, the Old Hunt"],"card":{"atk":1,"hp":5,"cost":2},"bio":"A Beastmaster wolf-sister who shares her meat with whatever beast is nearest."},"castellan":{"full":"The Iron Castellan","sub":"The Gate That Will Not Fall","bio":"Cargo, cargo, cargo. And you. What are you carrying, captain?"},"matriarch":{"full":"The Black-Maw Matriarch","sub":"The Hunger in the Pines","bio":"She was somebody's once. So were the bones in her den."},"abbess":{"full":"The Ashen Abbess","sub":"The Chapel of Cinders","bio":"I offered the hunger my own flock. It wanted better meat."},"collector":{"full":"The Oath Collector","sub":"Every Promise Has a Price","bio":"Every fallen soldier is a promise. I am here to collect."},"marshal":{"full":"The Ash Marshal","sub":"The Banner Still Stands","bio":"The banner still stands. The men under it are paid for."},"pitchmaster":{"full":"The Pitchmaster","sub":"Fire from the Hill","bio":"Every fire has a buyer."},"saint":{"full":"The Saint Beneath the Bells","sub":"The Bells Remember","bio":"Hush. Hush now. I know your name, captain. I know all of them."},"warden":{"full":"The Reliquary Warden","sub":"The Dead Are Kept in Order","bio":"Everything here has a place. Yours is ready."},"abbot":{"full":"The Silent Abbot","sub":"The Vow of Silence","bio":"He hasn't spoken in thirty years. He won't start for you."}};
+const CAPS = {"commander": "Edric Murrow", "recruiter": "Mother Hettie Pratt", "drillmaster": "Sergeant Ober Kael", "ritualist": "Vessa Morn", "martyr": "Brother Holloway", "herald": "Ilse Varro", "veteran": "Greta Marl", "exile": "Tariq al-Sahir", "undying": "Old Mercy", "packleader": "Tova Halden", "keeper": "Abram Odell", "wildcaller": "Sef"};
+"use strict";
+/* ═══════════════════════════════════════════════════════════════════
+   Tales of Tsaragor · The War Table
+   A one-player autobattler on Reiner's war table at the Horned Boar.
+   Sections: 1 helpers · 2 units · 3 traits · 4 items · 5 pacts · 6 rounds
+             7 game state · 8 shop & economy · 9 combat · 10 AI rivals
+             11 rendering · 12 input · 13 screens · 14 save
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* ── 1. helpers ─────────────────────────────────────────────────── */
+let RS = 1;
+function seedRng(seed) { RS = seed >>> 0; }
+function RNG() {
+  RS = (RS + 0x6d2b79f5) >>> 0; let t = RS; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const R = () => RNG();
+const pick = (a) => a[Math.floor(R() * a.length)];
+const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const art = (k) => "art/" + k + ".webp";
+const STARS = ["", "★", "★★", "★★★"];
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem("wt-" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("wt-" + k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem("wt-" + k); } catch (e) {} },
+};
+
+/* ── 2. units ───────────────────────────────────────────────────── */
+// key: [short name, cost, company, style, range (m melee / r ranged), max mana, start mana]
+const U = {
+  rusk: ["Rusk", 1, "wings", "levy", "m", 60, 0],
+  tamsin: ["Tamsin", 1, "wings", "levy", "r", 80, 20],
+  isel: ["Isel", 1, "plague", "martyr", "r", 70, 20],
+  penitent: ["Last Penitent", 1, "plague", "blood", "m", 50, 0],
+  sereth: ["Sereth", 1, "plague", "martyr", "m", 60, 0],
+  orric: ["Orric", 1, "forsaken", "iron", "m", 70, 30],
+  nara: ["Nara", 1, "beasts", "pack", "r", 70, 20],
+  hessa: ["Hessa", 1, "beasts", "untamed", "r", 50, 0],
+  corven: ["Corven", 2, "wings", "arms", "m", 70, 20],
+  edris: ["Edris", 2, "wings", "drill", "m", 80, 30],
+  kestrel: ["Kestrel", 2, "plague", "rot", "r", 70, 0],
+  alwen: ["Alwen", 2, "plague", "blood", "r", 80, 30],
+  maela: ["Maela", 2, "forsaken", "lone", "r", 60, 20],
+  dorran: ["Dorran", 2, "forsaken", "iron", "m", 60, 20],
+  varric: ["Rimefang", 2, "beasts", "pack", "m", 60, 0],
+  veska: ["Veska", 2, "beasts", "bear", "r", 70, 20],
+  ysolda: ["Ysolda", 3, "wings", "levy", "r", 80, 30],
+  mara: ["Mara", 3, "wings", "arms", "m", 80, 20],
+  pale: ["Pale Confessor", 3, "plague", "rot", "r", 70, 20],
+  sistervale: ["Sister Vale", 3, "plague", "rot", "r", 80, 30],
+  bram: ["Bram", 3, "forsaken", "lone", "m", 60, 0],
+  motherwax: ["Mother Wax", 3, "forsaken", "undying", "r", 90, 30],
+  torren: ["Torren", 3, "forsaken", "iron", "m", 90, 40],
+  garran: ["Garran", 4, "wings", "drill", "m", 100, 40],
+  mirelle: ["Mirelle", 4, "wings", "drill", "m", 100, 30],
+  othren: ["Othren", 4, "plague", "martyr", "m", 90, 30],
+  rhett: ["Rhett", 4, "forsaken", "undying", "m", 80, 20],
+  grond: ["Grond", 4, "beasts", "bear", "m", 70, 20],
+  castellan: ["Castellan", 5, "forsaken", "iron", "m", 120, 60],
+  warden: ["Warden", 5, "forsaken", "undying", "m", 100, 30],
+  collector: ["Collector", 5, "forsaken", "undying", "r", 80, 20],
+  marshal: ["Ash Marshal", 5, "wings", "drill", "m", 100, 40],
+  pitchmaster: ["Pitchmaster", 5, "wings", "arms", "r", 90, 20],
+  abbess: ["Abbess", 5, "plague", "blood", "r", 100, 30],
+  abbot: ["Silent Abbot", 5, "plague", "martyr", "m", 90, 30],
+  saint: ["The Saint", 5, "plague", "rot", "r", 120, 40],
+  matriarch: ["Matriarch", 5, "beasts", "untamed", "m", 90, 20],
+};
+const KEYS = Object.keys(U);
+const UD = (k) => ({ key: k, name: U[k][0], cost: U[k][1], co: U[k][2], st: U[k][3], range: U[k][4], mana: U[k][5], mana0: U[k][6] });
+const GUARD = new Set(["garran", "dorran", "torren", "orric", "grond", "castellan", "warden"]);
+const FAST = { bram: 0.85, varric: 0.88, matriarch: 0.8, hessa: 0.85, maela: 0.8 };
+const BOSSMUL = { castellan: [1.45, 0.85], warden: [1.35, 0.95], collector: [1.0, 1.3], marshal: [1.2, 1.15], pitchmaster: [0.95, 1.2], abbess: [1.0, 1.1], abbot: [1.25, 1.0], saint: [1.05, 1.0], matriarch: [1.2, 1.3] };
+function baseStats(k, star) {
+  const d = UD(k), m = META[k];
+  let hm, am;
+  if (m.card) { hm = clamp(0.72 + m.card.hp / 14, 0.8, 1.35); am = clamp(0.72 + m.card.atk / 9, 0.8, 1.4); }
+  else [hm, am] = BOSSMUL[k];
+  if (GUARD.has(k)) hm *= 1.18;
+  if (d.range === "r") hm *= 0.85;
+  const hp = [0, 520, 620, 720, 860, 1000][d.cost] * hm * [1, 1.8, 3.24][star - 1];
+  const atk = [0, 44, 52, 60, 70, 82][d.cost] * am * [1, 1.5, 2.25][star - 1];
+  return { hp: Math.round(hp), atk: Math.round(atk), armor: (d.range === "m" ? 25 : 10) + (GUARD.has(k) ? 25 : 0), as: FAST[k] || (d.range === "m" ? 0.7 : 0.75) };
+}
+const starName = (k, star) => star >= 2 && META[k].paths ? META[k].paths[star - 2] : META[k].full;
+const COSTS = [0, 1, 2, 3, 4, 5];
+const POOLSIZE = { 1: 22, 2: 18, 3: 14, 4: 10, 5: 8 };
+const ODDS = [null, [100, 0, 0, 0, 0], [100, 0, 0, 0, 0], [75, 25, 0, 0, 0], [55, 30, 15, 0, 0], [45, 33, 20, 2, 0], [30, 40, 25, 5, 0], [19, 30, 40, 10, 1], [18, 25, 32, 22, 3], [10, 20, 25, 35, 10]];
+const XPNEED = [0, 2, 2, 6, 10, 20, 36, 48, 72, 0]; // xp to go from level i to i+1
+const MAXLV = 9;
+
+/* ── 3. traits ──────────────────────────────────────────────────── */
+const TR = {
+  wings: { n: "Wings", full: "Wings of the Commander", co: true, bp: [2, 4, 6], d: "Your Wings units gain Attack, and Armor from 4.", v: ["+20%", "+40% · +10 Armor", "+65% · +25 Armor"] },
+  plague: { n: "Plague", full: "The Scarlet Plague", co: true, bp: [2, 4, 6], d: "Whenever any unit falls, your Plague units heal part of their max Health and gain Attack for the rest of the fight.", v: ["5% · +3%", "9% · +6%", "15% · +10%"] },
+  forsaken: { n: "Forsaken", full: "The Forsaken", co: true, bp: [2, 4, 6], d: "Your Forsaken units take less damage.", v: ["−15%", "−28%", "−45%"] },
+  beasts: { n: "Beasts", full: "The Beastmasters", co: true, bp: [2, 4, 6], d: "Your Beasts, summoned ones too, attack faster.", v: ["+15%", "+30%", "+55%"] },
+  arms: { n: "Combined Arms", bp: [2, 3], d: "All your units gain Attack for each trait you have active.", v: ["+5% each", "+10% each"] },
+  levy: { n: "The Levy", bp: [2, 3], d: "At the start of combat, Recruits fill empty slots. Your Levy units gain Health.", v: ["1 Recruit · +200", "2 Recruits · +400"] },
+  drill: { n: "The Drill", bp: [2, 4], d: "Hold: every 2.5 seconds, your Drill units gain Armor and Attack. It stacks.", v: ["+8 Armor · +7%", "+15 Armor · +14%"] },
+  blood: { n: "Blood Rites", bp: [2, 3], d: "Blood Rites units pay 1.2% of their max Health with each attack, and deal more damage.", v: ["+50%", "+95%"] },
+  martyr: { n: "Martyrdom", bp: [2, 4], d: "Whenever one of your units falls, your Martyrdom units gain mana and Attack.", v: ["+15 mana · +7%", "+30 mana · +14%"] },
+  rot: { n: "Rot", bp: [2, 4], d: "Attacks leave Rot. Each stack deals damage every second; Rot stacks up to 8.", v: ["Rot units leave 1", "All your units leave 2"] },
+  iron: { n: "Iron Wall", bp: [2, 4], d: "Your front row gains Armor. At 4, Iron Wall units are Spiked: whoever hits them takes damage.", v: ["+30 Armor", "+60 Armor · Spiked"] },
+  lone: { n: "Lone Blades", bp: [2], d: "A Lone Blade with no ally beside it in its row gains Attack and attack speed.", v: ["+70% · +40%"] },
+  undying: { n: "Undying", bp: [2, 4], d: "The first time an Undying unit falls, it Rises.", v: ["with 40% Health", "with 75% Health"] },
+  pack: { n: "The Pack", bp: [2], d: "Gang Up: your Beasts gain +7% Attack for every other Beast on your side.", v: ["+7% each"] },
+  bear: { n: "Bear Tamer", bp: [2], d: "At the start of combat, a Great Bear joins you. It grows with the stage.", v: ["1 Great Bear"] },
+  untamed: { n: "Untamed", bp: [2], d: "Untamed units Hunt: they attack the enemy with the least Health. They gain Attack.", v: ["+15%"] },
+};
+const COS = ["wings", "plague", "forsaken", "beasts"];
+const CO_STYLES = { wings: ["arms", "levy", "drill"], plague: ["blood", "martyr", "rot"], forsaken: ["iron", "lone", "undying"], beasts: ["pack", "bear", "untamed"] };
+const ICON = { wings: "⚜", plague: "🩸", forsaken: "⛓", beasts: "🐾", arms: "⚑", levy: "✋", drill: "⛨", blood: "♰", martyr: "✝", rot: "☣", iron: "▣", lone: "🗡", undying: "☥", pack: "🐺", bear: "🐻", untamed: "🦅" };
+function tierOf(t, n) { let k = -1; TR[t].bp.forEach((b, i) => { if (n >= b) k = i; }); return k; }
+function countTraits(p) {
+  const seen = new Set(), c = {};
+  for (const u of p.board) if (u && !seen.has(u.key)) { seen.add(u.key); const d = UD(u.key); c[d.co] = (c[d.co] || 0) + 1; c[d.st] = (c[d.st] || 0) + 1; }
+  for (const [k, n] of Object.entries(p.crests || {})) if (n) c[k] = (c[k] || 0) + n;
+  return c;
+}
+
+/* ── 4. items ───────────────────────────────────────────────────── */
+const COMP = {
+  whetstone: { n: "Whetstone", s: { atkP: 0.12 }, d: "+12% Attack" },
+  ironseal: { n: "Iron Seal", s: { armor: 20 }, d: "+20 Armor" },
+  oakheart: { n: "Oakheart", s: { hp: 180 }, d: "+180 Health" },
+  candle: { n: "Tallow Candle", s: { mana: 15 }, d: "+15 starting mana" },
+  boots: { n: "Vanguard Boots", s: { asP: 0.12 }, d: "+12% attack speed" },
+  censer: { n: "Censer", s: { ap: 0.15 }, d: "+15% ability power" },
+};
+const CKEYS = Object.keys(COMP);
+const COMBO = {
+  "whetstone+whetstone": ["Black-Maw Fang Necklace", "maw", "Attacks deal 30% more damage to enemies below half Health.", "execute"],
+  "whetstone+ironseal": ["Bag of Spiked Rivets", "rivets", "Spiked: whoever hits it takes damage.", "spiked"],
+  "whetstone+oakheart": ["The Brothers' Swordpins", "heirloom", "Heals for 25% of the damage it deals.", "lifesteal"],
+  "whetstone+candle": ["Swift Blade Signet", "ring", "Each attack gives 6 more mana.", "manahit"],
+  "whetstone+boots": ["Fangs of the Running Pack", "twinfang", "Every third attack strikes twice.", "twin"],
+  "whetstone+censer": ["Hourglass of Red Ash", "ashglass", "Its ability leaves 3 Rot on every enemy it hits.", "abilrot"],
+  "ironseal+ironseal": ["The Broken Seal", "brokenseal", "Starts combat with a shield of 300, for 8 seconds.", "startshield"],
+  "ironseal+oakheart": ["Ashen Bulwark", "bulwark", "Allies beside it in its row gain 20 Armor.", "formation"],
+  "ironseal+candle": ["Choir Mask", "choirmask", "Each cast gives it a shield of 220, for 4 seconds.", "castshield"],
+  "ironseal+boots": ["Gatekeeper's Iron Seal", "gateseal", "Guard: enemies that can reach it attack it first.", "taunt"],
+  "ironseal+censer": ["Copper Offering Bowl", "bowl", "Heals 3% of its max Health every second.", "regen"],
+  "oakheart+oakheart": ["Waxen Reliquary", "waxrel", "The first time it falls, it Rises with 40% Health.", "rise"],
+  "oakheart+candle": ["Supply Satchel", "satchel", "Each cast heals the ally with the least Health for 220.", "castheal"],
+  "oakheart+boots": ["Pack Collar", "collar", "Each kill gives it +20% attack speed.", "frenzy"],
+  "oakheart+censer": ["Mirror of the Next Vessel", "mirror", "Whenever an ally falls, it gains 8% max Health and 6% Attack.", "feed"],
+  "candle+candle": ["The Bell-Eater's Clapper", "clapper", "Gains 4 mana every second.", "manaregen"],
+  "candle+boots": ["Drum of the Third Rank", "drum", "After each cast, +40% attack speed for 4 seconds.", "casthaste"],
+  "candle+censer": ["Lantern of Borrowed Embers", "lantern", "Its ability deals 30% more damage.", "blast"],
+  "boots+boots": ["Cracked War Horn", "warhorn", "After 5 seconds of combat, +30% more attack speed.", "ramp"],
+  "boots+censer": ["Raven-Feather Fetish", "fetish", "Attacks deal 25 extra magic damage, more each stage.", "onhit"],
+  "censer+censer": ["The Pitchmaster's Kettle", "kettle", "+30% more ability power.", "kettle"],
+};
+const pairKey = (a, b) => [a, b].sort((x, y) => CKEYS.indexOf(x) - CKEYS.indexOf(y)).join("+");
+const isComp = (it) => !!COMP[it];
+function itemInfo(it) {
+  if (COMP[it]) return { n: COMP[it].n, art: "i_" + it, d: COMP[it].d, comp: true };
+  const c = COMBO[it];
+  const [a, b] = it.split("+");
+  const s = {};
+  for (const x of [a, b]) for (const [k, v] of Object.entries(COMP[x].s)) s[k] = (s[k] || 0) + v;
+  const st = [];
+  if (s.atkP) st.push("+" + Math.round(s.atkP * 100) + "% Attack");
+  if (s.armor) st.push("+" + s.armor + " Armor");
+  if (s.hp) st.push("+" + s.hp + " Health");
+  if (s.mana) st.push("+" + s.mana + " mana");
+  if (s.asP) st.push("+" + Math.round(s.asP * 100) + "% speed");
+  if (s.ap) st.push("+" + Math.round(s.ap * 100) + "% power");
+  return { n: c[0], art: "i_" + c[1], d: c[2], stats: st.join(" · "), sp: c[3], s, from: [a, b] };
+}
+const randComp = () => pick(CKEYS);
+const randDone = () => pairKey(randComp(), randComp());
+
+/* ── 5. pacts (augments) ────────────────────────────────────────── */
+const PACTS = [
+  { id: "advance", n: "Wren's Advance", d: "Gain 15 gold now.", art: "i_blackcoin", f: (p) => (p.gold += 15) },
+  { id: "tab", n: "The Keeper's Tab", d: "Gain 2 more gold every round.", art: "i_paybook", f: (p) => (p.mods.goldRound += 2) },
+  { id: "tankard", n: "An Old Tankard", d: "Heal 20 Health (up to 100).", art: "i_charm", f: (p) => (p.hp = Math.min(100, p.hp + 20)) },
+  { id: "drive", n: "Recruiting Drive", d: "Two random 3-cost units join your bench.", art: "i_pennant", f: (p) => { giftUnit(p, 3); giftUnit(p, 3); } },
+  { id: "wagon", n: "The Black Wagon", d: "Gain a random finished trinket.", art: "i_satchel", f: (p) => p.items.push(randDone()) },
+  { id: "cache", n: "Smuggled Cache", d: "Gain 2 random components and 3 gold.", art: "i_bowl2", f: (p) => { p.items.push(randComp(), randComp()); p.gold += 3; } },
+  { id: "draghul", n: "Draghul's Pact", d: "Your units gain +20% Attack. Lose 8 Health now.", art: "i_redknife", f: (p) => { p.mods.atkP += 0.2; p.hp = Math.max(1, p.hp - 8); } },
+  { id: "rations", n: "Iron Rations", d: "Your units gain +150 max Health.", art: "i_oakheart", f: (p) => (p.mods.hp += 150) },
+  { id: "road", n: "The Swift Road", d: "Your units attack 12% faster.", art: "i_boots", f: (p) => (p.mods.asP += 0.12) },
+  { id: "bells", n: "Ring the Bells", d: "Your units start combat with 25 more mana.", art: "i_gravebell", f: (p) => (p.mods.mana += 25) },
+  { id: "list", n: "Reiner's List", d: "Your first reroll each round is free.", art: "i_maptseal", f: (p) => (p.mods.freeRoll = 1) },
+  { id: "ranks", n: "Climb the Ranks", d: "Gain 10 XP now. Buying XP gives 1 more.", art: "i_drum", f: (p) => { p.mods.xpBonus += 1; addXp(p, 10); } },
+  { id: "crest_wings", n: "Crest of the Wings", d: "Counts as one more Wings unit.", art: "i_pennant", f: (p) => (p.crests.wings = (p.crests.wings || 0) + 1) },
+  { id: "crest_plague", n: "Crest of the Plague", d: "Counts as one more Plague unit.", art: "i_censer", f: (p) => (p.crests.plague = (p.crests.plague || 0) + 1) },
+  { id: "crest_forsaken", n: "Crest of the Forsaken", d: "Counts as one more Forsaken unit.", art: "i_ironseal", f: (p) => (p.crests.forsaken = (p.crests.forsaken || 0) + 1) },
+  { id: "crest_beasts", n: "Crest of the Beasts", d: "Counts as one more Beast.", art: "i_fang", f: (p) => (p.crests.beasts = (p.crests.beasts || 0) + 1) },
+  { id: "bounty", n: "Veska's Bounty", d: "Every fight you win pays 3 gold.", art: "i_collar", f: (p) => (p.mods.winGold += 3) },
+  { id: "spade", n: "The Gravedigger's Spade", d: "The first of your units to fall each combat rises with 50% Health.", art: "i_waxrel", f: (p) => (p.mods.spade = 1) },
+  { id: "pitch", n: "Pitch and Cinder", d: "At the start of combat, every enemy loses 8% of its max Health.", art: "i_kettle", f: (p) => (p.mods.pitch = 0.08) },
+  { id: "ledger", n: "The Moneylender's Ledger", d: "Interest goes up to 7 gold instead of 5.", art: "i_lantern", f: (p) => (p.mods.interestCap = 7) },
+];
+
+/* ── 6. rounds ──────────────────────────────────────────────────── */
+// PvE creeps: [art key, name, hp, atk, armor, range, ability]
+const CREEPS = {
+  cutpurse: ["m_cutpurse", "Road Cutpurse", 240, 24, 5, "m"],
+  marauder: ["m_marauder", "Road Marauder", 340, 30, 10, "m"],
+  tollguard: ["m_tollguard", "Tollhouse Guard", 440, 26, 25, "m"],
+  warhound: ["m_warhound", "Starved War Hound", 400, 36, 10, "m"],
+  hound: ["m_hound", "The Gallows Hound", 2200, 80, 30, "m", "lunge"],
+  hatchling: ["m_hatchling", "Wyrm Hatchling", 900, 70, 20, "m"],
+  wyrm: ["m_wyrm", "The Bog Wyrm", 4200, 125, 45, "m", "swallow"],
+  golem: ["m_golem", "The Ash Golem", 7000, 150, 90, "m", "slam"],
+  belleater: ["m_belleater", "The Bell-Eater", 10000, 200, 60, "m", "toll"],
+  belleater2: ["m_belleater", "The Bell-Eater, Woken", 15000, 260, 80, "m", "toll"],
+};
+const PVE = {
+  "1-1": { name: "Raiders at the palisade", units: [[0, 1, "cutpurse"], [0, 3, "cutpurse"]], loot: { comp: 1 } },
+  "1-2": { name: "Black Road cutpurses", units: [[0, 1, "cutpurse"], [0, 2, "marauder"], [0, 3, "cutpurse"]], loot: { comp: 1, gold: 2 } },
+  "1-3": { name: "The tollhouse", units: [[0, 1, "tollguard"], [0, 3, "tollguard"], [1, 2, "marauder"], [0, 2, "warhound"]], loot: { comp: 1, gold: 2 } },
+  "2-7": { name: "The Gallows Hound", units: [[0, 2, "hound"], [0, 1, "warhound"], [0, 3, "warhound"]], loot: { comp: 1, gold: 4 } },
+  "3-7": { name: "The Bog Wyrm", units: [[0, 2, "wyrm"], [0, 0, "hatchling"], [0, 4, "hatchling"]], loot: { comp: 2 } },
+  "4-7": { name: "The Ash Golem", units: [[0, 2, "golem"], [0, 1, "hatchling"], [0, 3, "hatchling"]], loot: { done: 1, gold: 3 } },
+  "5-7": { name: "The Bell-Eater", units: [[0, 2, "belleater"], [0, 0, "hatchling"], [0, 4, "hatchling"]], loot: { done: 1, comp: 1 } },
+  "6-7": { name: "The Bell-Eater, woken", units: [[0, 2, "belleater2"], [0, 1, "wyrm"], [0, 3, "wyrm"]], loot: { done: 2 } },
+  "7-7": { name: "The Bell-Eater, woken", units: [[0, 2, "belleater2"], [0, 1, "golem"], [0, 3, "golem"]], loot: { done: 2 } },
+};
+function buildSchedule() {
+  const s = [{ st: 1, n: 1, pve: "1-1" }, { st: 1, n: 2, pve: "1-2" }, { st: 1, n: 3, pve: "1-3" }];
+  for (let st = 2; st <= 7; st++) for (let n = 1; n <= 7; n++) s.push({ st, n, pve: n === 7 ? st + "-7" : null, pact: (st === 2 && n === 1) || (st === 3 && n === 2) || (st === 4 && n === 2), wagon: n === 4 });
+  return s;
+}
+const STAGEDMG = [0, 0, 1, 2, 4, 6, 8, 11, 16];
+
+/* ── 7. game state ──────────────────────────────────────────────── */
+let G = null; // the whole game
+const human = () => G.players[0];
+const stage = () => G.sched[G.ri].st;
+const rlabel = (r = G.sched[G.ri]) => r.st + "-" + r.n;
+function mkPlayer(name, cap, isHuman) {
+  return { id: G.players.length, name, cap, human: isHuman, hp: 100, gold: 0, level: 1, xp: 0, board: Array(10).fill(null), bench: Array(9).fill(null), items: [], shop: [], locked: false, streak: 0, alive: true, place: 0, pacts: [], crests: {}, rolled: 0,
+    mods: { atkP: 0, hp: 0, asP: 0, mana: 0, goldRound: 0, xpBonus: 0, freeRoll: 0, winGold: 0, spade: 0, pitch: 0, interestCap: 5 }, ai: null, last: null, hist: [] };
+}
+function newUnit(key, star = 1) { return { uid: ++G.uid, key, star, items: [] }; }
+function newGame(capKey, seed) {
+  seed = seed ?? Math.floor(Math.random() * 1e9);
+  seedRng(seed);
+  G = { seed, uid: 0, ri: 0, sched: buildSchedule(), players: [], pool: {}, phase: "plan", log: [], opp: null, fights: null, done: false };
+  for (const k of KEYS) G.pool[k] = POOLSIZE[UD(k).cost];
+  G.players.push(mkPlayer("You", capKey, true));
+  const rivals = shuffle(Object.keys(CAPS).filter((c) => c !== capKey)).slice(0, 7);
+  for (const c of rivals) {
+    const p = mkPlayer(CAPS[c], c, false);
+    const co = pick(COS);
+    p.ai = { co, st: pick(CO_STYLES[co]), skill: 0.65 + R() * 0.35, rollAt: pick([3, 4, 4, 5]) };
+    G.players.push(p);
+  }
+  // everyone starts with one random 1-cost unit on the board
+  for (const p of G.players) { const k = takeFromPool(1); if (k) p.board[2] = newUnit(k); }
+  startRound(true);
+}
+const alivePlayers = () => G.players.filter((p) => p.alive);
+
+/* ── 8. shop & economy ──────────────────────────────────────────── */
+function takeFromPool(cost) {
+  const ks = KEYS.filter((k) => UD(k).cost === cost && G.pool[k] > 0);
+  if (!ks.length) return null;
+  let tot = ks.reduce((a, k) => a + G.pool[k], 0), r = R() * tot;
+  for (const k of ks) { r -= G.pool[k]; if (r <= 0) { G.pool[k]--; return k; } }
+  G.pool[ks[0]]--; return ks[0];
+}
+function rollSlot(level) {
+  const o = ODDS[level];
+  let r = R() * 100, cost = 1;
+  for (let i = 0; i < 5; i++) { r -= o[i]; if (r <= 0) { cost = i + 1; break; } }
+  for (let c = cost; c >= 1; c--) {
+    const ks = KEYS.filter((k) => UD(k).cost === c && G.pool[k] > 0);
+    if (ks.length) { let tot = ks.reduce((a, k) => a + G.pool[k], 0), x = R() * tot; for (const k of ks) { x -= G.pool[k]; if (x <= 0) return k; } return ks[0]; }
+  }
+  return null;
+}
+function rollShop(p) { p.shop = Array.from({ length: 5 }, () => rollSlot(p.level)); }
+const allUnits = (p) => [...p.board, ...p.bench].filter(Boolean);
+const boardCount = (p) => p.board.filter(Boolean).length;
+const copies = { 1: 1, 2: 3, 3: 9 };
+function wouldMerge(p, key) { return allUnits(p).filter((u) => u.key === key && u.star === 1).length >= 2; }
+function buy(p, i) {
+  const k = p.shop[i];
+  if (!k) return false;
+  const cost = UD(k).cost;
+  if (p.gold < cost || G.pool[k] <= 0) return false;
+  const bi = p.bench.indexOf(null);
+  const room = boardCount(p) < p.level ? p.board.findIndex((x, j) => !x && slotOk(p, j, k)) : -1;
+  if (bi < 0 && !wouldMerge(p, k) && (room < 0 || !p.human)) return false;
+  p.gold -= cost; G.pool[k]--; p.shop[i] = null;
+  const u = newUnit(k);
+  // phone convenience: units go straight onto the board while it has room
+  if (p.human && room >= 0 && G.sched[G.ri].st <= 9) p.board[room] = u;
+  else if (bi >= 0) p.bench[bi] = u;
+  else { // bench full but it will merge: park it in a temporary spot
+    p.bench.push(u);
+  }
+  merge(p, k);
+  p.bench = p.bench.slice(0, 9).concat(Array(Math.max(0, 9 - p.bench.length)).fill(null)).slice(0, 9);
+  return true;
+}
+function slotOk(p, j, k) { const pref = UD(k).range === "m" ? [2, 1, 3, 0, 4] : [7, 6, 8, 5, 9]; return pref.includes(j); }
+function merge(p, key) {
+  for (let star = 1; star <= 2; star++) {
+    const locs = [];
+    p.board.forEach((u, i) => u && u.key === key && u.star === star && locs.push(["board", i]));
+    p.bench.forEach((u, i) => u && u.key === key && u.star === star && locs.push(["bench", i]));
+    if (locs.length < 3) continue;
+    const three = locs.slice(0, 3);
+    const items = [];
+    three.forEach(([w, i]) => { items.push(...p[w][i].items); p[w][i] = null; });
+    const nu = newUnit(key, star + 1);
+    const keep = [];
+    for (const it of items) { if (keep.length < 3) giveItemTo(keep, it, p); else p.items.push(it); }
+    nu.items = keep;
+    const [w, i] = three[0];
+    p[w][i] = nu;
+    if (p.human && G.ui) G.ui.flash = nu.uid;
+  }
+  p.bench = p.bench.filter((x, i) => i < 9 || x);
+  while (p.bench.length > 9) { const j = p.bench.indexOf(null); if (j < 0) break; p.bench.splice(j, 1); }
+}
+function giveItemTo(list, it, p) {
+  // a component on a unit with a lone component combines into a finished trinket
+  if (isComp(it)) { const j = list.findIndex(isComp); if (j >= 0) { list[j] = pairKey(list[j], it); return; } }
+  list.push(it);
+}
+function canTakeItem(u, it) { return u.items.length < 3 || (isComp(it) && u.items.some(isComp)); }
+function sellValue(u) { const c = UD(u.key).cost; return c * copies[u.star] - (u.star > 1 && c > 1 ? 1 : 0); }
+function sell(p, where, i) {
+  const u = p[where][i];
+  if (!u) return;
+  p.gold += sellValue(u);
+  G.pool[u.key] += copies[u.star];
+  p.items.push(...u.items);
+  p[where][i] = null;
+}
+function reroll(p) {
+  if (p.mods.freeRoll && !p.rolled) { p.rolled = 1; rollShop(p); return true; }
+  if (p.gold < 2) return false;
+  p.gold -= 2; p.rolled++; rollShop(p); return true;
+}
+function addXp(p, n) {
+  p.xp += n;
+  while (p.level < MAXLV && p.xp >= XPNEED[p.level]) { p.xp -= XPNEED[p.level]; p.level++; }
+  if (p.level >= MAXLV) p.xp = 0;
+}
+function buyXp(p) { if (p.gold < 4 || p.level >= MAXLV) return false; p.gold -= 4; addXp(p, 4 + p.mods.xpBonus); return true; }
+function interest(p) { return Math.min(p.mods.interestCap, Math.floor(p.gold / 10)); }
+function streakGold(p) { const s = Math.abs(p.streak); return s >= 5 ? 3 : s >= 4 ? 2 : s >= 2 ? 1 : 0; }
+function income(p) {
+  const r = G.sched[G.ri];
+  if (r.st === 1) return [0, 2, 2, 3][r.n] || 2;
+  return 5 + interest(p) + streakGold(p) + p.mods.goldRound;
+}
+function giftUnit(p, cost) {
+  const k = takeFromPool(cost) || takeFromPool(Math.max(1, cost - 1));
+  if (!k) { p.gold += cost; return null; }
+  const bi = p.bench.indexOf(null);
+  if (bi < 0) { p.gold += cost; G.pool[k]++; return null; }
+  p.bench[bi] = newUnit(k);
+  merge(p, k);
+  return k;
+}
+function autoFill(p) {
+  // before a fight, empty board slots are filled from the bench (strongest first)
+  while (boardCount(p) < p.level) {
+    const bi = p.bench.map((u, i) => [u, i]).filter(([u]) => u).sort((a, b) => unitValue(b[0]) - unitValue(a[0]))[0];
+    if (!bi) break;
+    const [u, i] = bi;
+    const pref = UD(u.key).range === "m" ? [2, 1, 3, 0, 4, 7, 6, 8, 5, 9] : [7, 6, 8, 5, 9, 2, 1, 3, 0, 4];
+    const j = pref.find((x) => !p.board[x]);
+    if (j == null) break;
+    p.board[j] = u; p.bench[i] = null;
+  }
+}
+const unitValue = (u) => UD(u.key).cost * [0, 1, 3, 8][u.star] + u.items.length * 0.6;
+
+/* ── 9. combat ──────────────────────────────────────────────────── */
+// Board slots: 0–4 front row, 5–9 back row. Side 0 is the bottom (you), side 1 the top.
+function ABV(u, arr) { return arr[u.star - 1]; }
+function mkFighter(src, side, slot, p, S) {
+  const d = UD(src.key);
+  const b = baseStats(src.key, src.star);
+  const f = { fid: ++S.fidc, side, key: src.key, star: src.star, name: d.name, cost: d.cost, co: d.co, st: d.st, range: d.range, row: slot >= 5 ? 1 : 0, col: slot % 5,
+    maxHp: b.hp, atk: b.atk, armor: b.armor, as: b.as, mana: d.mana0, maxMana: d.mana, ap: 0, atkP: 0, asP: 0, dmgRed: 0, alive: true, cd: 0.25 + R() * 0.3, stun: 0, shields: [], buffs: [], rot: null,
+    sp: new Set(), items: src.items.slice(), hitN: 0, art: src.key, rise: 0, risen: false, summon: false, moveT: 0, tgt: null, hunt: false, silence: 0, beast: d.co === "beasts", owner: p };
+  for (const it of src.items) {
+    const info = itemInfo(it);
+    const s = info.comp ? COMP[it].s : info.s;
+    if (s.atkP) f.atkP += s.atkP; if (s.armor) f.armor += s.armor; if (s.hp) f.maxHp += s.hp; if (s.mana) f.mana += s.mana; if (s.asP) f.asP += s.asP; if (s.ap) f.ap += s.ap;
+    if (info.sp) f.sp.add(info.sp);
+  }
+  if (f.sp.has("kettle")) f.ap += 0.3;
+  if (f.sp.has("rise")) f.rise = Math.max(f.rise, 0.4);
+  if (p) { f.atkP += p.mods.atkP; f.maxHp += p.mods.hp; f.asP += p.mods.asP; f.mana += p.mods.mana; }
+  f.hp = f.maxHp;
+  return f;
+}
+function mkSummon(S, side, kind, owner) {
+  const st = S.stage;
+  const T = {
+    recruit: { name: "Recruit", art: "m_recruit", hp: 400 + st * 110, atk: 34 + st * 10, armor: 25, co: "wings" },
+    wolf: { name: "March Wolf", art: "m_wolf", hp: 250 + st * 60, atk: 28 + st * 7, armor: 10, co: "beasts" },
+    blackmaw: { name: "Black-Maw Wolf", art: "m_wolf", hp: 600 + st * 200, atk: 60 + st * 18, armor: 30, co: "beasts" },
+    bear: { name: "Great Bear", art: "m_bear", hp: 480 + st * 140, atk: 38 + st * 10, armor: 30, co: "beasts" },
+  }[kind];
+  const sc = owner ? [1, 1.5, 2.3][owner.star - 1] : 1;
+  const f = { fid: ++S.fidc, side, key: kind, star: 1, name: T.name, cost: 0, co: T.co, st: null, range: "m", row: 0, col: 0, maxHp: Math.round(T.hp * sc), atk: Math.round(T.atk * sc), armor: T.armor, as: 0.75, mana: 0, maxMana: 0, ap: 0, atkP: 0, asP: 0, dmgRed: 0,
+    alive: true, cd: 0.4, stun: 0, shields: [], buffs: [], rot: null, sp: new Set(), items: [], hitN: 0, art: T.art, rise: 0, risen: false, summon: true, moveT: 0, tgt: null, hunt: false, silence: 0, beast: T.co === "beasts", owner: S.owner[side] };
+  f.hp = f.maxHp;
+  return f;
+}
+function mkCreep(S, kind, row, col) {
+  const c = CREEPS[kind], st = S.stage;
+  const scale = kind.startsWith("belleater") ? 1 + Math.max(0, st - 5) * 0.35 : 1;
+  const f = { fid: ++S.fidc, side: 1, key: kind, star: 1, name: c[1], cost: 0, co: null, st: null, range: c[5], row, col, maxHp: Math.round(c[2] * scale), atk: Math.round(c[3] * scale), armor: c[4], as: 0.7, mana: 0, maxMana: c[6] ? 100 : 0, ap: 0, atkP: 0, asP: 0, dmgRed: 0,
+    alive: true, cd: 0.5, stun: 0, shields: [], buffs: [], rot: null, sp: new Set(), items: [], hitN: 0, art: c[0], rise: 0, risen: false, summon: false, creep: c[6] || true, moveT: 0, tgt: null, hunt: false, silence: 0, beast: false, owner: null };
+  f.hp = f.maxHp;
+  return f;
+}
+
+/* abilities: n name, t(star index 0..2) text, c(u, S) cast */
+const ABIL = {
+  rusk: { n: "Call the Levy", v: [[1, 1, 2]], t: (s) => `Calls ${["a Recruit", "a tougher Recruit", "two tough Recruits"][s]} into an empty slot.`, c: (u, S) => { for (let i = 0; i < ABV(u, [1, 1, 2]); i++) S.summon(u.side, "recruit", u); } },
+  tamsin: { n: "Wages Paid", t: (s) => `All allies gain +${[15, 22, 35][s]}% Attack for the rest of the fight.`, c: (u, S) => S.allies(u).forEach((a) => (a.atkP += ABV(u, [0.15, 0.22, 0.35]))) },
+  isel: { n: "Name the Dead", t: (s) => `Heals all allies for ${[60, 90, 150][s]}, plus ${[20, 30, 50][s]} for every unit that has fallen.`, c: (u, S) => { const n = S.dead; S.allies(u).forEach((a) => S.heal(a, S.pw(u, ABV(u, [60, 90, 150]) + n * ABV(u, [20, 30, 50])), u)); } },
+  penitent: { n: "Penance", t: (s) => `Loses 8% of his Health. All allies gain +${[20, 30, 50][s]}% Attack for 4 seconds.`, c: (u, S) => { S.dmg(null, u, u.maxHp * 0.08, "true", { noKill: true }); S.allies(u).forEach((a) => S.buff(a, { atkP: ABV(u, [0.2, 0.3, 0.5]) }, 4)); } },
+  sereth: { n: "Cinder Rite", t: (s) => `Burns his target and the units beside it for ${[160, 240, 380][s]}. He takes 40.`, c: (u, S) => { const t = S.target(u); if (!t) return; [t, ...S.beside(t)].forEach((x) => S.dmg(u, x, S.pw(u, ABV(u, [160, 240, 380])), "magic", { abil: true })); S.dmg(null, u, 40, "true", { noKill: true }); } },
+  orric: { n: "Open the Gate", t: (s) => `Shields himself and the ally with the least Health for ${[220, 320, 520][s]}, for 4 seconds.`, c: (u, S) => { const a = S.lowestAlly(u, true); S.shield(u, S.pw(u, ABV(u, [220, 320, 520])), 4); if (a && a !== u) S.shield(a, S.pw(u, ABV(u, [220, 320, 520])), 4); } },
+  nara: { n: "Wolf-Sister", t: (s) => `Calls a March Wolf${s === 2 ? " (much stronger)" : ""}. Your Beasts heal ${[80, 120, 200][s]}.`, c: (u, S) => { S.summon(u.side, "wolf", u); S.allies(u).filter((a) => a.beast).forEach((a) => S.heal(a, S.pw(u, ABV(u, [80, 120, 200])), u)); } },
+  hessa: { n: "Crowmark", t: (s) => `Her crows strike the enemy with the least Health for ${[200, 300, 480][s]}.`, c: (u, S) => { const t = S.lowestEnemy(u); if (t) S.dmg(u, t, S.pw(u, ABV(u, [200, 300, 480])), "magic", { abil: true, fx: "crow" }); } },
+  corven: { n: "Ride Down", t: (s) => `Rides down his target: ${[280, 420, 650][s]} damage and Snared for 1 second. Allies beside him attack 15% faster for 4 seconds.`, c: (u, S) => { const t = S.target(u); if (t) { S.dmg(u, t, S.pw(u, ABV(u, [280, 420, 650])), "magic", { abil: true }); S.stun(t, 1); } S.beside(u).forEach((a) => S.buff(a, { asP: 0.15 }, 4)); } },
+  edris: { n: "Pike Wall", t: (s) => `He and the allies beside him gain ${[50, 80, 130][s]} Armor for 5 seconds. His attacks deal +40% meanwhile.`, c: (u, S) => { [u, ...S.beside(u)].forEach((a) => S.buff(a, { armor: ABV(u, [50, 80, 130]) }, 5)); S.buff(u, { atkP: 0.4 }, 5); } },
+  kestrel: { n: "Fuse", t: (s) => `Plants a fuse: ${[200, 300, 480][s]} to her target and ${[100, 150, 240][s]} to the units beside it. All of them get 2 Rot.`, c: (u, S) => { const t = S.target(u); if (!t) return; S.dmg(u, t, S.pw(u, ABV(u, [200, 300, 480])), "magic", { abil: true, fx: "fire" }); S.rotOn(t, 2, u); S.beside(t).forEach((x) => { S.dmg(u, x, S.pw(u, ABV(u, [100, 150, 240])), "magic", { abil: true, fx: "fire" }); S.rotOn(x, 2, u); }); } },
+  alwen: { n: "Choose a Relic", t: (s) => `All allies gain a shield of ${[110, 160, 260][s]} for 5 seconds.`, c: (u, S) => S.allies(u).forEach((a) => S.shield(a, S.pw(u, ABV(u, [110, 160, 260])), 5)) },
+  maela: { n: "Snare Wire", t: (s) => `Snares the enemy with the most Attack for ${[1.5, 2, 2.5][s]} seconds and deals ${[180, 270, 430][s]}.`, c: (u, S) => { const t = S.strongestEnemy(u); if (t) { S.stun(t, ABV(u, [1.5, 2, 2.5])); S.dmg(u, t, S.pw(u, ABV(u, [180, 270, 430])), "magic", { abil: true }); } } },
+  dorran: { n: "Shatter", t: (s) => `Gains 25 Armor for the rest of the fight, then hits his target for ${[120, 180, 300][s]} plus double his Armor.`, c: (u, S) => { u.armor += 25; const t = S.target(u); if (t) S.dmg(u, t, S.pw(u, ABV(u, [120, 180, 300])) + S.armorOf(u) * 2, "magic", { abil: true }); } },
+  varric: { n: "Packbreaker", t: (s) => `Leaps on the enemy with the least Health for ${[180, 270, 430][s]}, +15% for each other Beast. He keeps hunting it.`, c: (u, S) => { const t = S.lowestEnemy(u); if (!t) return; const n = S.allies(u).filter((a) => a.beast && a !== u).length; S.dmg(u, t, S.pw(u, ABV(u, [180, 270, 430])) * (1 + 0.15 * n), "magic", { abil: true }); u.tgt = t; u.hunt = true; } },
+  veska: { n: "Bell-Hunt", t: (s) => `Marks the enemy with the most Attack: it takes 30% more damage for 5 seconds. Deals ${[150, 220, 350][s]}.`, c: (u, S) => { const t = S.strongestEnemy(u); if (t) { S.buff(t, { taken: 0.3 }, 5); S.dmg(u, t, S.pw(u, ABV(u, [150, 220, 350])), "magic", { abil: true }); } } },
+  ysolda: { n: "Rations", t: (s) => `Heals the ${[2, 2, 3][s]} allies with the least Health for ${[280, 420, 700][s]}.`, c: (u, S) => S.allies(u).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp).slice(0, ABV(u, [2, 2, 3])).forEach((a) => S.heal(a, S.pw(u, ABV(u, [280, 420, 700])), u)) },
+  mara: { n: "Mark the Line", t: (s) => `Her target and the units beside it take 40% more damage for 4 seconds, and take ${[200, 300, 480][s]}.`, c: (u, S) => { const t = S.target(u); if (!t) return; [t, ...S.beside(t)].forEach((x) => { S.buff(x, { taken: 0.4 }, 4); S.dmg(u, x, S.pw(u, ABV(u, [200, 300, 480])), "magic", { abil: true }); }); } },
+  pale: { n: "Last Confession", t: (s) => `Destroys the enemy with the least Health if it is below ${[30, 35, 50][s]}%. Otherwise deals ${[260, 390, 650][s]}. Heals himself for 30% of it.`, c: (u, S) => { const t = S.lowestEnemy(u); if (!t) return; const pct = t.hp / t.maxHp; const amt = pct < ABV(u, [0.3, 0.35, 0.5]) ? t.hp + 9999 : S.pw(u, ABV(u, [260, 390, 650])); const dealt = S.dmg(u, t, amt, "true", { abil: true, fx: "exec" }); S.heal(u, Math.min(dealt, 600) * 0.3, u); } },
+  sistervale: { n: "Silent Hymn", t: (s) => `Hushes her target and the units beside it: Snared for ${[1.5, 1.75, 3][s]} seconds, and 2 Rot.`, c: (u, S) => { const t = S.target(u); if (!t) return; [t, ...S.beside(t)].forEach((x) => { S.stun(x, ABV(u, [1.5, 1.75, 3])); S.rotOn(x, 2, u); }); } },
+  bram: { n: "Redknife", t: (s) => `Strikes his target 4 times for 70% of his Attack each (8 times if Alone).`, c: (u, S) => { const t = S.target(u); if (!t) return; const n = S.alone(u) ? 8 : 4; for (let i = 0; i < n && t.alive; i++) S.dmg(u, t, S.atkOf(u) * 0.7 * (1 + u.ap * 0.5), "phys", { fx: "slash" }); } },
+  motherwax: { n: "Candlekeeper", t: (s) => `All allies gain ${[100, 150, 250][s]} max Health and heal that much.`, c: (u, S) => S.allies(u).forEach((a) => { const n = S.pw(u, ABV(u, [100, 150, 250])); a.maxHp += n; S.heal(a, n, u); }) },
+  torren: { n: "The Last Shield", t: (s) => `Shields your front row for ${[200, 300, 500][s]} for 5 seconds, and draws the enemy's attacks for 3 seconds.`, c: (u, S) => { S.allies(u).filter((a) => a.row === 0).forEach((a) => S.shield(a, S.pw(u, ABV(u, [200, 300, 500])), 5)); S.buff(u, { taunt: 1 }, 3); } },
+  garran: { n: "The Living Toll", t: (s) => `For 5 seconds he gains ${[60, 80, 150][s]} Armor and whoever hits him pays ${[50, 75, 180][s]}.`, c: (u, S) => S.buff(u, { armor: ABV(u, [60, 80, 150]), toll: S.pw(u, ABV(u, [50, 75, 180])) }, 5) },
+  mirelle: { n: "The Last Banner", t: (s) => `All allies gain +${[25, 35, 70][s]}% Attack for 6 seconds and heal ${[120, 180, 400][s]}.`, c: (u, S) => S.allies(u).forEach((a) => { S.buff(a, { atkP: ABV(u, [0.25, 0.35, 0.7]) }, 6); S.heal(a, S.pw(u, ABV(u, [120, 180, 400])), u); }) },
+  othren: { n: "Stitch", t: (s) => `Stitches himself for ${[350, 500, 1500][s]}, then slams his target and the units beside it for ${[200, 300, 900][s]}.`, c: (u, S) => { S.heal(u, S.pw(u, ABV(u, [350, 500, 1500])), u); const t = S.target(u); if (t) [t, ...S.beside(t)].forEach((x) => S.dmg(u, x, S.pw(u, ABV(u, [200, 300, 900])), "magic", { abil: true })); } },
+  rhett: { n: "Needle and Thread", t: (s) => `Sews himself back together for ${[300, 450, 1500][s]} and gains +25% Attack for the rest of the fight.`, c: (u, S) => { S.heal(u, S.pw(u, ABV(u, [300, 450, 1500])), u); u.atkP += 0.25; } },
+  grond: { n: "Maul", t: (s) => `Mauls his target for ${[250, 380, 1200][s]} and Snares it for 1.25 seconds. Each maul makes him 8% stronger.`, c: (u, S) => { const t = S.target(u); if (!t) return; S.dmg(u, t, S.pw(u, ABV(u, [250, 380, 1200])), "magic", { abil: true, fx: "claw" }); S.stun(t, 1.25); u.atkP += 0.08; } },
+  castellan: { n: "Hold the Gate", t: (s) => `All allies gain a shield of ${[300, 450, 2000][s]} for 6 seconds. He gains 100 Armor for 6 seconds.`, c: (u, S) => { S.allies(u).forEach((a) => S.shield(a, S.pw(u, ABV(u, [300, 450, 2000])), 6)); S.buff(u, { armor: 100 }, 6); } },
+  warden: { n: "Claim the Relics", t: (s) => `Every enemy loses ${[40, 60, 200][s]} Armor for the rest of the fight. He gains a shield of ${[500, 750, 3000][s]}.`, c: (u, S) => { S.enemies(u).forEach((e) => (e.armor -= ABV(u, [40, 60, 200]))); S.shield(u, S.pw(u, ABV(u, [500, 750, 3000])), 6); } },
+  collector: { n: "Call in the Debt", t: (s) => `Deals ${[500, 750, 5000][s]} to the enemy with the least Health. If it falls, you gain 1 gold.`, c: (u, S) => { const t = S.lowestEnemy(u); if (!t) return; S.dmg(u, t, S.pw(u, ABV(u, [500, 750, 5000])), "magic", { abil: true, fx: "exec" }); if (!t.alive && u.owner) { S.goldEarned[u.side] = (S.goldEarned[u.side] || 0) + 1; S.float(u, "+1 gold", "gold"); } } },
+  marshal: { n: "Raise the Broken Standard", t: (s) => `All allies gain +${[40, 60, 300][s]}% Attack and 30 Armor for 6 seconds.`, c: (u, S) => S.allies(u).forEach((a) => S.buff(a, { atkP: ABV(u, [0.4, 0.6, 3]), armor: 30 }, 6)) },
+  pitchmaster: { n: "Pitch Barrage", t: (s) => `Three volleys at random enemies: ${[220, 330, 1500][s]} to each and the units beside it, with 2 Rot.`, c: (u, S) => { for (let i = 0; i < 3; i++) { const es = S.enemies(u); if (!es.length) return; const t = pick(es); [t, ...S.beside(t)].forEach((x) => { S.dmg(u, x, S.pw(u, ABV(u, [220, 330, 1500])), "magic", { abil: true, fx: "fire" }); S.rotOn(x, 2, u); }); } } },
+  abbess: { n: "Final Offering", t: (s) => `Burns every enemy for ${[200, 300, 1500][s]}. Every ally heals ${[100, 150, 800][s]}.`, c: (u, S) => { S.enemies(u).forEach((e) => S.dmg(u, e, S.pw(u, ABV(u, [200, 300, 1500])), "magic", { abil: true, fx: "fire" })); S.allies(u).forEach((a) => S.heal(a, S.pw(u, ABV(u, [100, 150, 800])), u)); } },
+  abbot: { n: "Vow of Silence", t: (s) => `Every enemy loses its mana and can't gain any for ${[3, 4, 10][s]} seconds. His target's row takes ${[180, 270, 1200][s]}.`, c: (u, S) => { S.enemies(u).forEach((e) => { e.mana = 0; e.silence = Math.max(e.silence, ABV(u, [3, 4, 10])); }); const t = S.target(u); if (t) S.enemies(u).filter((e) => e.row === t.row).forEach((e) => S.dmg(u, e, S.pw(u, ABV(u, [180, 270, 1200])), "magic", { abil: true })); } },
+  saint: { n: "The Last Toll", t: (s) => `The bells ring: every enemy is Snared for ${[1.5, 2, 6][s]} seconds and takes ${[150, 225, 1200][s]}.`, c: (u, S) => { S.ring = 1; S.enemies(u).forEach((e) => { S.stun(e, ABV(u, [1.5, 2, 6])); S.dmg(u, e, S.pw(u, ABV(u, [150, 225, 1200])), "magic", { abil: true }); }); } },
+  matriarch: { n: "Pack Howl", t: (s) => `Calls ${s === 2 ? "three" : "two"} Black-Maw wolves. Your Beasts attack 40% faster for 5 seconds.`, c: (u, S) => { for (let i = 0; i < (u.star === 3 ? 3 : 2); i++) S.summon(u.side, "blackmaw", u); S.allies(u).filter((a) => a.beast).forEach((a) => S.buff(a, { asP: 0.4 }, 5)); } },
+  // creeps
+  lunge: { n: "Lunge", c: (u, S) => { const t = S.lowestEnemy(u); if (t) { S.dmg(u, t, 260 + S.stage * 30, "magic", { abil: true, fx: "claw" }); u.tgt = t; } } },
+  swallow: { n: "Swallow", c: (u, S) => { const t = S.lowestEnemy(u); if (t) S.dmg(u, t, 500 + S.stage * 60, "magic", { abil: true, fx: "claw" }); S.heal(u, 400, u); } },
+  slam: { n: "Slam", c: (u, S) => S.enemies(u).forEach((e) => S.dmg(u, e, 160 + S.stage * 25, "magic", { abil: true })) },
+  toll: { n: "Toll", c: (u, S) => { S.ring = 1; S.enemies(u).forEach((e) => { S.stun(e, 1.2); S.dmg(u, e, 140 + S.stage * 30, "magic", { abil: true }); }); } },
+};
+
+class Sim {
+  constructor(sides, opts = {}) {
+    // sides: [{p, units:[{src, slot}] | creeps}, ...]
+    this.t = 0; this.fidc = 0; this.stage = opts.stage || 2; this.ev = opts.render ? [] : null; this.f = []; this.dead = 0; this.done = false; this.winner = -1; this.goldEarned = {};
+    this.owner = [sides[0].p, sides[1].p]; this.traits = [{}, {}]; this.drillT = 0; this.rotT = 0; this.secT = 0; this.ring = 0; this.spadeUsed = [false, false];
+    sides.forEach((sd, side) => {
+      if (sd.creeps) sd.creeps.forEach(([row, col, kind]) => this.f.push(mkCreep(this, kind, row, col)));
+      else sd.p.board.forEach((u, slot) => { if (u) this.f.push(mkFighter(u, side, slot, sd.p, this)); });
+      if (sd.p) this.traits[side] = countTraits(sd.p);
+    });
+    this.applyTraits();
+  }
+  tier(side, t) { const n = this.traits[side][t] || 0; return tierOf(t, n); }
+  applyTraits() {
+    for (const side of [0, 1]) {
+      if (!this.owner[side]) continue;
+      const T = (t) => this.tier(side, t);
+      const mine = this.f.filter((f) => f.side === side);
+      const has = (f, t) => f.co === t || f.st === t;
+      let k;
+      if ((k = T("wings")) >= 0) mine.filter((f) => has(f, "wings")).forEach((f) => { f.atkP += [0.2, 0.4, 0.65][k]; f.armor += [0, 10, 25][k]; });
+      if ((k = T("forsaken")) >= 0) mine.filter((f) => has(f, "forsaken")).forEach((f) => (f.dmgRed += [0.15, 0.28, 0.45][k]));
+      if ((k = T("levy")) >= 0) { mine.filter((f) => has(f, "levy")).forEach((f) => { f.maxHp += [200, 400][k]; f.hp = f.maxHp; }); for (let i = 0; i < k + 1; i++) this.summon(side, "recruit", null, true); }
+      if ((k = T("iron")) >= 0) { mine.filter((f) => f.row === 0).forEach((f) => (f.armor += [30, 60][k])); if (k >= 1) mine.filter((f) => has(f, "iron")).forEach((f) => f.sp.add("spiked")); }
+      if ((k = T("undying")) >= 0) mine.filter((f) => has(f, "undying")).forEach((f) => (f.rise = Math.max(f.rise, [0.4, 0.75][k])));
+      if ((k = T("untamed")) >= 0) mine.filter((f) => has(f, "untamed")).forEach((f) => { f.hunt = true; f.atkP += 0.15; });
+      if ((k = T("bear")) >= 0) this.summon(side, "bear", null, true);
+      if ((k = T("arms")) >= 0) { const n = Object.keys(TR).filter((t) => T(t) >= 0).length; mine.forEach((f) => (f.atkP += n * [0.05, 0.1][k])); }
+      const p = this.owner[side];
+      if (p.mods.pitch) this.pitchDue = (this.pitchDue || []).concat(side);
+    }
+    for (const f of this.f) {
+      if (f.sp.has("startshield")) this.shield(f, 300, 8);
+      if (f.sp.has("formation")) this.besideRaw(f).forEach((a) => (a.armor += 20));
+    }
+    for (const side of this.pitchDue || []) this.f.filter((f) => f.side !== side).forEach((e) => this.dmg(null, e, e.maxHp * this.owner[side].mods.pitch, "true", { noKill: true }));
+  }
+  // ─ queries
+  live(side) { return this.f.filter((f) => f.alive && f.side === side); }
+  allies(u) { return this.live(u.side); }
+  enemies(u) { return this.live(1 - u.side); }
+  at(side, row, col) { return this.f.find((f) => f.alive && f.side === side && f.row === row && f.col === col); }
+  besideRaw(u) { return this.f.filter((f) => f.alive && f !== u && f.side === u.side && f.row === u.row && Math.abs(f.col - u.col) === 1); }
+  beside(u) { return this.besideRaw(u); }
+  alone(u) { return !this.besideRaw(u).length; }
+  lowestEnemy(u) { return this.enemies(u).sort((a, b) => a.hp - b.hp)[0]; }
+  strongestEnemy(u) { return this.enemies(u).sort((a, b) => this.atkOf(b) - this.atkOf(a))[0]; }
+  lowestAlly(u, excl) { return this.allies(u).filter((a) => !excl || a !== u).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0]; }
+  pw(u, v) { return v * (1 + u.ap) * (u.sp.has("blast") ? 1.3 : 1); }
+  buffSum(u, k) { let s = 0; for (const b of u.buffs) s += b[k] || 0; return s; }
+  armorOf(u) { return u.armor + this.buffSum(u, "armor"); }
+  atkOf(u) {
+    let p = u.atkP + this.buffSum(u, "atkP");
+    if (u.st === "lone" && this.tier(u.side, "lone") >= 0 && this.alone(u)) p += 0.7;
+    if (u.beast && this.tier(u.side, "pack") >= 0) p += 0.07 * (this.allies(u).filter((a) => a.beast).length - 1);
+    return u.atk * (1 + p);
+  }
+  asOf(u) {
+    let p = u.asP + this.buffSum(u, "asP");
+    if (u.beast) { const k = this.tier(u.side, "beasts"); if (k >= 0) p += [0.15, 0.3, 0.55][k]; }
+    if (u.st === "lone" && this.tier(u.side, "lone") >= 0 && this.alone(u)) p += 0.4;
+    if (u.sp.has("ramp") && this.t > 5) p += 0.3;
+    if (u.frenzy) p += u.frenzy;
+    return Math.min(3, u.as * (1 + p));
+  }
+  // ─ targeting: the front row first; melee only fights from the front row
+  canReach(u) { return u.range === "r" || u.row === 0; }
+  target(u) {
+    if (u.tgt && u.tgt.alive) return u.tgt;
+    const es = this.enemies(u);
+    if (!es.length) return null;
+    let pool;
+    if (u.hunt) pool = es.slice().sort((a, b) => a.hp - b.hp).slice(0, 1);
+    else {
+      const front = es.filter((e) => e.row === 0);
+      pool = front.length ? front : es;
+      const taunt = pool.filter((e) => e.sp.has("taunt") || this.buffSum(e, "taunt") > 0);
+      if (taunt.length) pool = taunt;
+    }
+    pool.sort((a, b) => Math.abs(a.col - u.col) - Math.abs(b.col - u.col) || a.hp - b.hp);
+    u.tgt = pool[0];
+    return u.tgt;
+  }
+  // ─ effects
+  emit(e) { if (this.ev) this.ev.push(e); }
+  float(u, text, cls) { this.emit({ k: "float", id: u.fid, text, cls }); }
+  heal(u, n, src) {
+    if (!u.alive || n <= 0) return;
+    const h = Math.min(u.maxHp - u.hp, n);
+    u.hp += h;
+    if (h >= 1) this.emit({ k: "heal", id: u.fid, n: Math.round(h) });
+  }
+  shield(u, n, dur) { if (u.alive && n > 0) { u.shields.push({ n, t: dur }); this.emit({ k: "shield", id: u.fid }); } }
+  buff(u, b, dur) { if (u.alive) u.buffs.push({ ...b, t: dur }); }
+  stun(u, s) { if (u.alive && !u.creepBig) { u.stun = Math.max(u.stun, s * (u.creep && u.maxHp > 3000 ? 0.4 : 1)); this.emit({ k: "stun", id: u.fid }); } }
+  rotOn(u, n, src) { if (!u.alive) return; if (!u.rot) u.rot = { n: 0, t: 0, src }; u.rot.n = Math.min(8, u.rot.n + n); u.rot.t = 4; }
+  summon(side, kind, owner, start) {
+    // empty slot, front row first
+    const order = [2, 1, 3, 0, 4, 7, 6, 8, 5, 9];
+    for (const s of order) {
+      const row = s >= 5 ? 1 : 0, col = s % 5;
+      if (!this.at(side, row, col)) {
+        const f = mkSummon(this, side, kind, owner);
+        f.row = row; f.col = col;
+        this.f.push(f);
+        if (!start) this.emit({ k: "summon", id: f.fid });
+        return f;
+      }
+    }
+    return null;
+  }
+  dmg(src, t, raw, kind, o = {}) {
+    if (!t || !t.alive || raw <= 0) return 0;
+    let a = raw;
+    if (kind === "phys") a *= 100 / (100 + Math.max(-50, this.armorOf(t)));
+    if (src) {
+      if (src.st === "blood") { const k = this.tier(src.side, "blood"); if (k >= 0) a *= [1.5, 1.95][k]; }
+      if (src.sp.has("execute") && t.hp < t.maxHp * 0.5 && kind === "phys") a *= 1.3;
+    }
+    a *= 1 + this.buffSum(t, "taken");
+    a *= 1 - Math.min(0.6, t.dmgRed);
+    // shields soak first
+    for (const s of t.shields) { if (a <= 0) break; const x = Math.min(s.n, a); s.n -= x; a -= x; }
+    t.shields = t.shields.filter((s) => s.n > 0.5);
+    if (o.noKill) a = Math.min(a, t.hp - 1);
+    a = Math.max(0, a);
+    t.hp -= a;
+    if (!t.silence && t.maxMana) t.mana = Math.min(t.maxMana, t.mana + Math.min(15, a * 0.045));
+    this.emit({ k: "dmg", id: t.fid, n: Math.round(a), kind, fx: o.fx, abil: o.abil });
+    if (src && src.sp.has("lifesteal") && src.alive) this.heal(src, a * 0.25, src);
+    if (src && src.sp.has("abilrot") && o.abil) this.rotOn(t, 3, src);
+    if (t.hp <= 0.5) this.die(t, src);
+    return a;
+  }
+  die(t, src) {
+    if (t.rise && !t.risen) {
+      t.risen = true; t.hp = t.maxHp * t.rise; t.rot = null; t.stun = 0; t.buffs = []; this.emit({ k: "rise", id: t.fid }); return;
+    }
+    const p = this.owner[t.side];
+    if (p && p.mods.spade && !this.spadeUsed[t.side] && !t.summon) { this.spadeUsed[t.side] = true; t.hp = t.maxHp * 0.5; this.emit({ k: "rise", id: t.fid }); return; }
+    t.alive = false; t.hp = 0; this.dead++;
+    this.emit({ k: "die", id: t.fid });
+    if (src && src.alive && src.sp.has("frenzy")) src.frenzy = (src.frenzy || 0) + 0.2;
+    for (const side of [0, 1]) {
+      if (!this.owner[side]) continue;
+      const mine = this.live(side);
+      let k = this.tier(side, "plague");
+      if (k >= 0) mine.filter((f) => f.co === "plague").forEach((f) => { this.heal(f, f.maxHp * [0.05, 0.09, 0.15][k], f); f.atkP += [0.03, 0.06, 0.1][k]; });
+      if (side === t.side) {
+        k = this.tier(side, "martyr");
+        if (k >= 0) mine.filter((f) => f.st === "martyr").forEach((f) => { if (!f.silence) f.mana = Math.min(f.maxMana, f.mana + [15, 30][k]); f.atkP += [0.07, 0.14][k]; });
+        mine.filter((f) => f.sp.has("feed")).forEach((f) => { f.maxHp *= 1.08; f.hp *= 1.08; f.atkP += 0.06; });
+      }
+    }
+  }
+  cast(u) {
+    const a = ABIL[u.creep && u.creep !== true ? u.creep : u.key];
+    u.mana = 0;
+    if (!a) return;
+    this.emit({ k: "cast", id: u.fid, n: a.n });
+    a.c(u, this);
+    if (u.sp.has("castshield")) this.shield(u, 220, 4);
+    if (u.sp.has("castheal")) { const l = this.lowestAlly(u); if (l) this.heal(l, 220, u); }
+    if (u.sp.has("casthaste")) this.buff(u, { asP: 0.4 }, 4);
+  }
+  attack(u, t) {
+    u.hitN++;
+    const ranged = u.range === "r";
+    this.emit({ k: "atk", id: u.fid, t: t.fid, ranged });
+    const hits = u.sp.has("twin") && u.hitN % 3 === 0 ? 2 : 1;
+    for (let i = 0; i < hits && t.alive; i++) {
+      this.dmg(u, t, this.atkOf(u), "phys");
+      if (u.sp.has("onhit")) this.dmg(u, t, 25 + this.stage * 6, "magic");
+      // rot from the Rot trait
+      const rk = this.tier(u.side, "rot");
+      if (rk === 1) this.rotOn(t, 2, u); else if (rk === 0 && u.st === "rot") this.rotOn(t, 1, u);
+      // spikes and tolls hit back
+      if (t.alive || true) {
+        const toll = this.buffSum(t, "toll") + (t.sp.has("spiked") ? 40 + this.stage * 15 : 0);
+        if (toll > 0 && !ranged) this.dmg(t, u, toll, "magic");
+      }
+    }
+    if (u.alive && u.st === "blood" && this.tier(u.side, "blood") >= 0) this.dmg(null, u, u.maxHp * 0.012, "true", { noKill: true });
+    if (u.alive && u.maxMana && !u.silence) u.mana = Math.min(u.maxMana, u.mana + 10 + (u.sp.has("manahit") ? 6 : 0));
+  }
+  step(dt) {
+    if (this.done) return;
+    this.t += dt;
+    this.secT += dt; this.drillT += dt;
+    const tick = this.secT >= 1; if (tick) this.secT -= 1;
+    const drill = this.drillT >= 2.5; if (drill) this.drillT -= 2.5;
+    const order = this.f.filter((f) => f.alive);
+    // alternate who acts first so neither side always strikes first
+    if (Math.floor(this.t / dt) % 2) order.reverse();
+    for (const u of order) {
+      if (!u.alive) continue;
+      u.buffs = u.buffs.filter((b) => (b.t -= dt) > 0);
+      u.shields = u.shields.filter((s) => (s.t -= dt) > 0);
+      if (u.silence > 0) u.silence -= dt;
+      if (tick) {
+        if (u.rot && u.rot.n > 0) { this.dmg(null, u, u.rot.n * (6 + 0.006 * u.maxHp), "true", { fx: "rot" }); if (u.rot) { u.rot.t -= 1; if (u.rot.t <= 0) u.rot = null; } if (!u.alive) continue; }
+        if (u.sp.has("regen")) this.heal(u, u.maxHp * 0.03, u);
+        if (u.sp.has("manaregen") && !u.silence) u.mana = Math.min(u.maxMana, u.mana + 4);
+      }
+      if (drill && u.st === "drill") { const k = this.tier(u.side, "drill"); if (k >= 0) { u.armor += [8, 15][k]; u.atkP += [0.07, 0.14][k]; this.emit({ k: "hold", id: u.fid }); } }
+      if (u.stun > 0) { u.stun -= dt; continue; }
+      if (u.maxMana && u.mana >= u.maxMana && !u.silence) { this.cast(u); if (!this.enemies(u).length) break; continue; }
+      // melee in the back row steps up when a front slot frees
+      if (u.range === "m" && u.row === 1) {
+        if (u.moveT > 0) { u.moveT -= dt; if (u.moveT <= 0) { const c = this.freeFront(u); if (c != null) { u.row = 0; u.col = c; this.emit({ k: "move", id: u.fid }); } } continue; }
+        if (this.freeFront(u) != null) { u.moveT = 0.35; continue; }
+        continue;
+      }
+      const t = this.target(u);
+      if (!t) continue;
+      u.cd -= dt;
+      if (u.cd <= 0) { this.attack(u, t); u.cd += 1 / this.asOf(u); }
+    }
+    if (!this.live(0).length || !this.live(1).length || this.t >= 30) this.finish();
+  }
+  freeFront(u) {
+    if (!this.at(u.side, 0, u.col)) return u.col;
+    for (const d of [1, -1, 2, -2, 3, -3, 4, -4]) { const c = u.col + d; if (c >= 0 && c < 5 && !this.at(u.side, 0, c)) return c; }
+    return null;
+  }
+  finish() {
+    this.done = true;
+    const a = this.live(0).length, b = this.live(1).length;
+    if (a && !b) this.winner = 0; else if (b && !a) this.winner = 1;
+    else if (this.t >= 30) this.winner = -1; // time ran out: nobody wins
+    this.emit({ k: "end", w: this.winner });
+  }
+  survivors(side) { return this.live(side).filter((f) => !f.summon); }
+  runAll() { let n = 0; while (!this.done && n++ < 2000) this.step(0.05); return this; }
+}
+
+/* ── 10. AI rivals ──────────────────────────────────────────────── */
+function aiScore(p, k) {
+  const d = UD(k), ai = p.ai;
+  const own = allUnits(p).filter((u) => u.key === k);
+  let s = d.cost * 0.6;
+  const ones = own.filter((u) => u.star === 1).length;
+  if (ones === 1) s += 3.5; if (ones >= 2) s += 7; if (own.some((u) => u.star === 2)) s += 2;
+  if (d.co === ai.co) s += 2.5; if (d.st === ai.st) s += 2;
+  const tc = countTraits(p); if (tc[d.st]) s += 0.6; if (tc[d.co]) s += 0.6;
+  s += (R() - 0.5) * 3 * (1 - ai.skill);
+  return s;
+}
+function aiTargetLevel(p) {
+  const r = G.sched[G.ri], st = r.st, n = r.n;
+  if (st === 1) return 1;
+  if (st === 2) return n <= 1 ? 3 : n <= 4 ? 4 : 5;
+  if (st === 3) return n <= 2 ? 5 : 6;
+  if (st === 4) return n <= 1 ? 7 : 8;
+  if (st === 5) return p.hp < 40 ? 8 : 9;
+  return 9;
+}
+function aiPlan(p) {
+  const st = stage();
+  // level up
+  let guard = 0;
+  while (p.level < aiTargetLevel(p) && p.gold >= 4 && guard++ < 20) buyXp(p);
+  const reserve = st <= 2 ? 0 : p.hp < 35 || st >= 5 || (st >= p.ai.rollAt && p.level >= 7) ? 0 : 50;
+  // buy, then roll while rich
+  for (let rolls = 0; rolls < 30; rolls++) {
+    const order = p.shop.map((k, i) => [k, i]).filter(([k]) => k).sort((a, b) => aiScore(p, b[0]) - aiScore(p, a[0]));
+    for (const [k, i] of order) {
+      const sc = aiScore(p, k);
+      const need = boardCount(p) < p.level;
+      const want = sc >= 4 || (need && sc >= 0.5) || (st <= 2 && sc >= 2);
+      if (want && p.gold - UD(k).cost >= Math.min(reserve, sc >= 6 ? 0 : reserve)) {
+        if (!buy(p, i)) { aiTrim(p); buy(p, i); }
+      }
+    }
+    if (p.gold - 2 < reserve + 2 || st <= 1) break;
+    if (st === 2 && p.gold < 30) break;
+    if (!reroll(p)) break;
+  }
+  if (p.gold - 4 >= reserve && p.level < MAXLV && st >= 3 && p.gold > 54) buyXp(p);
+  aiTrim(p);
+  aiArrange(p);
+  aiItems(p);
+}
+function aiTrim(p) {
+  // keep two free bench slots: sell the weakest non-pair units
+  while (p.bench.filter(Boolean).length > 7) {
+    const cand = p.bench.map((u, i) => [u, i]).filter(([u]) => u).sort((a, b) => aiKeep(p, a[0]) - aiKeep(p, b[0]))[0];
+    if (!cand) break;
+    sell(p, "bench", cand[1]);
+  }
+}
+function aiKeep(p, u) {
+  const d = UD(u.key);
+  const same = allUnits(p).filter((x) => x.key === u.key && x.star === u.star).length;
+  return d.cost * [0, 1, 3, 9][u.star] + (same >= 2 ? 6 : 0) + (d.co === p.ai.co ? 2 : 0) + (d.st === p.ai.st ? 2 : 0);
+}
+function aiArrange(p) {
+  const all = allUnits(p);
+  const chosen = [];
+  const pool = all.slice().sort((a, b) => aiKeep(p, b) - aiKeep(p, a));
+  for (const u of pool) { if (chosen.length >= p.level) break; if (!chosen.some((c) => c.key === u.key && c.star === u.star && UD(u.key).cost < 5) || chosen.length >= p.level - 1) chosen.push(u); }
+  for (const u of pool) if (chosen.length < p.level && !chosen.includes(u)) chosen.push(u);
+  p.board = Array(10).fill(null); p.bench = Array(9).fill(null);
+  const melee = chosen.filter((u) => UD(u.key).range === "m").sort((a, b) => baseStats(b.key, b.star).hp - baseStats(a.key, a.star).hp);
+  const ranged = chosen.filter((u) => UD(u.key).range === "r");
+  const fr = [2, 1, 3, 0, 4], bk = [7, 6, 8, 5, 9];
+  for (const u of melee) { const j = fr.find((x) => !p.board[x]) ?? bk.find((x) => !p.board[x]); p.board[j] = u; }
+  for (const u of ranged) { const j = bk.find((x) => !p.board[x]) ?? fr.find((x) => !p.board[x]); p.board[j] = u; }
+  let bi = 0; for (const u of all) if (!chosen.includes(u)) p.bench[bi++] = u;
+}
+function aiItems(p) {
+  const carriers = p.board.filter(Boolean).sort((a, b) => unitValue(b) - unitValue(a));
+  if (!carriers.length) return;
+  p.items.sort((a, b) => isComp(a) - isComp(b)); // finished first
+  const keep = [];
+  for (const it of p.items) {
+    const u = carriers.find((c) => canTakeItem(c, it));
+    if (u) giveItemTo(u.items, it, p); else keep.push(it);
+  }
+  p.items = keep;
+}
+function aiPact(p, choices) {
+  const crest = choices.find((c) => c.id === "crest_" + p.ai.co);
+  const c = crest || pick(choices);
+  c.f(p); p.pacts.push(c.id);
+}
+
+/* ── round flow ─────────────────────────────────────────────────── */
+function startRound(first) {
+  const r = G.sched[G.ri];
+  G.phase = "plan"; G.result = null;
+  for (const p of alivePlayers()) {
+    if (!first) { p.gold += income(p); if (r.st > 1 || r.n > 1) addXp(p, 2); }
+    else p.gold += 2;
+    p.rolled = 0;
+    if (!p.locked) rollShop(p); p.locked = false;
+  }
+  // events: pacts and the wagon, then the rivals plan
+  G.pending = [];
+  if (r.pact) G.pending.push("pact");
+  if (r.wagon) G.pending.push("wagon");
+  for (const p of alivePlayers()) if (!p.human) {
+    if (r.pact) aiPact(p, pactChoices(p));
+    if (r.wagon) { const o = wagonOffer(); const c = pick(o); takeWagon(p, c); }
+    aiPlan(p);
+  }
+  // pairings
+  pairUp();
+  save();
+  render();
+  if (G.pending.length) nextEvent();
+}
+function pactChoices(p) { return shuffle(PACTS.filter((x) => !p.pacts.includes(x.id))).slice(0, 3); }
+function wagonOffer() {
+  const st = stage();
+  const tiers = st <= 2 ? [1, 2] : st === 3 ? [2, 3] : st === 4 ? [3, 4] : [3, 4, 5];
+  return Array.from({ length: 5 }, () => ({ key: rollTier(pick(tiers)), item: randComp() })).filter((o) => o.key);
+}
+function rollTier(c) { const ks = KEYS.filter((k) => UD(k).cost === c && G.pool[k] > 0); return ks.length ? pick(ks) : null; }
+function takeWagon(p, o) {
+  if (!o) return;
+  const bi = p.bench.indexOf(null);
+  if (bi >= 0 && G.pool[o.key] > 0) { G.pool[o.key]--; p.bench[bi] = newUnit(o.key); merge(p, o.key); }
+  else p.gold += UD(o.key).cost;
+  p.items.push(o.item);
+}
+function pairUp() {
+  const r = G.sched[G.ri];
+  // pairs are [a, b, ghost]; a is always side 0 of the fight. The human's pair comes first.
+  G.pairs = [];
+  if (r.pve) { G.opp = { pve: r.pve }; return; }
+  const ps = shuffle(alivePlayers().slice());
+  const h = human();
+  if (h.alive) {
+    ps.splice(ps.indexOf(h), 1);
+    // avoid meeting the same rival twice in a row when we can
+    let j = ps.findIndex((x) => x.id !== h.last);
+    if (j < 0) j = 0;
+    const o = ps.splice(j, 1)[0];
+    if (o) G.pairs.push([h, o, false]);
+  }
+  while (ps.length >= 2) G.pairs.push([ps.pop(), ps.pop(), false]);
+  if (ps.length === 1) { const a = ps[0]; const others = G.players.filter((x) => x !== a && x.alive); G.pairs.push([a, pick(others), true]); } // b is only a ghost
+  G.opp = G.pairs[0] && G.pairs[0][0] === h ? { p: G.pairs[0][1] } : null;
+}
+function runFight(a, b, render) { return new Sim([{ p: a }, { p: b }], { stage: stage(), render }); }
+function pveSim(p, key, render) { return new Sim([{ p }, { creeps: PVE[key].units, p: null }], { stage: stage(), render }); }
+function lossDamage(sim, side) {
+  return STAGEDMG[stage()] + sim.survivors(1 - side).reduce((a, f) => a + (f.creep ? 2 : f.star === 3 ? 2 : 1), 0);
+}
+function resolveRound(humanSim) {
+  const r = G.sched[G.ri];
+  const results = [];
+  const apply = (p, won, dmg, opp) => {
+    if (!p.alive) return;
+    if (won === true) { p.streak = p.streak > 0 ? p.streak + 1 : 1; if (!r.pve) p.gold += 1 + p.mods.winGold; }
+    else if (won === false) { p.streak = p.streak < 0 ? p.streak - 1 : -1; p.hp -= dmg; }
+    else { p.hp -= dmg; }
+    p.hist.push(won === true ? "W" : won === false ? "L" : "D");
+    if (opp) p.last = opp.id;
+  };
+  if (r.pve) {
+    for (const p of alivePlayers()) {
+      const sim = p.human && humanSim ? humanSim : pveSim(p, r.pve, false).runAll();
+      const won = sim.winner === 0;
+      apply(p, won, won ? 0 : lossDamage(sim, 0));
+      const L = PVE[r.pve].loot;
+      const got = [];
+      for (let i = 0; i < (L.comp || 0); i++) { const c = randComp(); p.items.push(c); got.push(c); }
+      for (let i = 0; i < (L.done || 0); i++) { const c = randDone(); p.items.push(c); got.push(c); }
+      p.gold += L.gold || 0;
+      p.gold += sim.goldEarned[0] || 0;
+      if (p.human) results.push({ won, dmg: won ? 0 : lossDamage(sim, 0), loot: got, gold: L.gold || 0 });
+      if (!p.human && p.ai) aiItems(p);
+    }
+  } else {
+    G.pairs.forEach(([A, B, ghost], i) => {
+      const sim = i === 0 && A.human && humanSim ? humanSim : runFight(A, B, false).runAll();
+      const w = sim.winner;
+      const dA = w === 0 ? 0 : lossDamage(sim, 0), dB = w === 1 ? 0 : lossDamage(sim, 1);
+      apply(A, w === 0 ? true : w === 1 ? false : null, dA, B);
+      A.gold += sim.goldEarned[0] || 0;
+      if (!ghost) { apply(B, w === 1 ? true : w === 0 ? false : null, dB, A); B.gold += sim.goldEarned[1] || 0; }
+      if (A.human) results.push({ won: w === 0 ? true : w === -1 ? null : false, dmg: dA, opp: B });
+    });
+  }
+  // eliminations
+  const dying = alivePlayers().filter((p) => p.hp <= 0).sort((a, b) => a.hp - b.hp);
+  for (const p of dying) {
+    p.alive = false; p.place = alivePlayers().length + 1; p.hp = 0;
+    for (const u of allUnits(p)) G.pool[u.key] += copies[u.star];
+    G.log.push(p.name + " is out (" + ordinal(p.place) + ").");
+  }
+  G.result = results[0] || null;
+  const left = alivePlayers();
+  if (!human().alive || left.length === 1 || G.ri >= G.sched.length - 1) {
+    if (left.length === 1) left[0].place = 1;
+    else if (G.ri >= G.sched.length - 1) left.sort((a, b) => b.hp - a.hp).forEach((p, i) => (p.place = i + 1));
+    G.done = true;
+  }
+}
+const ordinal = (n) => n + (["th", "st", "nd", "rd"][((n % 100) - 20) % 10] || ["th", "st", "nd", "rd"][n % 100] || "th");
+
+/* ── 11. rendering ──────────────────────────────────────────────── */
+const app = () => $("#app");
+const COSTCOL = ["", "c1", "c2", "c3", "c4", "c5"];
+const REINER = {
+  start: ["Reiner spreads the old map across the table. “Eight companies. One road. Again.”", "“I've written this list before,” Reiner says. “Let's see who's still on it at the end.”", "Reiner sets out the little lead soldiers, one company at a time. “Your move, captain.”"],
+  win: ["“Good,” says Reiner, and crosses out a line.", "Reiner nods. “That one will remember you.”", "“Keep that up and I'll need a new page.”"],
+  lose: ["Reiner winces. “The road takes its toll.”", "“Bled for that one,” Reiner says. “Learn from it.”", "Reiner doesn't look up. “Again. Better.”"],
+};
+function layout() {
+  const f = $("#field");
+  if (!f) return null;
+  const W = f.clientWidth, cw = W / 5, ch = Math.round(cw * 0.9), gap = 14;
+  f.style.height = ch * 4 + gap + "px";
+  return { cw, ch, gap, pos: (side, row, col) => ({ x: col * cw, y: (side === 1 ? (1 - row) * ch : 2 * ch + gap + row * ch) }) };
+}
+function render() {
+  if (!G) return;
+  if (G.done && G.phase === "plan") return showEnd();
+  const h = human();
+  const r = G.sched[G.ri];
+  const tc = countTraits(h);
+  const opp = G.ui?.scout != null ? { p: G.players[G.ui.scout], scout: true } : G.opp;
+  const oppName = opp?.pve ? PVE[opp.pve].name : opp?.p ? (opp.scout ? "Scouting " : "Next: ") + opp.p.name : "";
+  const fighting = G.phase === "fight";
+  app().innerHTML = `
+  <header id="top">
+    <button class="ico" data-act="menu" aria-label="Menu">☰</button>
+    <div class="round"><b>${rlabel()}</b><span>${r.pve ? "Creep round" : "Against a rival"}</span></div>
+    <div class="stat hp" title="Health">♥ <b>${h.hp}</b></div>
+    <div class="stat gold" title="Gold">● <b>${h.gold}</b></div>
+    <div class="stat lv" title="Level and XP">Lv <b>${h.level}</b><i><em style="width:${h.level >= MAXLV ? 100 : (h.xp / XPNEED[h.level]) * 100}%"></em></i><small>${h.level >= MAXLV ? "max" : h.xp + "/" + XPNEED[h.level]}</small></div>
+  </header>
+  <nav id="rivals">${G.players.slice().sort((a, b) => (b.alive - a.alive) || b.hp - a.hp).map((p) => `
+    <button class="rival ${p.alive ? "" : "out"} ${p.human ? "me" : ""} ${opp?.p === p ? "opp" : ""}" data-act="scout" data-id="${p.id}" title="${esc(p.name)}">
+      <img src="${art("cap_" + p.cap)}" alt=""><span>${p.alive ? p.hp : ordinal(p.place)}</span></button>`).join("")}
+  </nav>
+  <div id="traits">${traitChips(tc)}</div>
+  <section id="fieldwrap">
+    <div class="foe-label">${esc(oppName)}${opp?.scout ? ` <button class="mini" data-act="unscout">×</button>` : ""}</div>
+    <div id="field" class="${fighting ? "fighting" : ""}"></div>
+    <div class="me-label">${boardCount(h)}/${h.level} on the field</div>
+  </section>
+  <div id="bench">${h.bench.map((u, i) => `<div class="slot" data-drop="bench:${i}">${u ? benchTile(u, i) : ""}</div>`).join("")}</div>
+  <div id="items">${h.items.length ? h.items.map((it, i) => `<button class="item ${G.ui?.item === i ? "sel" : ""}" data-act="item" data-i="${i}" title="${esc(itemInfo(it).n)}"><img src="${art(itemInfo(it).art)}" alt=""></button>`).join("") : `<span class="hint">Trinkets you win go here. Tap one, then tap a unit.</span>`}</div>
+  <div id="actions">${fighting ? fightControls() : G.ui?.sel && getLoc(h, G.ui.sel) ? selBar(h) : G.ui?.item != null && h.items[G.ui.item] ? itemBar(h) : `
+    <button class="act" data-act="xp" ${h.gold < 4 || h.level >= MAXLV ? "disabled" : ""}><b>Level up</b><span>● 4</span></button>
+    <button class="act" data-act="roll" ${h.gold < 2 && !(h.mods.freeRoll && !h.rolled) ? "disabled" : ""}><b>Reroll</b><span>${h.mods.freeRoll && !h.rolled ? "free" : "● 2"}</span></button>
+    <button class="act lock ${h.locked ? "on" : ""}" data-act="lock" title="Keep this shop for next round">${h.locked ? "🔒" : "🔓"}</button>
+    <button class="act fight" data-act="fight"><b>Fight</b><span>⚔</span></button>`}
+  </div>
+  <div id="shop" class="${fighting ? "dim" : ""}" data-drop="shop">${h.shop.map((k, i) => (k ? shopCard(k, i, h) : `<div class="card empty"></div>`)).join("")}</div>
+  <div id="sell" data-drop="shop">Drop here to sell</div>`;
+  drawField();
+}
+function traitChips(tc) {
+  const ks = Object.keys(tc).filter((k) => tc[k] > 0);
+  if (!ks.length) return `<span class="hint">Put units on the field to start traits.</span>`;
+  ks.sort((a, b) => (tierOf(b, tc[b]) >= 0) - (tierOf(a, tc[a]) >= 0) || tierOf(b, tc[b]) - tierOf(a, tc[a]) || tc[b] - tc[a]);
+  return ks.map((k) => {
+    const t = TR[k], n = tc[k], tier = tierOf(k, n), next = t.bp.find((b) => b > n);
+    return `<button class="trait ${tier >= 0 ? "on t" + Math.min(tier, 2) : ""} ${t.co ? "co " + k : ""}" data-act="trait" data-k="${k}"><i>${ICON[k]}</i><b>${n}</b><small>/${next ?? t.bp[t.bp.length - 1]}</small><span>${t.n}</span></button>`;
+  }).join("");
+}
+function tileInner(u, star, opts = {}) {
+  const d = U[u.key] ? UD(u.key) : null;
+  return `<img src="${art(opts.art || u.key)}" alt="" draggable="false"><span class="st s${star}">${STARS[star]}</span>${opts.name ? `<span class="nm">${esc(opts.name)}</span>` : ""}${u.items && u.items.length ? `<span class="its">${u.items.map((it) => `<img src="${art(itemInfo(it).art)}" alt="">`).join("")}</span>` : ""}`;
+}
+function benchTile(u, i) {
+  return `<div class="tile u ${COSTCOL[UD(u.key).cost]} ${G.ui?.sel === "bench:" + i ? "sel" : ""} ${G.ui?.flash === u.uid ? "flash" : ""}" data-loc="bench:${i}">${tileInner(u, u.star)}</div>`;
+}
+function shopCard(k, i, h) {
+  const d = UD(k), own = allUnits(h).filter((u) => u.key === k && u.star === 1).length;
+  return `<button class="card ${COSTCOL[d.cost]} ${h.gold < d.cost ? "poor" : ""} ${own >= 2 ? "three" : own ? "pair" : ""}" data-act="buy" data-i="${i}">
+    <img src="${art(k)}" alt="" draggable="false">
+    <span class="info" data-act="info" data-k="${k}" aria-label="About ${esc(d.name)}">i</span>
+    <span class="tr">${ICON[d.co]} ${ICON[d.st]}</span>
+    <b>${esc(d.name)}</b><span class="cost">● ${d.cost}</span>${own ? `<span class="own">${own >= 2 ? "★★ ready" : "pair"}</span>` : ""}</button>`;
+}
+function selBar(h) {
+  const u = getLoc(h, G.ui.sel);
+  return `<div class="selbar"><span><b>${STARS[u.star]} ${esc(UD(u.key).name)}</b><small>Tap a slot to move it</small></span>
+    <button class="act" data-act="uinfo"><b>Info</b></button><button class="act sellb" data-act="sell" data-loc="${G.ui.sel}"><b>Sell</b><span>● ${sellValue(u)}</span></button><button class="act lock" data-act="desel">×</button></div>`;
+}
+function itemBar(h) {
+  const it = itemInfo(h.items[G.ui.item]);
+  return `<div class="selbar"><img src="${art(it.art)}" alt=""><span><b>${esc(it.n)}</b><small>Tap a unit to give it this</small></span>
+    <button class="act" data-act="iinfo"><b>Info</b></button><button class="act lock" data-act="desel">×</button></div>`;
+}
+function fightControls() {
+  const sp = G.ui?.speed || 1;
+  return `<button class="act ${sp === 1 ? "on" : ""}" data-act="speed" data-s="1"><b>1×</b></button><button class="act ${sp === 2 ? "on" : ""}" data-act="speed" data-s="2"><b>2×</b></button><button class="act ${sp === 4 ? "on" : ""}" data-act="speed" data-s="4"><b>4×</b></button><button class="act" data-act="skip"><b>Skip</b><span>»</span></button>`;
+}
+function drawField() {
+  const f = $("#field"); if (!f) return;
+  const L = layout();
+  let html = "";
+  // cells
+  for (const side of [1, 0]) for (let row = 0; row < 2; row++) for (let col = 0; col < 5; col++) {
+    const p = L.pos(side, row, col);
+    html += `<div class="cell ${side ? "foe" : "mine"} r${row}" style="left:${p.x}px;top:${p.y}px;width:${L.cw}px;height:${L.ch}px" ${side ? "" : `data-drop="board:${row * 5 + col}"`}></div>`;
+  }
+  if (G.phase === "fight" && G.sim) { f.innerHTML = html; G.sim.f.forEach((u) => addFighterTile(u, L)); return; }
+  const h = human();
+  h.board.forEach((u, i) => {
+    if (!u) return;
+    const p = L.pos(0, i >= 5 ? 1 : 0, i % 5);
+    html += `<div class="tile u ${COSTCOL[UD(u.key).cost]} ${G.ui?.sel === "board:" + i ? "sel" : ""} ${G.ui?.flash === u.uid ? "flash" : ""}" data-loc="board:${i}" style="left:${p.x}px;top:${p.y}px;width:${L.cw}px;height:${L.ch}px">${tileInner(u, u.star, { name: UD(u.key).name })}</div>`;
+  });
+  // the enemy half: next opponent, a scouted rival, or the creeps
+  const opp = G.ui?.scout != null ? { p: G.players[G.ui.scout] } : G.opp;
+  if (opp?.pve) PVE[opp.pve].units.forEach(([row, col, kind]) => {
+    const p = L.pos(1, row, col), c = CREEPS[kind];
+    html += `<div class="tile u foe creep" style="left:${p.x}px;top:${p.y}px;width:${L.cw}px;height:${L.ch}px" data-act="creep" data-k="${kind}"><img src="${art(c[0])}" alt=""><span class="nm">${esc(c[1])}</span></div>`;
+  });
+  else if (opp?.p) opp.p.board.forEach((u, i) => {
+    if (!u) return;
+    const p = L.pos(1, i >= 5 ? 1 : 0, i % 5);
+    html += `<div class="tile u foe ${COSTCOL[UD(u.key).cost]}" style="left:${p.x}px;top:${p.y}px;width:${L.cw}px;height:${L.ch}px" data-act="foeinfo" data-k="${u.key}" data-s="${u.star}">${tileInner(u, u.star, { name: UD(u.key).name })}</div>`;
+  });
+  f.innerHTML = html;
+  if (G.ui) G.ui.flash = null;
+}
+
+/* ── combat view ── */
+function addFighterTile(u, L) {
+  L = L || layout();
+  const p = L.pos(u.side, u.row, u.col);
+  const el = document.createElement("div");
+  el.className = `tile u ftr ${u.side ? "foe" : "mine"} ${u.cost ? COSTCOL[u.cost] : u.creep ? "creep" : "summon"}`;
+  el.dataset.fid = u.fid;
+  el.style.cssText = `left:${p.x}px;top:${p.y}px;width:${L.cw}px;height:${L.ch}px`;
+  el.innerHTML = `<img src="${art(u.art)}" alt="">${u.cost ? `<span class="st s${u.star}">${STARS[u.star]}</span>` : ""}<span class="bars"><i class="hpb"><em></em><s></s></i>${u.maxMana ? `<i class="mpb"><em></em></i>` : ""}</span><span class="fx"></span>`;
+  $("#field").appendChild(el);
+  updTile(u, el);
+  return el;
+}
+function updTile(u, el, L) {
+  el = el || $(`[data-fid="${u.fid}"]`);
+  if (!el) return;
+  const hp = el.querySelector(".hpb em"); if (hp) hp.style.width = (Math.max(0, u.hp) / u.maxHp) * 100 + "%";
+  const sh = el.querySelector(".hpb s"); if (sh) { const s = u.shields.reduce((a, x) => a + x.n, 0); sh.style.width = Math.min(100, (s / u.maxHp) * 100) + "%"; }
+  const mp = el.querySelector(".mpb em"); if (mp) mp.style.width = u.maxMana ? (u.mana / u.maxMana) * 100 + "%" : "0";
+  el.classList.toggle("stunned", u.stun > 0);
+  el.classList.toggle("rotting", !!(u.rot && u.rot.n));
+  el.classList.toggle("silenced", u.silence > 0);
+  el.classList.toggle("dead", !u.alive);
+  if (L) { const p = L.pos(u.side, u.row, u.col); el.style.left = p.x + "px"; el.style.top = p.y + "px"; }
+}
+function floatText(el, text, cls) {
+  if (!el) return;
+  const s = document.createElement("span");
+  s.className = "float " + (cls || "");
+  s.textContent = text;
+  s.style.left = 20 + Math.random() * 50 + "%";
+  el.appendChild(s);
+  setTimeout(() => s.remove(), 900);
+}
+function projectile(a, b, cls) {
+  const f = $("#field"); if (!a || !b || !f) return;
+  const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(), rf = f.getBoundingClientRect();
+  const p = document.createElement("i");
+  p.className = "proj " + (cls || "");
+  p.style.left = ra.left - rf.left + ra.width / 2 + "px"; p.style.top = ra.top - rf.top + ra.height / 2 + "px";
+  f.appendChild(p);
+  requestAnimationFrame(() => { p.style.transform = `translate(${rb.left - ra.left}px, ${rb.top - ra.top}px)`; });
+  setTimeout(() => p.remove(), 260);
+}
+function handleEvents(S) {
+  const L = layout();
+  const tile = (id) => $(`[data-fid="${id}"]`);
+  for (const e of S.ev.splice(0)) {
+    const el = e.id ? tile(e.id) : null;
+    if (e.k === "atk") {
+      const t = tile(e.t);
+      if (e.ranged) projectile(el, t, "arrow");
+      else if (el) { const u = S.f.find((x) => x.fid === e.id); el.classList.remove("lunge-up", "lunge-down"); void el.offsetWidth; el.classList.add(u.side ? "lunge-down" : "lunge-up"); }
+    } else if (e.k === "dmg") {
+      if (el && e.n >= 1) { floatText(el, e.n, (e.kind === "phys" ? "hit" : e.kind === "true" ? (e.fx === "rot" ? "rot" : "true") : "magic") + (e.abil ? " big" : "")); el.classList.remove("hurt"); void el.offsetWidth; el.classList.add("hurt"); }
+      if (e.fx && el) { const fx = el.querySelector(".fx"); fx.className = "fx " + e.fx; void fx.offsetWidth; fx.classList.add("go"); }
+    } else if (e.k === "heal") floatText(el, "+" + e.n, "heal");
+    else if (e.k === "cast") { floatText(el, e.n, "cast"); if (el) { el.classList.remove("casting"); void el.offsetWidth; el.classList.add("casting"); } }
+    else if (e.k === "summon") { const u = S.f.find((x) => x.fid === e.id); addFighterTile(u, L).classList.add("arrive"); }
+    else if (e.k === "rise") { floatText(el, "Rises!", "cast"); if (el) el.classList.add("risen"); }
+    else if (e.k === "hold") floatText(el, "Hold", "hold");
+    else if (e.k === "float") floatText(el, e.text, e.cls);
+    else if (e.k === "move") { const u = S.f.find((x) => x.fid === e.id); const p = L.pos(u.side, u.row, u.col); if (el) { el.style.left = p.x + "px"; el.style.top = p.y + "px"; } }
+  }
+  if (S.ring) { S.ring = 0; const f = $("#field"); f.classList.remove("bells"); void f.offsetWidth; f.classList.add("bells"); }
+  for (const u of S.f) { const el = tile(u.fid); if (el) updTile(u, el); else if (u.alive) addFighterTile(u, L); }
+}
+function startFight() {
+  const h = human(), r = G.sched[G.ri];
+  autoFill(h);
+  for (const p of alivePlayers()) if (!p.human) autoFill(p);
+  if (!boardCount(h)) { toast("Put at least one unit on the field."); return; }
+  save();
+  G.phase = "fight";
+  G.ui.sel = null; G.ui.item = null; G.ui.scout = null; closeSheet();
+  G.sim = r.pve ? pveSim(h, r.pve, true) : runFight(h, G.opp.p, true);
+  render();
+  let last = performance.now(), acc = 0;
+  const loop = (now) => {
+    if (G.phase !== "fight" || !G.sim) return;
+    const S = G.sim;
+    acc += Math.min(0.1, (now - last) / 1000) * (G.ui.speed || 1); last = now;
+    while (acc >= 0.05 && !S.done) { S.step(0.05); acc -= 0.05; }
+    handleEvents(S);
+    if (S.done) { setTimeout(() => endFight(S), 700 / (G.ui.speed || 1)); return; }
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+}
+function skipFight() {
+  const S = G.sim; if (!S || S.done) return;
+  S.ev = null; S.runAll(); S.ev = [];
+  const L = layout();
+  for (const u of S.f) { const el = $(`[data-fid="${u.fid}"]`); if (el) updTile(u, el, L); else if (u.alive) addFighterTile(u, L); }
+}
+function endFight(S) {
+  if (G.phase !== "fight") return;
+  resolveRound(S);
+  G.sim = null;
+  G.phase = "result";
+  save();
+  render();
+  showResult();
+}
+function showResult() {
+  const res = G.result || {};
+  const h = human();
+  const title = res.won === true ? (G.opp?.pve ? "The road is clear" : "Victory") : res.won === null ? "A draw" : "Defeat";
+  const line = pick(res.won === true ? REINER.win : REINER.lose);
+  const loot = (res.loot || []).map((it) => `<span class="lootit"><img src="${art(itemInfo(it).art)}" alt=""><small>${esc(itemInfo(it).n)}</small></span>`).join("");
+  modal(`<div class="result ${res.won === true ? "won" : "lost"}">
+    <small>${rlabel()} · ${G.opp?.pve ? esc(PVE[G.opp.pve].name) : "against " + esc(res.opp?.name || "")}</small>
+    <h2>${title}</h2>
+    ${res.dmg ? `<p class="dmg">You lose <b>${res.dmg}</b> Health · ♥ ${Math.max(0, h.hp)}</p>` : ""}
+    ${loot || res.gold ? `<div class="loot">${loot}${res.gold ? `<span class="lootit gold">● ${res.gold}</span>` : ""}</div>` : ""}
+    <p class="reiner">${line}</p>
+    ${G.log.length ? `<p class="out">${G.log.splice(0).map(esc).join("<br>")}</p>` : ""}
+    <button class="big" data-act="next">${G.done ? "See the standings" : "Next round"}</button></div>`, true);
+}
+function nextRound() {
+  closeModal();
+  if (G.done) return showEnd();
+  G.ri++;
+  startRound();
+}
+
+/* ── sheets and modals ── */
+function sheet(html) { const s = $("#sheet"); s.innerHTML = `<div class="sheet-in"><button class="x" data-act="close">×</button>${html}</div>`; s.classList.add("open"); }
+function closeSheet() { const s = $("#sheet"); if (s) s.classList.remove("open"); }
+function modal(html, locked) { const m = $("#modal"); m.innerHTML = `<div class="modal-in">${locked ? "" : `<button class="x" data-act="closemodal">×</button>`}${html}</div>`; m.classList.add("open"); m.dataset.locked = locked ? 1 : ""; }
+function closeModal() { $("#modal").classList.remove("open"); }
+function toast(t) { const el = document.createElement("div"); el.className = "toast"; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 1800); }
+function unitSheet(key, star, loc) {
+  const d = UD(key), m = META[key], b = baseStats(key, star), a = ABIL[key];
+  const u = loc ? getLoc(human(), loc) : null;
+  sheet(`<div class="us">
+    <div class="us-art ${COSTCOL[d.cost]}"><img src="${art(key)}" alt=""><span class="st s${star}">${STARS[star]}</span></div>
+    <h3>${esc(starName(key, star))}</h3>
+    <p class="sub">${m.sub ? esc(m.sub) + " · " : ""}● ${d.cost} · ${d.range === "m" ? "melee, fights from the front row" : "ranged"}</p>
+    <div class="us-tr"><button class="trait on co ${d.co}" data-act="trait" data-k="${d.co}"><i>${ICON[d.co]}</i><span>${TR[d.co].n}</span></button><button class="trait on" data-act="trait" data-k="${d.st}"><i>${ICON[d.st]}</i><span>${TR[d.st].n}</span></button></div>
+    <div class="us-stats"><span>♥ ${b.hp}</span><span>⚔ ${b.atk}</span><span>⛨ ${b.armor}</span><span>⏱ ${b.as.toFixed(2)}/s</span><span>✦ ${d.mana0}/${d.mana}</span></div>
+    <div class="abil"><b>${esc(a.n)}</b><p>${esc(a.t(star - 1))}</p></div>
+    ${u && u.items.length ? `<div class="us-items">${u.items.map((it) => { const i = itemInfo(it); return `<div><img src="${art(i.art)}" alt=""><span><b>${esc(i.n)}</b> ${esc(i.d)}${i.stats ? ` <em>${i.stats}</em>` : ""}</span></div>`; }).join("")}</div>` : ""}
+    <p class="bio">${esc(m.bio)}</p>
+    ${star < 3 && m.paths ? `<p class="next">Three of them make ${esc(m.paths[star - 1])}${star === 1 ? "" : ""}.</p>` : ""}
+    ${u && G.phase === "plan" ? `<button class="big sellbtn" data-act="sell" data-loc="${loc}">Sell for ● ${sellValue(u)}</button>` : ""}
+  </div>`);
+}
+function traitSheet(k) {
+  const t = TR[k], tc = countTraits(human()), n = tc[k] || 0, tier = tierOf(k, n);
+  const units = KEYS.filter((x) => UD(x).co === k || UD(x).st === k).sort((a, b) => UD(a).cost - UD(b).cost);
+  const have = new Set(human().board.filter(Boolean).map((u) => u.key));
+  sheet(`<div class="ts"><h3>${ICON[k]} ${esc(t.full || t.n)}</h3><p>${esc(t.d)}</p>
+    <ol class="tiers">${t.bp.map((b, i) => `<li class="${i === tier ? "on" : ""}"><b>(${b})</b> ${esc(t.v[i])}</li>`).join("")}</ol>
+    <div class="ts-units">${units.map((x) => `<button class="mini-u ${COSTCOL[UD(x).cost]} ${have.has(x) ? "have" : ""}" data-act="info" data-k="${x}"><img src="${art(x)}" alt=""><span>${esc(UD(x).name)}</span></button>`).join("")}</div></div>`);
+}
+function itemSheet(i) {
+  const it = human().items[i], inf = itemInfo(it);
+  let extra = "";
+  if (inf.comp) extra = `<p class="sub">Give two components to one unit and they become a trinket:</p><div class="recipes">${CKEYS.map((c) => { const r = itemInfo(pairKey(it, c)); return `<div><img src="${art("i_" + c)}" alt=""> → <img src="${art(r.art)}" alt=""><span><b>${esc(r.n)}</b> ${esc(r.d)}</span></div>`; }).join("")}</div>`;
+  sheet(`<div class="is"><img class="is-art" src="${art(inf.art)}" alt=""><h3>${esc(inf.n)}</h3><p>${esc(inf.d)}${inf.stats ? `<br><em>${inf.stats}</em>` : ""}</p>${extra}<p class="hint">Tap a unit to give it this.</p></div>`);
+}
+function creepSheet(kind) { const c = CREEPS[kind]; sheet(`<div class="us"><div class="us-art creep"><img src="${art(c[0])}" alt=""></div><h3>${esc(c[1])}</h3><div class="us-stats"><span>♥ ${c[2]}</span><span>⚔ ${c[3]}</span><span>⛨ ${c[4]}</span></div>${c[6] ? `<div class="abil"><b>${esc(ABIL[c[6]].n)}</b><p>${{ lunge: "Lunges at the weakest of your units.", swallow: "Swallows your weakest unit whole, near enough, and heals.", slam: "Slams every one of your units.", toll: "Tolls: every unit of yours is Snared and takes damage." }[c[6]]}</p></div>` : ""}</div>`); }
+
+/* ── 12. input ──────────────────────────────────────────────────── */
+function getLoc(p, loc) { const [w, i] = loc.split(":"); return p[w][+i]; }
+function setLoc(p, loc, u) { const [w, i] = loc.split(":"); p[w][+i] = u; }
+function moveUnit(from, to) {
+  const h = human();
+  if (from === to) return;
+  const a = getLoc(h, from), b = getLoc(h, to);
+  if (!a) return;
+  // the field holds as many units as your level
+  if (to.startsWith("board") && from.startsWith("bench") && !b && boardCount(h) >= h.level) { toast(`Your field holds ${h.level} at level ${h.level}. Level up for more.`); return; }
+  setLoc(h, from, b || null); setLoc(h, to, a);
+}
+function giveItem(i, loc) {
+  const h = human(), u = getLoc(h, loc), it = h.items[i];
+  if (!u || it == null) return;
+  if (!canTakeItem(u, it)) { toast("A unit can carry three trinkets."); return; }
+  const before = u.items.filter((x) => !isComp(x)).length;
+  giveItemTo(u.items, it, h);
+  h.items.splice(i, 1);
+  G.ui.item = null;
+  const fin = u.items.filter((x) => !isComp(x));
+  if (isComp(it) && fin.length > before) toast("Combined into " + itemInfo(fin[fin.length - 1]).n);
+}
+let drag = null;
+function onDown(e) {
+  if (G?.phase !== "plan" || $("#modal").classList.contains("open")) return;
+  const t = e.target.closest("[data-loc], .item, .card[data-act=buy]");
+  if (!t || e.target.closest(".info")) return;
+  drag = { t, x: e.clientX, y: e.clientY, moved: false, id: e.pointerId };
+}
+function onMove(e) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (!drag.moved && Math.hypot(dx, dy) > 9 && (drag.t.dataset.loc || drag.t.classList.contains("item"))) {
+    drag.moved = true;
+    const g = drag.t.cloneNode(true);
+    g.className += " ghost"; g.style.left = ""; g.style.top = "";
+    const r = drag.t.getBoundingClientRect();
+    g.style.width = r.width + "px"; g.style.height = r.height + "px";
+    document.body.appendChild(g); drag.g = g; drag.ox = r.width / 2; drag.oy = r.height / 2;
+    drag.t.classList.add("lifted");
+    if (drag.t.dataset.loc) document.body.classList.add("dragging");
+  }
+  if (drag.moved) { drag.g.style.transform = `translate(${e.clientX - drag.ox}px, ${e.clientY - drag.oy}px)`; e.preventDefault(); }
+}
+function onUp(e) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const d = drag; drag = null;
+  document.body.classList.remove("dragging");
+  if (!d.moved) return; // a tap: the click handler deals with it
+  d.g.remove(); d.t.classList.remove("lifted");
+  d.suppress = true; suppressClick = performance.now();
+  const under = document.elementFromPoint(e.clientX, e.clientY);
+  const drop = under && under.closest("[data-drop], [data-loc]");
+  if (!drop) return;
+  const h = human();
+  if (d.t.classList.contains("item")) {
+    const loc = drop.dataset.loc || (drop.querySelector("[data-loc]")?.dataset.loc);
+    if (loc) giveItem(+d.t.dataset.i, loc);
+  } else {
+    const from = d.t.dataset.loc;
+    const to = drop.dataset.loc || drop.dataset.drop;
+    if (to === "shop") { sell(h, ...from.split(":").map((x, i) => (i ? +x : x))); }
+    else if (to) moveUnit(from, to);
+  }
+  G.ui.sel = null; save(); render();
+}
+let suppressClick = 0;
+function onClick(e) {
+  if (performance.now() - suppressClick < 250) return;
+  if ($("#sheet").classList.contains("open") && !e.target.closest("#sheet")) closeSheet();
+  const a = e.target.closest("[data-act], [data-loc], [data-drop]");
+  if (!a) { if (G?.ui) { G.ui.sel = null; G.ui.item = null; } return; }
+  const act = a.dataset.act, h = G && human();
+  switch (act) {
+    case "new": return captainPick();
+    case "cont": return loadGame();
+    case "help": return helpModal();
+    case "record": return recordModal();
+    case "cap": return beginGame(a.dataset.k);
+    case "close": return closeSheet();
+    case "closemodal": return closeModal();
+    case "pact": return choosePact(+a.dataset.i);
+    case "wagon": return chooseWagon(+a.dataset.i);
+    case "next": return nextRound();
+    case "title": closeModal(); return titleScreen();
+    case "again": closeModal(); return captainPick();
+    case "quit": LS.del("run"); G = null; closeModal(); return titleScreen();
+    case "menu": return menuModal();
+  }
+  if (!G) return;
+  if (G.phase === "fight") {
+    if (act === "speed") { G.ui.speed = +a.dataset.s; LS.set("speed", G.ui.speed); $$("[data-act=speed]").forEach((b) => b.classList.toggle("on", b === a)); }
+    if (act === "skip") skipFight();
+    if (act === "trait") traitSheet(a.dataset.k);
+    return;
+  }
+  if (G.phase !== "plan") return;
+  switch (act) {
+    case "xp": buyXp(h); break;
+    case "roll": reroll(h); break;
+    case "lock": h.locked = !h.locked; break;
+    case "fight": return startFight();
+    case "info": e.stopPropagation(); return unitSheet(a.dataset.k, 1);
+    case "foeinfo": return unitSheet(a.dataset.k, +a.dataset.s);
+    case "creep": return creepSheet(a.dataset.k);
+    case "trait": return traitSheet(a.dataset.k);
+    case "scout": { const id = +a.dataset.id; G.ui.scout = id === 0 || G.ui.scout === id || (G.opp?.p && G.opp.p.id === id) ? null : id; break; }
+    case "unscout": G.ui.scout = null; break;
+    case "buy": if (e.target.closest(".info")) return; if (!buy(h, +a.dataset.i)) toast(h.gold < UD(h.shop[+a.dataset.i] || "rusk").cost ? "Not enough gold." : "Your bench is full."); break;
+    case "sell": { const loc = a.dataset.loc; sell(h, loc.split(":")[0], +loc.split(":")[1]); G.ui.sel = null; closeSheet(); break; }
+    case "item": { const i = +a.dataset.i; if (G.ui.item === i) G.ui.item = null; else { G.ui.item = i; G.ui.sel = null; } break; }
+    case "iinfo": return itemSheet(G.ui.item);
+    case "uinfo": { const u = getLoc(h, G.ui.sel); return unitSheet(u.key, u.star, G.ui.sel); }
+    case "desel": G.ui.sel = null; G.ui.item = null; closeSheet(); break;
+    default: {
+      // units and empty slots
+      const loc = a.dataset.loc, drop = a.dataset.drop;
+      if (loc) {
+        if (G.ui.item != null) { giveItem(G.ui.item, loc); closeSheet(); break; }
+        if (G.ui.sel && G.ui.sel !== loc) { moveUnit(G.ui.sel, loc); G.ui.sel = null; closeSheet(); break; }
+        if (G.ui.sel === loc) { const u = getLoc(h, loc); return unitSheet(u.key, u.star, loc); }
+        G.ui.sel = loc; break;
+      }
+      if (drop && drop !== "shop" && G.ui.sel) { moveUnit(G.ui.sel, drop); G.ui.sel = null; closeSheet(); break; }
+      return;
+    }
+  }
+  save(); render();
+}
+
+/* ── 13. screens ────────────────────────────────────────────────── */
+function titleScreen() {
+  const has = !!LS.get("run", null);
+  const rec = LS.get("record", { games: 0, wins: 0, top4: 0 });
+  closeSheet();
+  app().innerHTML = `<section class="title">
+    <div class="title-art"><img src="${art("castellan")}" alt=""><img src="${art("matriarch")}" alt=""><img src="${art("saint")}" alt=""></div>
+    <small>Tales of Tsaragor</small>
+    <h1>The War Table</h1>
+    <p class="lede">Reiner keeps a map of the road on the back table at the Horned Boar, and a box of lead soldiers for every company that ever marched it. Eight captains. One road. Last company standing.</p>
+    <div class="menu">
+      ${has ? `<button class="big" data-act="cont">Continue</button>` : ""}
+      <button class="big ${has ? "ghostbtn" : ""}" data-act="new">New game</button>
+      <button class="ghostbtn" data-act="help">How to play</button>
+      <button class="ghostbtn" data-act="record">Your record${rec.games ? ` · ${rec.wins} wins of ${rec.games}` : ""}</button>
+    </div></section>`;
+}
+function captainPick() {
+  app().innerHTML = `<section class="pick"><small>Choose your captain</small><h2>Who sits at the table?</h2><p class="lede">Your captain is only a face here. The other seven become your rivals.</p>
+    <div class="caps">${Object.entries(CAPS).map(([k, n]) => `<button class="cap" data-act="cap" data-k="${k}"><img src="${art("cap_" + k)}" alt=""><span>${esc(n)}</span></button>`).join("")}</div>
+    <button class="ghostbtn" data-act="title">Back</button></section>`;
+}
+function beginGame(cap) {
+  newGame(cap);
+  G.ui = { speed: LS.get("speed", 1) };
+  toast(pick(REINER.start));
+}
+function nextEvent() {
+  const ev = G.pending[0];
+  if (!ev) return;
+  const h = human();
+  if (ev === "pact") {
+    G.pactOffer = G.pactOffer || pactChoices(h).map((p) => p.id);
+    modal(`<div class="choose"><small>${rlabel()} · a pact</small><h2>Choose a pact</h2><p class="lede">${stage() === 2 ? "Draghul's man leans over the table. “Everyone makes a deal on this road. Make a good one.”" : "Another offer slides across the table."}</p>
+      <div class="pacts">${G.pactOffer.map((id, i) => { const p = PACTS.find((x) => x.id === id); return `<button class="pact" data-act="pact" data-i="${i}"><img src="${art(p.art)}" alt=""><b>${esc(p.n)}</b><span>${esc(p.d)}</span></button>`; }).join("")}</div></div>`, true);
+  } else if (ev === "wagon") {
+    G.wagonOffer = G.wagonOffer || wagonOffer();
+    modal(`<div class="choose"><small>${rlabel()} · the Black Wagon</small><h2>The Black Wagon stops</h2><p class="lede">Wren's wagon rattles past the Boar with soldiers for hire, each carrying something. Take one, free.</p>
+      <div class="wagon">${G.wagonOffer.map((o, i) => `<button class="wg ${COSTCOL[UD(o.key).cost]}" data-act="wagon" data-i="${i}"><img src="${art(o.key)}" alt=""><img class="wi" src="${art("i_" + o.item)}" alt=""><b>${esc(UD(o.key).name)}</b><span>● ${UD(o.key).cost} · ${esc(COMP[o.item].n)}</span></button>`).join("")}</div></div>`, true);
+  }
+}
+function choosePact(i) {
+  const h = human(), p = PACTS.find((x) => x.id === G.pactOffer[i]);
+  p.f(h); h.pacts.push(p.id); G.pactOffer = null;
+  G.pending.shift(); closeModal(); toast(p.n);
+  save(); render(); if (G.pending.length) nextEvent();
+}
+function chooseWagon(i) {
+  takeWagon(human(), G.wagonOffer[i]); G.wagonOffer = null;
+  G.pending.shift(); closeModal();
+  save(); render(); if (G.pending.length) nextEvent();
+}
+function showEnd() {
+  const h = human();
+  if (!G.recorded) {
+    G.recorded = true;
+    const rec = LS.get("record", { games: 0, wins: 0, top4: 0, best: 9, hist: [] });
+    rec.games++; if (h.place === 1) rec.wins++; if (h.place <= 4) rec.top4++; rec.best = Math.min(rec.best || 9, h.place);
+    rec.hist = [{ place: h.place, cap: h.cap, round: rlabel(), board: h.board.filter(Boolean).map((u) => u.key + ":" + u.star), date: new Date().toISOString().slice(0, 10) }, ...(rec.hist || [])].slice(0, 20);
+    LS.set("record", rec);
+    LS.del("run");
+  }
+  const lines = { 1: "Reiner closes the book. “Last one standing. I'll remember the name, even if the road won't.”", 2: "“Second,” says Reiner. “On this road that's another word for dead, but a proud one.”", 3: "“Third. Not bad, captain. Not enough.”", 4: "“Fourth. You'll be back. Everybody comes back.”" };
+  closeSheet();
+  app().innerHTML = `<section class="end"><small>${rlabel()} · the table is cleared</small><h1>${ordinal(h.place)}</h1><p class="lede">${lines[h.place] || "Reiner draws a line through your company's name. “Again,” he says. “It always goes again.”"}</p>
+    <div class="endboard">${h.board.filter(Boolean).map((u) => `<div class="mini-u ${COSTCOL[UD(u.key).cost]} have"><img src="${art(u.key)}" alt=""><span>${STARS[u.star]} ${esc(UD(u.key).name)}</span></div>`).join("")}</div>
+    <ol class="standings">${G.players.slice().sort((a, b) => a.place - b.place).map((p) => `<li class="${p.human ? "me" : ""}"><b>${ordinal(p.place)}</b><img src="${art("cap_" + p.cap)}" alt=""><span>${esc(p.name)}${p.ai ? ` <small>${TR[p.ai.co].n} · ${TR[p.ai.st].n}</small>` : ""}</span></li>`).join("")}</ol>
+    <div class="menu"><button class="big" data-act="again">Play again</button><button class="ghostbtn" data-act="title">Main menu</button></div></section>`;
+}
+function helpModal() {
+  modal(`<div class="help"><h2>How to play</h2>
+    <p><b>The goal.</b> Eight captains, you and seven rivals. Each round your field fights another captain's field by itself. If you lose, you lose Health. The last captain with Health wins.</p>
+    <p><b>The shop.</b> Buy units with gold. Three of the same unit become a ★★ version, with its rite name from Tsaragor. Three ★★ make a ★★★. Reroll the shop for 2 gold.</p>
+    <p><b>Levels.</b> Your level is how many units you can put on the field, and it decides how often expensive units turn up. You gain 2 XP each round, or buy 4 XP for 4 gold.</p>
+    <p><b>Gold.</b> You get 5 gold each round, 1 for every 10 you keep (up to 5), and extra for a winning or losing streak. Winning a fight pays 1 more.</p>
+    <p><b>The field.</b> Two rows. Melee units fight only from the front row; one in the back steps up when a front slot frees. Ranged units shoot from anywhere. Enemies hit your front row first.</p>
+    <p><b>Traits.</b> Each unit has a company (Wings, Plague, Forsaken, Beasts) and a style. Field enough different units of a trait to switch it on. Tap a trait to see what it does.</p>
+    <p><b>Mana.</b> Units gain mana by attacking and being hit. A full blue bar casts their ability.</p>
+    <p><b>Trinkets.</b> Creep rounds (x-7) drop components. Two components on one unit become a trinket. Tap a component to see what it combines into.</p>
+    <p><b>Pacts and the Black Wagon.</b> At 2-1, 3-2 and 4-2 you choose a pact. At every x-4 the Black Wagon offers a free unit carrying a component.</p>
+    <p><b>Moving units.</b> Drag, or tap a unit and then tap where it should go. Drag a unit onto the shop to sell it.</p></div>`);
+}
+function recordModal() {
+  const rec = LS.get("record", { games: 0, wins: 0, top4: 0, hist: [] });
+  modal(`<div class="help"><h2>Your record</h2>${rec.games ? `<p class="recnums"><span><b>${rec.games}</b> games</span><span><b>${rec.wins}</b> wins</span><span><b>${rec.top4}</b> top four</span><span><b>${ordinal(rec.best)}</b> best</span></p>
+    <ol class="hist">${(rec.hist || []).map((g) => `<li><b>${ordinal(g.place)}</b> <img src="${art("cap_" + g.cap)}" alt=""> <span>${esc(CAPS[g.cap])} · out at ${g.round} · ${g.date}</span><span class="hb">${g.board.map((x) => `<img src="${art(x.split(":")[0])}" alt="">`).join("")}</span></li>`).join("")}</ol>` : `<p>No games yet. Reiner's book is waiting.</p>`}</div>`);
+}
+function menuModal() {
+  modal(`<div class="help"><h2>${rlabel()}</h2><div class="menu">
+    <button class="big" data-act="closemodal">Back to the table</button>
+    <button class="ghostbtn" data-act="help">How to play</button>
+    <button class="ghostbtn" data-act="title">Save and leave</button>
+    <button class="ghostbtn danger" data-act="quit">Give up this game</button></div></div>`);
+}
+
+/* ── 14. save ───────────────────────────────────────────────────── */
+function save() {
+  if (!G) return;
+  const o = { ...G, ui: undefined, sim: undefined, rs: RS, pairs: G.pairs.map(([a, b, g]) => [a.id, b.id, g]), opp: G.opp?.p ? { pid: G.opp.p.id } : G.opp };
+  LS.set("run", o);
+}
+function loadGame() {
+  const o = LS.get("run", null);
+  if (!o) return titleScreen();
+  G = o;
+  RS = o.rs;
+  G.pairs = (o.pairs || []).map(([a, b, g]) => [G.players[a], G.players[b], g]);
+  G.opp = o.opp?.pid != null ? { p: G.players[o.opp.pid] } : o.opp;
+  G.ui = { speed: LS.get("speed", 1) };
+  if (G.phase === "result") { render(); return showResult(); }
+  G.phase = "plan";
+  render();
+  if (G.pending?.length) nextEvent();
+}
+
+/* ── boot ── */
+document.addEventListener("click", onClick);
+document.addEventListener("pointerdown", onDown);
+document.addEventListener("pointermove", onMove, { passive: false });
+document.addEventListener("pointerup", onUp);
+document.addEventListener("pointercancel", () => { if (drag) { drag.g?.remove(); drag.t.classList.remove("lifted"); drag = null; document.body.classList.remove("dragging"); } });
+window.addEventListener("resize", () => { if (G && G.phase === "plan") drawField(); });
+$("#modal").addEventListener("click", (e) => { if (e.target.id === "modal" && !$("#modal").dataset.locked) closeModal(); });
+titleScreen();
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
