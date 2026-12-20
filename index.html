@@ -737,6 +737,58 @@ body[data-screen=title] #app, body[data-screen=profile] #app, body[data-screen=a
 .us-up .ul { color: var(--muted); } .us-up span { text-align: right; opacity: .55; } .us-up .ul, .us-up > span:first-child { text-align: left; opacity: 1; }
 .us-up .uh { color: #ffd36b; letter-spacing: -1px; font-size: 12px; } .us-up .on { opacity: 1; font-weight: 700; }
 .pan.insp .sv em.on, .pan.insp .svl b, .pan.insp .us-up .uh { color: #8e1f17; } .pan.insp .us-up { color: #4e3f2a; } .pan.insp .us-up .ul { color: #6d5a3c; }
+/* captains with powers, the league */
+body[data-screen=league] #app { max-width: none; padding: 0; }
+.capsp { display: grid; grid-template-columns: 1fr; gap: 14px; text-align: left; }
+.capco h3 { margin: 0 0 6px; font: 18px var(--serif); display: flex; align-items: center; gap: 8px; color: #f3e7cc; }
+.capco h3 .ti { width: 20px; height: 20px; filter: invert(.85) sepia(.4); }
+.capco { display: grid; gap: 8px; }
+.capsp .cap { display: flex; align-items: center; gap: 12px; padding: 10px 12px; text-align: left; }
+.capsp .cap img { width: 58px; height: 58px; margin: 0; flex: none; }
+.cap-t { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.cap-t b { font: 17px var(--serif); color: #f3e7cc; } .cap-t em { font: italic 14px var(--body); color: var(--gold); } .cap-t small { font-size: 12px; line-height: 1.3; color: var(--muted); }
+.capsp .cap:hover { border-color: var(--gold); filter: brightness(1.12); }
+@media (min-width: 1000px) { .pick { max-width: 1320px; margin: 0 auto; } .capsp { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.cd-pow { margin: 6px 0; padding: 7px 10px; border-radius: 8px; background: rgba(195, 154, 69, .1); border: 1px solid rgba(195, 154, 69, .35); font-size: 13px; line-height: 1.35; } .cd-pow b { font: 15px var(--serif); color: #e7c27a; }
+.pan.insp .cd-pow { background: rgba(142, 31, 23, .07); border-color: rgba(142, 31, 23, .3); } .pan.insp .cd-pow b { color: #8e1f17; }
+.card .cost s { margin-left: 4px; opacity: .55; font-size: .85em; }
+.st-lg { grid-column: span 2; }
+.lg { display: flex; flex-direction: column; gap: 14px; padding: 14px 12px; max-width: 540px; margin: 0 auto; }
+.lg-main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.lg-table { display: flex; flex-direction: column; border: 1px solid #3a2e1e; border-radius: 14px; overflow: hidden; background: #15110d; }
+.lg-r { display: grid; grid-template-columns: 26px minmax(0, 1fr) 26px 26px 0 36px 0 34px; gap: 6px; align-items: center; padding: 7px 10px; border-top: 1px solid rgba(201, 180, 138, .1); text-align: right; font-size: 13px; color: #d9cbab; width: 100%; }
+.lg-r > span:nth-child(5), .lg-r > span:nth-child(7) { visibility: hidden; overflow: hidden; }
+.lg-hd span { white-space: nowrap; }
+.lg-hd { border-top: 0; font: 600 11px var(--sans); text-transform: uppercase; letter-spacing: .05em; color: #8a7a62; background: #110e0b; }
+button.lg-r:hover { background: rgba(195, 154, 69, .07); }
+.lg-r.me { background: linear-gradient(90deg, rgba(195, 154, 69, .18), rgba(195, 154, 69, .04)); }
+.lg-n { text-align: center; font: 15px var(--serif); color: #b9aa8c; }
+.lg-c { display: flex; align-items: center; gap: 8px; text-align: left; min-width: 0; }
+.lg-c img { width: 30px; height: 30px; flex: none; border-radius: 50%; object-fit: cover; object-position: 50% 20%; border: 1px solid #6d5a3c; }
+.lg-c b { font: 15px var(--serif); color: #f3e7cc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .lg-c em { font: 600 10px var(--sans); font-style: normal; color: #1b1208; background: #ffd36b; border-radius: 4px; padding: 1px 5px; }
+.lg-c small { display: none; font: italic 13px var(--body); color: #8a7a62; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lg-p { font: 700 16px var(--sans); color: #ffd36b; }
+.lg-f { display: flex; gap: 3px; justify-content: flex-end; } .lg-f i { width: 18px; height: 18px; border-radius: 4px; background: var(--c); color: #120e0a; font: 700 10px/18px var(--sans); font-style: normal; text-align: center; }
+.lg-h2h { width: 100%; text-align: left; }
+.lg-line { margin: 0 0 8px; color: #d9cbab; } .lg-line b { color: #ffd36b; }
+.lg-end { display: flex; flex-direction: column; gap: 2px; margin: 6px auto 12px; max-width: 520px; padding: 12px 16px; border-radius: 12px; border: 1px solid #ffd36b; background: linear-gradient(#2a2117, #15110d); }
+.lg-end small { font: italic 14px var(--body); color: var(--gold); } .lg-end b { font: 22px var(--serif); color: #f3e7cc; } .lg-end span { font-size: 13px; color: #d9cbab; }
+.capm-h { display: flex; align-items: center; gap: 14px; } .capm-h img { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; object-position: 50% 20%; border: 3px solid var(--gold); }
+.capm-h h2 { margin: 0; } .capm-co { margin: 2px 0 0; font: italic 15px var(--body); color: var(--muted); }
+.capm-pow { margin: 12px 0 8px; padding: 10px 12px; border-radius: 10px; background: rgba(195, 154, 69, .1); border: 1px solid rgba(195, 154, 69, .4); } .capm-pow b { font: 17px var(--serif); color: #e7c27a; } .capm-pow p { margin: 3px 0 0; }
+.capm-style { font: italic 16px var(--body); color: #d9cbab; }
+.capm-h2h { margin: 8px 0 0; color: #d9cbab; } .capm-h2h b { color: #ffd36b; }
+.capm-best { margin-top: 10px; } .capm-best small { color: var(--gold); font: italic 14px var(--body); }
+.capm .pf-stats { margin-top: 10px; }
+@media (min-width: 700px) {
+  .lg-r { grid-template-columns: 30px minmax(0, 1fr) 34px 34px 44px 44px 110px 44px; }
+  .lg-r > span:nth-child(5), .lg-r > span:nth-child(7) { visibility: visible; }
+  .lg-c small { display: inline; }
+}
+@media (min-width: 1000px) {
+  .lg { display: grid; grid-template-columns: minmax(0, 1fr) 340px; align-items: start; max-width: 1240px; padding: 22px 28px; gap: 20px; }
+  .lg-r { padding: 9px 14px; font-size: 14px; } .lg-c img { width: 36px; height: 36px; }
+}
 </style>
 </head>
 <body>
@@ -1019,20 +1071,54 @@ const DIFF = [
   { n: "Seasoned captains", d: "The rivals know the road: they chase pairs, save gold and roll down. The usual table.", skill: [0.65, 1], lv: 0 },
   { n: "Hardened veterans", d: "The rivals play sharp, level early and spend hard when it counts.", skill: [0.92, 1], lv: 1 },
 ];
+/* ── captains: each has a power from their story and a way of playing ── */
+// n power name, d what it does, line their crimson card or story echo
+const CAPPOW = {
+  commander: { n: "Murrow's Banner", d: "Your units gain +15% Attack, and 6% more for each win in your current streak (up to +30% more)." },
+  recruiter: { n: "The Fever Levy", d: "The first unit you buy each round costs 1 gold less." },
+  drillmaster: { n: "Fever Drill", d: "Your front row gains +30 Armor and +15% Attack." },
+  ritualist: { n: "Crimson Psalm", d: "Your first reroll each round costs 2 Health instead of gold, and your units heal 25% of the damage they deal." },
+  martyr: { n: "The Red Last Rite", d: "Whenever any unit falls, your units heal 8% of their max Health." },
+  herald: { n: "Sermon of Rot", d: "At the start of each fight, every enemy gets 3 Rot." },
+  veteran: { n: "The Paybook", d: "+1 gold every round from stage 3." },
+  exile: { n: "The Fevered Blade", d: "Your units with no ally beside them in their row gain +12% Attack and attack 8% faster." },
+  undying: { n: "The Fever That Won't Kill", d: "The first of your units to fall each fight rises with 50% Health." },
+  packleader: { n: "Red-Maw Pack", d: "A March Wolf joins you at the start of every fight, two from stage 4. They grow with the stage." },
+  keeper: { n: "The Fever Poultice", d: "You start with two components, and every creep round from 2-7 drops one more." },
+  wildcaller: { n: "Red Water", d: "Your units attack 5% faster, and 3% more for each Beast you field." },
+};
+// how each captain plays as a rival: company, two favourite styles, levelling (−1 slow · +1 fast), when they roll, gold they keep back
+const CAPAI = {
+  commander: { co: "wings", st: ["drill", "arms"], lvl: 0, roll: 4, keep: 40, how: "keeps a strong board early and rides his win streaks" },
+  recruiter: { co: "wings", st: ["levy", "levy"], lvl: -1, roll: 3, keep: 30, how: "rolls early for cheap units and their ★★★" },
+  drillmaster: { co: "wings", st: ["drill", "iron"], lvl: 0, roll: 4, keep: 50, how: "builds a front row that won't move" },
+  ritualist: { co: "plague", st: ["rot", "blood"], lvl: 0, roll: 3, keep: 40, how: "bleeds for rerolls and chases pairs" },
+  martyr: { co: "plague", st: ["martyr", "undying"], lvl: 0, roll: 4, keep: 50, how: "plays a long, slow game of attrition" },
+  herald: { co: "plague", st: ["rot", "martyr"], lvl: 1, roll: 5, keep: 50, how: "saves gold and rolls late for big units" },
+  veteran: { co: "forsaken", st: ["iron", "arms"], lvl: 1, roll: 5, keep: 50, how: "plays the economy and spends late" },
+  exile: { co: "forsaken", st: ["lone", "untamed"], lvl: 0, roll: 3, keep: 30, how: "spreads out and hunts on his own" },
+  undying: { co: "forsaken", st: ["undying", "martyr"], lvl: -1, roll: 4, keep: 40, how: "keeps her units standing far too long" },
+  packleader: { co: "beasts", st: ["pack", "bear"], lvl: 0, roll: 4, keep: 40, how: "runs a wide pack of beasts" },
+  keeper: { co: "beasts", st: ["bear", "untamed"], lvl: 0, roll: 4, keep: 50, how: "builds trinkets first and units second" },
+  wildcaller: { co: "beasts", st: ["untamed", "pack"], lvl: 1, roll: 4, keep: 30, how: "attacks early and keeps the pressure on" },
+};
+const hasCap = (p, k) => !!p && p.cap === k;
 function newGame(capKey, seed, diff = 1) {
   seed = seed ?? Math.floor(Math.random() * 1e9);
   seedRng(seed);
   G = { seed, diff, uid: 0, ri: 0, sched: buildSchedule(), players: [], pool: {}, phase: "plan", log: [], opp: null, fights: null, done: false };
   for (const k of KEYS) G.pool[k] = POOLSIZE[UD(k).cost];
   G.players.push(mkPlayer("You", capKey, true));
-  const rivals = shuffle(Object.keys(CAPS).filter((c) => c !== capKey)).slice(0, 7);
+  // the league seats the captains who have played least this season, so everyone gets their games
+  const seen = typeof leagueGames === "function" ? leagueGames() : {};
+  const rivals = shuffle(Object.keys(CAPS).filter((c) => c !== capKey)).sort((a, b) => (seen[a] || 0) - (seen[b] || 0)).slice(0, 7);
   for (const c of rivals) {
     const p = mkPlayer(CAPS[c], c, false);
-    const co = pick(COS);
-    const D = DIFF[diff];
-    p.ai = { co, st: pick(CO_STYLES[co]), skill: D.skill[0] + R() * (D.skill[1] - D.skill[0]), rollAt: diff === 2 ? pick([3, 4]) : pick([3, 4, 4, 5]) };
+    const A = CAPAI[c], D = DIFF[diff];
+    p.ai = { co: A.co, st: pick(A.st), lvl: A.lvl, keep: A.keep, skill: D.skill[0] + R() * (D.skill[1] - D.skill[0]), rollAt: Math.max(3, A.roll - (diff === 2 ? 1 : 0)) };
     G.players.push(p);
   }
+  for (const p of G.players) capStart(p);
   // everyone starts with one random 1-cost unit on the board
   for (const p of G.players) { const k = takeFromPool(1); if (k) p.board[2] = newUnit(k); }
   startRound(true);
@@ -1066,12 +1152,13 @@ function wouldMerge(p, key) { return allUnits(p).filter((u) => u.key === key && 
 function buy(p, i) {
   const k = p.shop[i];
   if (!k) return false;
-  const cost = UD(k).cost;
+  const cost = shopCost(p, k);
   if (p.gold < cost || G.pool[k] <= 0) return false;
   const bi = p.bench.indexOf(null);
   const room = boardCount(p) < maxUnits(p) ? p.board.findIndex((x, j) => !x && slotOk(p, j, k)) : -1;
   if (bi < 0 && !wouldMerge(p, k) && (room < 0 || !p.human)) return false;
   p.gold -= cost; G.pool[k]--; p.shop[i] = null;
+  if (hasCap(p, "recruiter")) p.discUsed = true;
   const u = newUnit(k);
   // phone convenience: units go straight onto the board while it has room
   if (p.human && room >= 0 && G.sched[G.ri].st <= 9) p.board[room] = u;
@@ -1130,7 +1217,10 @@ function sell(p, where, i) {
 }
 const SFXN = (n, o) => { if (typeof sfx === "function") sfx(n, o); };
 const ACHN = (w, x) => { if (typeof achNote === "function") achNote(w, x); };
+function shopCost(p, k) { const c = UD(k).cost; return hasCap(p, "recruiter") && !p.discUsed ? Math.max(1, c - 1) : c; }
+function bloodRoll(p) { return hasCap(p, "ritualist") && (p.hpRolls || 0) < 1 && p.hp > 8 && G.sched[G.ri].st >= 2; }
 function reroll(p) {
+  if (bloodRoll(p)) { p.hpRolls = (p.hpRolls || 0) + 1; p.hp -= 2; p.rolled++; rollShop(p); if (p.human) { ACHN("reroll"); SFXN("reroll"); } return true; }
   if (p.mods.freeRoll && p.freeUsed < p.mods.freeRoll) { p.freeUsed++; p.rolled++; rollShop(p); if (p.human) { ACHN("reroll"); SFXN("reroll"); } return true; }
   if (p.gold < 2) return false;
   p.gold -= 2; p.rolled++; rollShop(p); if (p.human) { ACHN("reroll"); SFXN("reroll"); } return true;
@@ -1146,7 +1236,12 @@ function streakGold(p) { const s = Math.abs(p.streak); return s >= 5 ? 3 : s >= 
 function income(p) {
   const r = G.sched[G.ri];
   if (r.st === 1) return [0, 2, 2, 3][r.n] || 2;
-  return 5 + interest(p) + streakGold(p) + p.mods.goldRound;
+  return 5 + interest(p) + streakGold(p) + p.mods.goldRound + (p.mods.vetGold && r.st >= 3 ? 1 : 0);
+}
+function capStart(p) {
+  if (hasCap(p, "veteran")) p.mods.vetGold = 1;
+  if (hasCap(p, "undying")) p.mods.spade = 1;
+  if (hasCap(p, "keeper")) p.items.push(randComp(), randComp());
 }
 function giftUnit(p, cost) {
   const k = takeFromPool(cost) || takeFromPool(Math.max(1, cost - 1));
@@ -1317,6 +1412,20 @@ class Sim {
         if (this.tier(side, f.co) < 0 && this.tier(side, f.st) < 0) { f.unbanded = true; f.maxHp += 300; f.hp = f.maxHp; }
       });
     }
+    // captains' powers that act in the fight
+    for (const side of [0, 1]) {
+      const p = this.owner[side]; if (!p) continue;
+      const mine = this.f.filter((f) => f.side === side);
+      if (hasCap(p, "commander")) mine.forEach((f) => (f.atkP += 0.15 + Math.min(0.3, 0.06 * Math.max(0, p.streak))));
+      if (hasCap(p, "drillmaster")) mine.filter((f) => f.row === 0).forEach((f) => { f.armor += 30; f.atkP += 0.15; });
+      if (hasCap(p, "wildcaller")) { const nb = mine.filter((f) => f.beast).length; mine.forEach((f) => (f.asP += 0.05 + 0.03 * nb)); }
+      if (hasCap(p, "packleader")) for (let i = 0; i < (this.stage >= 4 ? 2 : 1); i++) this.summon(side, "wolf", null, true);
+      if (hasCap(p, "exile")) mine.forEach((f) => (f.exile = true));
+      if (hasCap(p, "martyr")) this.martyrSide = side;
+      if (hasCap(p, "ritualist")) mine.forEach((f) => (f.omni = (f.omni || 0) + 0.25));
+      if (hasCap(p, "herald")) this.heraldSide = (this.heraldSide || []).concat(side);
+    }
+    for (const side of this.heraldSide || []) { const src = this.f.find((f) => f.side === side); this.f.filter((f) => f.side !== side).forEach((e) => this.rotOn(e, 3, src)); }
     for (const f of this.f) {
       if (f.sp.has("brokenseal")) this.shield(f, f.maxHp * 0.25, 8);
       if (f.sp.has("zeke")) this.besideRaw(f).concat(f).forEach((a) => (a.asP += 0.15));
@@ -1342,12 +1451,14 @@ class Sim {
     let p = u.atkP + this.buffSum(u, "atkP");
     if (u.st === "lone" && this.tier(u.side, "lone") >= 0 && this.alone(u)) p += 0.7;
     if (u.beast && this.tier(u.side, "pack") >= 0) p += 0.07 * (this.allies(u).filter((a) => a.beast).length - 1);
+    if (u.exile && this.alone(u)) p += 0.12;
     return u.atk * (1 + p);
   }
   asOf(u) {
     let p = u.asP + this.buffSum(u, "asP");
     if (u.beast) { const k = this.tier(u.side, "beasts"); if (k >= 0) p += [0.2, 0.35, 0.6][k]; }
     if (u.st === "lone" && this.tier(u.side, "lone") >= 0 && this.alone(u)) p += 0.4;
+    if (u.exile && this.alone(u)) p += 0.08;
     if (u.sp.has("zeke") && this.t > 5) p += 0.3;
     if (u.frenzy) p += u.frenzy;
     p += u.stackAS || 0;
@@ -1444,6 +1555,7 @@ class Sim {
     const p = this.owner[t.side];
     if (p && p.mods.spade && !this.spadeUsed[t.side] && !t.summon) { this.spadeUsed[t.side] = true; t.hp = t.maxHp * 0.5; this.emit({ k: "rise", id: t.fid }); return; }
     t.alive = false; t.hp = 0; this.dead++;
+    if (this.martyrSide != null) this.live(this.martyrSide).forEach((f) => this.heal(f, f.maxHp * 0.08, f));
     this.emit({ k: "die", id: t.fid });
     if (src && src.alive && src.sp.has("frenzy")) { src.frenzy = (src.frenzy || 0) + 0.2; this.heal(src, src.maxHp * 0.15, src); }
     if (src && src.alive && src.owner && src.owner.mods && src.owner.mods.thrill) this.heal(src, 250 + this.stage * 50, src);
@@ -1569,7 +1681,7 @@ function aiScore(p, k) {
 }
 function aiTargetLevel(p) {
   const lv = aiBaseLevel(p), adj = G.diff != null ? DIFF[G.diff].lv : 0;
-  return clamp(lv + (G.sched[G.ri].st >= 3 ? adj : 0), 1, MAXLV);
+  return clamp(lv + (G.sched[G.ri].st >= 3 ? adj + (p.ai.lvl || 0) : 0), 1, MAXLV);
 }
 function aiBaseLevel(p) {
   const r = G.sched[G.ri], st = r.st, n = r.n;
@@ -1585,7 +1697,7 @@ function aiPlan(p) {
   // level up
   let guard = 0;
   while (p.level < aiTargetLevel(p) && p.gold >= 4 && guard++ < 20) buyXp(p);
-  const reserve = st <= 2 ? 0 : p.hp < 35 || st >= 5 || (st >= p.ai.rollAt && p.level >= 7) ? 0 : 50;
+  const reserve = st <= 2 ? 0 : p.hp < 35 || st >= 5 || (st >= p.ai.rollAt && p.level >= 7) ? 0 : p.ai.keep ?? 50;
   // buy, then roll while rich
   for (let rolls = 0; rolls < 30; rolls++) {
     const order = p.shop.map((k, i) => [k, i]).filter(([k]) => k).sort((a, b) => aiScore(p, b[0]) - aiScore(p, a[0]));
@@ -1678,7 +1790,7 @@ function startRound(first) {
   for (const p of alivePlayers()) {
     if (!first) { p.gold += income(p); if (r.st > 1 || r.n > 1) addXp(p, 2); }
     else p.gold += 2;
-    p.rolled = 0; p.freeUsed = 0;
+    p.rolled = 0; p.freeUsed = 0; p.discUsed = false; p.hpRolls = 0;
     if (!p.locked) rollShop(p); p.locked = false;
   }
   // events: pacts and the wagon, then the rivals plan
@@ -1699,7 +1811,7 @@ function startRound(first) {
 }
 function pactChoices(p, tier) {
   tier = tier || G.sched[G.ri].pact || 1;
-  return shuffle(PACTS.filter((x) => x.t === tier && !p.pacts.includes(x.id))).slice(0, 3);
+  return shuffle(PACTS.filter((x) => x.t === tier && !p.pacts.includes(x.id) && !(x.id === "spade" && hasCap(p, "undying")))).slice(0, 3);
 }
 function wagonOffer() {
   const st = stage();
@@ -1751,6 +1863,7 @@ function resolveRound(humanSim) {
   };
   if (r.pve) {
     for (const p of alivePlayers()) {
+      if (hasCap(p, "keeper") && r.st >= 2) p.items.push(randComp());
       const sim = p.human && humanSim ? humanSim : pveSim(p, r.pve, false).runAll();
       const won = sim.winner === 0;
       apply(p, won, won ? 0 : lossDamage(sim, 0));
@@ -1876,7 +1989,7 @@ function render() {
   <div id="actions">${fighting ? fightControls() : G.ui?.sel && getLoc(h, G.ui.sel) ? selBar(h) : G.ui?.item != null && h.items[G.ui.item] ? itemBar(h) : `
     <div class="goldnow" title="Your gold. Every 10 you keep earns 1 interest."><b>● ${h.gold}</b><span>${interest(h) ? "+" + interest(h) + " interest" : "gold"}</span></div>
     <button class="act" data-act="xp" ${h.gold < 4 || h.level >= MAXLV ? "disabled" : ""}><b>Level up</b><span>● 4</span></button>
-    <button class="act" data-act="roll" ${h.gold < 2 && !(h.mods.freeRoll && (h.freeUsed || 0) < h.mods.freeRoll) ? "disabled" : ""}><b>Reroll</b><span>${h.mods.freeRoll && (h.freeUsed || 0) < h.mods.freeRoll ? "free" : "● 2"}</span></button>
+    <button class="act" data-act="roll" ${h.gold < 2 && !bloodRoll(h) && !(h.mods.freeRoll && (h.freeUsed || 0) < h.mods.freeRoll) ? "disabled" : ""}><b>Reroll</b><span>${bloodRoll(h) ? "♥ 2" : h.mods.freeRoll && (h.freeUsed || 0) < h.mods.freeRoll ? "free" : "● 2"}</span></button>
     <button class="act lock ${h.locked ? "on" : ""}" data-act="lock" title="Keep this shop for next round">${h.locked ? "🔒" : "🔓"}</button>
     <button class="act fight" data-act="fight"><b>Fight</b><span>⚔</span></button>`}
   </div>
@@ -1905,11 +2018,11 @@ function shopCard(k, i, h) {
   // copies you already have: any copy makes the card glow; two ★ copies mean this one makes ★★
   const d = UD(k), mine = allUnits(h).filter((u) => u.key === k), ones = mine.filter((u) => u.star === 1).length, twos = mine.filter((u) => u.star === 2).length;
   const own = mine.length, ready = ones >= 2, label = ready ? (twos >= 2 ? "★★★ ready" : "★★ ready") : own ? (ones === 1 ? "2 of 3" : "owned") : "";
-  return `<button class="card ${COSTCOL[d.cost]} ${h.gold < d.cost ? "poor" : ""} ${ready ? "three" : own ? "pair" : ""}" data-act="buy" data-i="${i}" data-h="u:${k}:1">
+  return `<button class="card ${COSTCOL[d.cost]} ${h.gold < shopCost(h, k) ? "poor" : ""} ${ready ? "three" : own ? "pair" : ""}" data-act="buy" data-i="${i}" data-h="u:${k}:1">
     <img src="${art(k)}" alt="" draggable="false">
     <span class="info" data-act="info" data-k="${k}" aria-label="About ${esc(d.name)}">i</span>
     <span class="tr">${ti(d.co)} ${ti(d.st)}</span>
-    <b>${esc(d.name)}</b><span class="cost">● ${d.cost}</span><span class="wide-only ctr">${ti(d.co)} ${TR[d.co].n}<br>${ti(d.st)} ${TR[d.st].n}</span><span class="wide-only cab">✦ ${esc(ABIL[k].n)}</span>${label ? `<span class="own">${label}</span>` : ""}</button>`;
+    <b>${esc(d.name)}</b><span class="cost">● ${shopCost(h, k)}${shopCost(h, k) < d.cost ? `<s>${d.cost}</s>` : ""}</span><span class="wide-only ctr">${ti(d.co)} ${TR[d.co].n}<br>${ti(d.st)} ${TR[d.st].n}</span><span class="wide-only cab">✦ ${esc(ABIL[k].n)}</span>${label ? `<span class="own">${label}</span>` : ""}</button>`;
 }
 function selBar(h) {
   const u = getLoc(h, G.ui.sel);
@@ -2311,7 +2424,8 @@ function captainDetail(p) {
   const tc = countTraits(p);
   const act = Object.keys(tc).filter((k) => tierOf(k, tc[k]) >= 0);
   return `<div class="cd"><div class="cd-h"><img src="${art("cap_" + p.cap)}" alt=""><div><h3>${p.human ? "You" : esc(p.name)}</h3><p class="sub">${p.alive ? `♥ ${p.hp} · Lv ${p.level}${p.human ? ` · ● ${p.gold}` : ""}` : "Out, " + ordinal(p.place)}</p></div></div>
-    ${p.ai ? `<p class="tip">Plays ${esc(TR[p.ai.co].full)}, leaning on ${esc(TR[p.ai.st].n)}.</p>` : ""}
+    ${CAPPOW[p.cap] ? `<div class="cd-pow"><b>${esc(CAPPOW[p.cap].n)}</b> ${esc(CAPPOW[p.cap].d)}</div>` : ""}
+    ${p.ai ? `<p class="tip">Plays ${esc(TR[p.ai.co].full)}, leaning on ${esc(TR[p.ai.st].n)}. ${esc(CAPAI[p.cap].how[0].toUpperCase() + CAPAI[p.cap].how.slice(1))}.</p>` : ""}
     <div class="cd-tr">${act.map((k) => `<span class="tt ${TR[k].co ? k : ""}">${ti(k)} ${esc(TR[k].n)} ${tc[k]}</span>`).join("") || `<span class="tip">No traits active.</span>`}</div>
     <div class="cd-b">${p.board.filter(Boolean).map((u) => `<div class="mini-u ${COSTCOL[UD(u.key).cost]} have"><img src="${art(u.key)}" alt=""><span>${STARS[u.star]} ${esc(UD(u.key).name)}${u.items.length ? " · " + u.items.length + "✦" : ""}</span></div>`).join("")}</div>
     <p class="tip">Last fights: ${p.hist.slice(-8).map((r) => `<i class="r${r}">${r}</i>`).join("") || "none yet"}</p></div>`;
@@ -2514,7 +2628,7 @@ function onClick(e) {
     case "trait": return traitSheet(a.dataset.k);
     case "scout": { const id = +a.dataset.id; G.ui.scout = id === 0 || G.ui.scout === id || (G.opp?.p && G.opp.p.id === id) ? null : id; break; }
     case "unscout": G.ui.scout = null; break;
-    case "buy": if (e.target.closest(".info")) return; if (!buy(h, +a.dataset.i)) toast(h.gold < UD(h.shop[+a.dataset.i] || "rusk").cost ? "Not enough gold." : "Your bench is full."); break;
+    case "buy": if (e.target.closest(".info")) return; if (!buy(h, +a.dataset.i)) toast(h.gold < shopCost(h, h.shop[+a.dataset.i] || "rusk") ? "Not enough gold." : "Your bench is full."); break;
     case "sell": { const loc = a.dataset.loc; sell(h, loc.split(":")[0], +loc.split(":")[1]); G.ui.sel = null; closeSheet(); break; }
     case "item": { const i = +a.dataset.i; if (G.ui.item === i) G.ui.item = null; else if (G.ui.item != null && isComp(h.items[G.ui.item]) && isComp(h.items[i])) combineItems(G.ui.item, i); else { G.ui.item = i; G.ui.sel = null; } break; }
     case "iinfo": return itemSheet(G.ui.item);
@@ -2540,9 +2654,9 @@ function onClick(e) {
 function captainPick() {
   setScreen("pick");
   const dsel = LS.get("diff", 1);
-  app().innerHTML = `<section class="pick"><small>Choose your captain</small><h2>Who sits at the table?</h2><p class="lede">Your captain is only a face here. The other seven become your rivals.</p>
+  app().innerHTML = `<section class="pick"><small>Choose your captain</small><h2>Who sits at the table?</h2><p class="lede">Every captain brings a power from their story. Seven others sit down as your rivals, each with their own power and their own way of playing.</p>
     <div class="diffs">${DIFF.map((d, i) => `<button class="diff ${i === dsel ? "on" : ""}" data-act="diff" data-i="${i}"><b>${esc(d.n)}</b><span>${esc(d.d)}</span></button>`).join("")}</div>
-    <div class="caps">${Object.entries(CAPS).map(([k, n]) => `<button class="cap" data-act="cap" data-k="${k}"><img src="${art("cap_" + k)}" alt=""><span>${esc(n)}</span></button>`).join("")}</div>
+    <div class="caps capsp">${COS.map((co) => `<div class="capco"><h3 class="co-${co}">${ti(co)} ${esc(TR[co].full)}</h3>${Object.keys(CAPS).filter((k) => CAPAI[k].co === co).map((k) => `<button class="cap" data-act="cap" data-k="${k}"><img src="${art("cap_" + k)}" alt=""><span class="cap-t"><b>${esc(CAPS[k])}</b><em>${esc(CAPPOW[k].n)}</em><small>${esc(CAPPOW[k].d)}</small></span></button>`).join("")}</div>`).join("")}</div>
     <button class="ghostbtn" data-act="title">Back</button></section>`;
 }
 function beginGame(cap) {
@@ -2586,13 +2700,14 @@ function showEnd() {
     rec.hist = [{ place: h.place, cap: h.cap, round: rlabel(), diff: G.diff ?? 1, traits: tr, board: h.board.filter(Boolean).map((u) => u.key + ":" + u.star), date: new Date().toISOString().slice(0, 10) }, ...(rec.hist || [])].slice(0, 20);
     LS.set("record", rec);
     G.xpGain = achGameEnd(h);
+    G.league = leagueRecord();
     LS.del("run");
   }
   const lines = { 1: "Reiner closes the book. “Last one standing. I'll remember the name, even if the road won't.”", 2: "“Second,” says Reiner. “On this road that's another word for dead, but a proud one.”", 3: "“Third. Not bad, captain. Not enough.”", 4: "“Fourth. You'll be back. Everybody comes back.”" };
   closeSheet();
   setScreen("end");
   const s = getStats(), L = xpLevel(s.xp), newA = (G.achNew || []).map((id) => ACHI[id]).filter(Boolean);
-  const extra = `<p class="end-xp">+${G.xpGain || 0} XP · level ${L.lv} <i class="pf-bar"><s style="width:${L.cur / 10}%"></s></i></p>${recapHTML(h)}${newA.length ? `<div class="end-ach"><small>Unlocked this game</small>${newA.map((a) => `<span>${achSeal(a, true)}<b>${esc(a.n)}</b></span>`).join("")}</div>` : ""}`;
+  const extra = `<p class="end-xp">+${G.xpGain || 0} XP · level ${L.lv} <i class="pf-bar"><s style="width:${L.cur / 10}%"></s></i></p>${leagueLine(G.league)}${recapHTML(h)}${newA.length ? `<div class="end-ach"><small>Unlocked this game</small>${newA.map((a) => `<span>${achSeal(a, true)}<b>${esc(a.n)}</b></span>`).join("")}</div>` : ""}`;
   app().innerHTML = `<section class="end"><small>${rlabel()} · the table is cleared</small><h1>${ordinal(h.place)}</h1><p class="lede">${lines[h.place] || "Reiner draws a line through your company's name. “Again,” he says. “It always goes again.”"}</p>
     ${extra}<div class="endboard">${h.board.filter(Boolean).map((u) => `<div class="mini-u ${COSTCOL[UD(u.key).cost]} have"><img src="${art(u.key)}" alt=""><span>${STARS[u.star]} ${esc(UD(u.key).name)}</span></div>`).join("")}</div>
     <ol class="standings">${G.players.slice().sort((a, b) => a.place - b.place).map((p) => `<li class="${p.human ? "me" : ""}"><b>${ordinal(p.place)}</b><img src="${art("cap_" + p.cap)}" alt=""><span>${esc(p.name)}${p.ai ? ` <small>${TR[p.ai.co].n} · ${TR[p.ai.st].n}</small>` : ""}</span></li>`).join("")}</ol>
@@ -2610,7 +2725,9 @@ function helpModal() {
     <p><b>In a fight.</b> Attacks can critically strike (yellow numbers with a “!”). Wounded units heal a third less; Sundered units lose 30% of their Armor. Each tick on a health bar is 250 Health. From 20 seconds the bells ring: every blow lands harder and healing is halved, so fights end.</p>
     <p><b>Trinkets.</b> Creep rounds (x-7) drop components. Two components on one unit, or dropped on each other in the trinket row, become a trinket with one clear job (damage, speed, anti-heal, tank and so on). Tap one to see what it makes. The Bog Wyrm drops Reiner's Pincers (take a unit's trinkets back) and the Bell-Eater the Smith's Hammer (reforge them).</p>
     <p><b>Pacts and the Black Wagon.</b> At 2-1 you choose a silver pact, at 3-2 a gold one, at 4-2 a prismatic one that can turn the game. At every x-4 the Black Wagon offers a free unit carrying a component.</p>
+    <p><b>Captains.</b> Each of the twelve captains has a power from their story: yours, and every rival's. Rivals also play their own way: Hettie rolls early for cheap units, Greta plays the economy, Tariq spreads out. Point at a captain to see theirs.</p>
     <p><b>The rivals.</b> Choose how sharp they play when you pick your captain: green recruits, seasoned captains or hardened veterans.</p>
+    <p><b>The league.</b> Every game counts for the eight captains at the table: 8 points for 1st down to 1 for 8th. Ten games make a season, and the champion's name goes above the fire.</p>
     <p><b>Moving units.</b> Drag, or tap a unit and then tap where it should go. Drag a unit onto the shop to sell it.</p></div>`);
 }
 function recordModal() {
@@ -2729,6 +2846,7 @@ const ACH = [
   ["games10", "coll", "A Regular", "Play 10 games.", "scroll", "bronze"],
   ["games50", "coll", "Part of the Furniture", "Play 50 games.", "scroll", "gold", "Regular at the Boar"],
   ["wins10", "coll", "Ten Crowns", "Win 10 games.", "crown", "gold"],
+  ["champion", "coll", "Champion of the Boar", "Win a league season.", "crown", "red", "Champion of the Boar"],
 ].map(([id, c, n, d, i, s, t]) => ({ id, c, n, d, i, s, t }));
 const ACHI = Object.fromEntries(ACH.map((a) => [a.id, a]));
 const TOP_TIER = { wings: ["wings", 6], plague: ["plague", 6], forsaken: ["forsaken", 6], beasts: ["beasts", 6], iron: ["iron", 4], drill: ["drill", 4], blood: ["blood", 3] };
@@ -2899,7 +3017,7 @@ function myTitle() { const pr = getProfile(), t = titlesEarned(); return pr.titl
 function setScreen(name) { document.body.dataset.screen = name; if (name !== "game") document.body.dataset.scene = ""; }
 function metaNav(active) {
   return `<header class="metanav"><button class="mn-back" data-act="title" aria-label="Back to the start">‹</button><b>The War Table</b>
-    <nav>${[["profile", "Profile"], ["achs", "Achievements"]].map(([k, n]) => `<button class="${k === active ? "on" : ""}" data-act="${k}">${n}</button>`).join("")}</nav></header>`;
+    <nav>${[["league", "League"], ["profile", "Profile"], ["achs", "Achievements"]].map(([k, n]) => `<button class="${k === active ? "on" : ""}" data-act="${k}">${n}</button>`).join("")}</nav></header>`;
 }
 function runInfo() {
   const o = LS.get("run", null);
@@ -2926,6 +3044,7 @@ function titleScreen() {
       ${run ? `<button class="st-cont" data-act="cont"><img src="${art("cap_" + run.h.cap)}" alt=""><span class="sc-t"><b>Continue <em>round ${run.round}</em></b><small>${esc(CAPS[run.h.cap] || "")} · ♥ ${run.h.hp} · ● ${run.h.gold} · level ${run.h.level} · ${ordinal(run.rank)} of ${run.left} left</small><span class="sc-b">${run.board.map((u) => `<img src="${art(u.key)}" alt="">`).join("")}</span></span><span class="sc-go">›</span></button>` : ""}
       <button class="st-new" data-act="new">New game</button>
       <div class="st-grid">
+        <button class="st-lg" data-act="league">League <em>${leagueStartTag()}</em></button>
         <button data-act="profile">Profile <em>Lv ${L.lv}</em></button>
         <button data-act="achs">Achievements <em>${achCount()} / ${ACH.length}</em></button>
         <button data-act="help">How to play</button>
@@ -2936,6 +3055,7 @@ function titleScreen() {
     ${nx ? `<button class="st-next" data-act="achs">${achSeal(nx.a, true)}<span><b>Next achievement: ${esc(nx.a.n)}</b><small>${esc(nx.a.d)} · ${esc(nx.p[2])}</small></span></button>` : ""}
   </section>`;
 }
+function leagueStartTag() { const L = getLeague(), r = leagueRows(L).findIndex((x) => x.k === "you") + 1; return `season ${L.season} · ${L.game ? ordinal(r) + " · " : ""}game ${L.game} of ${SEASON_LEN}`; }
 function settingsModal() {
   const lv = fxLevel(), set = fxSet != null;
   modal(`<div class="help"><h2>Settings</h2>
@@ -3029,6 +3149,8 @@ function achScreen() {
 function metaAct(act, a) {
   switch (act) {
     case "profile": return profileScreen(), true;
+    case "league": return leagueScreen(), true;
+    case "lgcap": return capModal(a.dataset.k), true;
     case "achs": return achScreen(), true;
     case "achcat": achCat = a.dataset.k; return achScreen(), true;
     case "settings": return settingsModal(), true;
@@ -3091,6 +3213,93 @@ function recapHTML(h) {
       ${lines.map((l) => `<image href="${art("cap_" + l.p.cap)}" x="${(l.x - 9).toFixed(1)}" y="${(l.y - 9).toFixed(1)}" width="18" height="18" style="clip-path: circle(50%)" class="${l.me ? "" : "rc-face"}"/>`).join("")}
     </svg>
     <div class="rc-nums"><span><b>${wins}</b> of ${fights} fights won</span><span><b>${best}</b> longest win streak</span><span><b>${G.goldMax || 0}</b> most gold held</span><span><b>${G.rolls || 0}</b> rerolls</span></div></div>`;
+}
+
+/* ── the league: seasons of 10 games for you and the twelve captains ── */
+const SEASON_LEN = 10;
+function getLeague() { return Object.assign({ season: 1, game: 0, table: {}, champs: [], life: {}, h2h: {} }, LS.get("league", {})); }
+function leagueGames() { const L = getLeague(), o = {}; for (const [k, r] of Object.entries(L.table)) o[k] = r.g; return o; }
+function leagueRows(L) {
+  const keys = ["you", ...Object.keys(CAPS)];
+  return keys.map((k) => ({ k, ...(L.table[k] || { g: 0, pts: 0, w: 0, t4: 0, sum: 0, form: [] }) }))
+    .sort((a, b) => b.pts - a.pts || (a.g ? a.sum / a.g : 9) - (b.g ? b.sum / b.g : 9) || b.g - a.g);
+}
+const leagueName = (k) => (k === "you" ? myName() : CAPS[k]);
+const leagueFace = (k) => art("cap_" + (k === "you" ? myPortrait() : k));
+// after a game: points for everyone at the table, the captains' own records, and your record against each of them
+function leagueRecord() {
+  const L = getLeague(), before = L.game > 0 ? leagueRows(L).findIndex((r) => r.k === "you") + 1 : 0;
+  let gain = 0;
+  for (const p of G.players) {
+    const k = p.human ? "you" : p.cap, place = p.place || 8, pts = 9 - place;
+    const t = (L.table[k] = L.table[k] || { g: 0, pts: 0, w: 0, t4: 0, sum: 0, form: [] });
+    t.g++; t.pts += pts; t.sum += place; if (place === 1) t.w++; if (place <= 4) t.t4++; t.form = [place, ...t.form].slice(0, 5);
+    if (p.human) { gain = pts; continue; }
+    const l = (L.life[k] = L.life[k] || { g: 0, w: 0, t4: 0, sum: 0, best: null });
+    l.g++; l.sum += place; if (place === 1) l.w++; if (place <= 4) l.t4++;
+    if (!l.best || place < l.best.place) l.best = { place, board: p.board.filter(Boolean).map((u) => u.key + ":" + u.star), date: new Date().toISOString().slice(0, 10) };
+    const hh = (L.h2h[k] = L.h2h[k] || { above: 0, below: 0 });
+    if (human().place < place) hh.above++; else hh.below++;
+  }
+  L.game++;
+  const rows = leagueRows(L), rank = rows.findIndex((r) => r.k === "you") + 1;
+  let ended = null;
+  if (L.game >= SEASON_LEN) {
+    ended = { season: L.season, champ: rows[0].k, pts: rows[0].pts, you: rank };
+    L.champs = [{ season: L.season, k: rows[0].k, name: leagueName(rows[0].k), pts: rows[0].pts, face: rows[0].k === "you" ? myPortrait() : rows[0].k }, ...L.champs].slice(0, 30);
+    L.season++; L.game = 0; L.table = {};
+    if (rows[0].k === "you") achUnlock("champion");
+  }
+  LS.set("league", L);
+  return { gain, rank, before, season: ended ? ended.season : L.season, game: ended ? SEASON_LEN : L.game, ended };
+}
+function leagueLine(r) {
+  if (!r) return "";
+  if (r.ended) {
+    const c = r.ended.champ === "you" ? "You are" : esc(leagueName(r.ended.champ)) + " is";
+    return `<div class="lg-end"><small>Season ${r.ended.season} is over</small><b>${c} champion of the Boar</b><span>${r.ended.champ === "you" ? "Reiner pins your name above the fire." : `You finished ${ordinal(r.ended.you)}.`} A new season starts with your next game.</span></div>`;
+  }
+  return `<p class="lg-line">League · season ${r.season}, game ${r.game} of ${SEASON_LEN}: +${r.gain} points, you're <b>${ordinal(r.rank)}</b>${r.before && r.before !== r.rank ? (r.rank < r.before ? " ▲" : " ▼") : ""}</p>`;
+}
+function capStyleLine(k) {
+  const A = CAPAI[k];
+  return `Plays ${TR[A.co].full}${A.st[0] === A.st[1] ? `, built on ${TR[A.st[0]].n}` : `, with ${TR[A.st[0]].n} or ${TR[A.st[1]].n}`}. ${A.how[0].toUpperCase() + A.how.slice(1)}.`;
+}
+function leagueScreen() {
+  setScreen("league"); closeSheet(); closeModal();
+  const L = getLeague(), rows = leagueRows(L);
+  const formChip = (p) => `<i style="--c:${PLACECOL(p)}">${p}</i>`;
+  app().innerHTML = `<section class="meta">${metaNav("league")}
+  <div class="lg">
+    <div class="lg-main">
+      <div class="ac-head"><div><h1>The League</h1><p>Every game you play counts for the eight captains at the table. Ten games make a season.</p></div>
+        <div class="ac-sum"><div><span>Season <b>${L.season}</b> · game ${L.game} of ${SEASON_LEN}</span></div><i class="pf-bar"><s style="width:${(L.game / SEASON_LEN) * 100}%"></s></i></div></div>
+      <div class="lg-table" role="table" aria-label="League table">
+        <div class="lg-r lg-hd" role="row"><span>#</span><span>Captain</span><span title="Games">G</span><span title="Wins">W</span><span title="Top four">Top 4</span><span title="Average place">Avg</span><span>Last 5</span><span title="Points">Pts</span></div>
+        ${rows.map((r, i) => `<button class="lg-r ${r.k === "you" ? "me" : ""}" role="row" data-act="lgcap" data-k="${r.k}">
+          <span class="lg-n">${i + 1}</span><span class="lg-c"><img src="${leagueFace(r.k)}" alt=""><b>${esc(leagueName(r.k))}</b>${r.k === "you" ? `<em>you</em>` : `<small>${esc(CAPPOW[r.k].n)}</small>`}</span>
+          <span>${r.g}</span><span>${r.w}</span><span>${r.t4}</span><span>${r.g ? (r.sum / r.g).toFixed(1) : "–"}</span><span class="lg-f">${r.form.map(formChip).join("")}</span><span class="lg-p">${r.pts}</span></button>`).join("")}
+      </div>
+      <p class="pf-note">Points: 8 for 1st down to 1 for 8th. Ties go to the better average place. Captains who've played fewer games this season get the next seats at the table.</p>
+    </div>
+    <aside class="ac-side">
+      <section class="pf-card"><h2>Champions of the Boar</h2>${L.champs.length ? L.champs.map((c) => `<div class="pf-row"><img src="${art("cap_" + c.face)}" alt=""><div><b>${esc(c.name)}</b><small>Season ${c.season} · ${c.pts} points</small></div></div>`).join("") : `<p class="pf-empty">No season finished yet. The first champion's name goes above the fire.</p>`}</section>
+      <section class="pf-card"><h2>Your rivals</h2>${Object.keys(L.h2h).length ? Object.entries(L.h2h).sort((a, b) => b[1].above + b[1].below - (a[1].above + a[1].below)).slice(0, 6).map(([k, h]) => `<button class="pf-row lg-h2h" data-act="lgcap" data-k="${k}"><img src="${art("cap_" + k)}" alt=""><div><b>${esc(CAPS[k])}</b><small>You finished above them ${h.above} of ${h.above + h.below}</small></div></button>`).join("") : `<p class="pf-empty">Play a game and your record against each captain shows here.</p>`}</section>
+    </aside>
+  </div></section>`;
+}
+function capModal(k) {
+  const L = getLeague();
+  if (k === "you") return profileScreen();
+  const l = L.life[k], h = L.h2h[k], t = L.table[k], P = CAPPOW[k];
+  modal(`<div class="help capm"><div class="capm-h"><img src="${art("cap_" + k)}" alt=""><div><h2>${esc(CAPS[k])}</h2><p class="capm-co">${esc(TR[CAPAI[k].co].full)}</p></div></div>
+    <div class="capm-pow"><b>${esc(P.n)}</b><p>${esc(P.d)}</p></div>
+    <p class="capm-style">${esc(capStyleLine(k))}</p>
+    <div class="pf-stats">${[[l ? l.g : 0, "games against you"], [l ? l.w : 0, "wins", "gold"], [l && l.g ? Math.round((l.t4 / l.g) * 100) + "%" : "–", "top four"], [l && l.g ? (l.sum / l.g).toFixed(1) : "–", "average place"]].map(([v, x, c]) => `<div class="pf-stat"><b class="${c || ""}">${v}</b><span>${x}</span></div>`).join("")}</div>
+    ${h ? `<p class="capm-h2h">You've finished above ${esc(CAPS[k].split(" ")[0] === "Old" || CAPS[k].split(" ")[0] === "Mother" || CAPS[k].split(" ")[0] === "Brother" || CAPS[k].split(" ")[0] === "Sergeant" ? CAPS[k] : CAPS[k].split(" ")[0])} in <b>${h.above}</b> of ${h.above + h.below} games.</p>` : ""}
+    ${t ? `<p class="capm-h2h">This season: ${t.pts} points from ${t.g} game${t.g > 1 ? "s" : ""}.</p>` : ""}
+    ${l && l.best ? `<div class="capm-best"><small>Best finish: ${ordinal(l.best.place)}, ${esc(fmtDate(l.best.date))}</small><div class="pf-gb">${l.best.board.map((b) => { const [u, s] = b.split(":"); return U[u] ? `<span class="${COSTCOL[UD(u).cost]}"><img src="${art(u)}" alt="" title="${esc(UD(u).name)}">${+s > 1 ? `<em>${STARS[+s]}</em>` : ""}</span>` : ""; }).join("")}</div></div>` : ""}
+  </div>`);
 }
 
 /* ── 17. sound: every sound is made here with Web Audio, no files ──── */
