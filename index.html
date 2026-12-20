@@ -815,6 +815,17 @@ button.lg-r:hover { background: rgba(195, 154, 69, .07); }
 .echoline { margin: 6px 0; font: italic 14px var(--body); color: #b9d4ff; } .pan.insp .echoline { color: #3c5a86; }
 .wantline { margin: 6px 0; font-size: 13px; color: #ffb3a8; } .wantline b { color: #ffd0c8; } .pan.insp .wantline { color: #8e1f17; } .pan.insp .wantline b { color: #6d140e; }
 .bountyline { color: #ffd36b; } .bountyline b { color: #ffd36b; }
+/* the hover card: what you point at, with the full picture */
+#hovercard { position: fixed; left: 0; top: 0; z-index: 70; width: 380px; max-height: calc(100vh - 16px); overflow: hidden; padding: 14px 16px; box-sizing: border-box;
+  border-radius: 14px; border: 1px solid #6d5a3c; background: linear-gradient(#1f1812, #120e0b); box-shadow: 0 18px 40px rgba(0, 0, 0, .75), 0 0 0 1px rgba(0, 0, 0, .6);
+  color: #efe6d2; pointer-events: none; opacity: 0; transform: translateY(4px); transition: opacity .12s, transform .12s; visibility: hidden; }
+#hovercard.on { opacity: 1; transform: none; visibility: visible; }
+#hovercard .us-art img { aspect-ratio: 1.8; }
+#hovercard h3 { margin: 0 0 2px; font: 24px var(--serif); color: #f3e7cc; }
+#hovercard .abil { margin-top: 8px; }
+@media (max-width: 999px) { #hovercard { display: none; } }
+#hovercard button, #hovercard .acts, #hovercard .sheet-acts { display: none !important; }
+.mrow .m2 { display: block; margin-top: 2px; font-size: 11px; color: #8a7a62; } .mrow .m2 b { color: #c9b48a; font-weight: 600; }
 </style>
 </head>
 <body>
@@ -2098,6 +2109,7 @@ function render() {
   const fighting = G.phase === "fight";
   document.body.dataset.scene = r.st <= 2 ? "road" : r.st <= 4 ? "burning" : "abbey";
   document.body.dataset.screen = "game";
+  hideHoverCard();
   const vsP = G.opp?.p;
   app().innerHTML = `<div id="shell"><aside id="left">${leftPanel(h, tc)}</aside><div id="center">
   <header id="top">
@@ -2524,10 +2536,10 @@ function rightPanel(h) {
       <i class="hpbar"><em style="width:${Math.max(0, p.hp)}%"></em></i>
       <div class="cm">${p.alive ? `Lv ${p.level} · ${p.streak > 1 ? "W" + p.streak : p.streak < -1 ? "L" + -p.streak : "–"} ${topTraits(p)}` : "out"}</div></div></div>`).join("")}
     </section>
-    ${G.phase === "fight" ? `<section class="pan"><div id="meter">${meterHTML()}</div></section><section class="pan insp"><div id="inspector">${inspectorHTML()}</div></section>`
-      : `<section class="pan insp"><div id="inspector">${inspectorHTML()}</div></section><section class="pan"><div id="meter">${meterHTML()}</div></section>`}`;
+    <section class="pan"><div id="meter">${meterHTML()}</div></section><section class="pan insp"><div id="inspector">${inspectorHTML()}</div></section>`;
 }
-function inspectorHTML() {
+function inspectorHTML() { return roundOverview(); }
+function hoverHTML() {
   const hv = G?.ui?.hover;
   if (hv) {
     const [k, a, b, c, d] = hv.split(":");
@@ -2541,7 +2553,7 @@ function inspectorHTML() {
       if (k === "f" && G.sim) { const u = G.sim.f.find((x) => x.fid === +a); if (u) return fighterDetail(u, G.sim); }
     } catch (e) {}
   }
-  return roundOverview();
+  return "";
 }
 function roundOverview() {
   const h = human(), r = G.sched[G.ri];
@@ -2604,11 +2616,28 @@ function meterHTML() {
   const max = Math.max(1, ...rows.map((r) => r[mode]));
   const sorted = rows.slice().sort((a, b) => b[mode] - a[mode]).filter((r) => r.dealt + r.taken + r.healed > 0);
   return `<h4>${live ? "This fight" : "Last fight"}<span class="mtabs">${["dealt", "taken", "healed"].map((m) => `<button class="${m === mode ? "on" : ""}" data-act="meter" data-m="${m}">${{ dealt: "Dealt", taken: "Taken", healed: "Healed" }[m]}</button>`).join("")}</span></h4>
-    ${sorted.map((r) => `<div class="mrow ${r.alive ? "" : "dead"}"><img src="${art(r.art)}" alt=""><div><span>${r.cost ? STARS[r.star] + " " : ""}${esc(r.name)}<b>${r[mode]}</b></span><i class="${mode}"><em style="width:${(r[mode] / max) * 100}%"></em></i></div></div>`).join("")}`;
+    ${sorted.map((r) => `<div class="mrow ${r.alive ? "" : "dead"}"><img src="${art(r.art)}" alt=""><div><span>${r.cost ? STARS[r.star] + " " : ""}${esc(r.name)}<b>${r[mode]}</b></span><i class="${mode}"><em style="width:${(r[mode] / max) * 100}%"></em></i><small class="m2">${["dealt", "taken", "healed"].filter((m) => m !== mode).map((m) => `${{ dealt: "dealt", taken: "taken", healed: "healed" }[m]} <b>${r[m]}</b>`).join(" · ")}</small></div></div>`).join("")}`;
 }
+// the card that follows what you point at: the same picture and details as the unit sheet
+function showHoverCard() {
+  let c = $("#hovercard");
+  if (!c) { c = document.createElement("div"); c.id = "hovercard"; c.setAttribute("aria-hidden", "true"); document.body.appendChild(c); }
+  const el = G?.ui?.hoverEl, html = G?.ui?.hover && el && el.isConnected && !drag ? hoverHTML() : "";
+  if (!html) { c.classList.remove("on"); return; }
+  c.innerHTML = html; c.classList.add("on");
+  const r = el.getBoundingClientRect(), W = c.offsetWidth, H = c.offsetHeight, m = 10;
+  let x, y;
+  if (r.top > innerHeight * 0.58) { x = r.left + r.width / 2 - W / 2; y = r.top - H - m; } // shop cards and the bench: above
+  else { x = r.right + m; if (x + W > innerWidth - 8) x = r.left - m - W; y = r.top + r.height / 2 - H / 2; }
+  c.style.left = Math.round(Math.max(8, Math.min(innerWidth - W - 8, x))) + "px";
+  c.style.top = Math.round(Math.max(8, Math.min(innerHeight - H - 8, y))) + "px";
+}
+function hideHoverCard() { if (G?.ui) { G.ui.hover = null; G.ui.hoverEl = null; } const c = $("#hovercard"); if (c) c.classList.remove("on"); }
+document.addEventListener("mouseleave", hideHoverCard);
 function refreshPanels() {
   if (!isWide()) return;
   const i = $("#inspector"); if (i) i.innerHTML = inspectorHTML();
+  const c = $("#hovercard"); if (c && c.classList.contains("on") && G?.ui?.hover?.startsWith("f:")) c.innerHTML = hoverHTML();
   const m = $("#meter"); if (m) m.innerHTML = meterHTML();
 }
 let hoverRaf = 0;
@@ -2620,7 +2649,7 @@ document.addEventListener("mouseover", (e) => {
   G.ui.hover = h;
   G.ui.hoverEl = el;
   cancelAnimationFrame(hoverRaf);
-  hoverRaf = requestAnimationFrame(() => { const i = $("#inspector"); if (i) i.innerHTML = inspectorHTML(); });
+  hoverRaf = requestAnimationFrame(showHoverCard);
 });
 document.addEventListener("keydown", (e) => {
   if (!G || !G.ui || e.ctrlKey || e.metaKey || e.altKey || /input|textarea/i.test(e.target.tagName)) return;
@@ -2693,7 +2722,7 @@ function onDown(e) {
   if (G?.phase !== "plan" || $("#modal").classList.contains("open")) return;
   const t = e.target.closest("[data-loc], .item, .card[data-act=buy]");
   if (!t || e.target.closest(".info")) return;
-  drag = { t, x: e.clientX, y: e.clientY, moved: false, id: e.pointerId };
+  drag = { t, x: e.clientX, y: e.clientY, moved: false, id: e.pointerId }; hideHoverCard();
 }
 function onMove(e) {
   if (!drag || e.pointerId !== drag.id) return;
