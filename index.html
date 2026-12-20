@@ -806,6 +806,15 @@ button.lg-r:hover { background: rgba(195, 154, 69, .07); }
 .stop-o:hover:not(:disabled) { border-color: var(--gold); filter: brightness(1.12); }
 .stop-o b { font: 16px var(--serif); color: #f3e7cc; } .stop-o span { font-size: 12px; color: #d9cbab; }
 .stop.drag .stop-o b { color: #ffb3a8; }
+/* echo, Reiner's list, grudges */
+.caprow.echo img, .rival.echo img { filter: grayscale(.7) sepia(.2) hue-rotate(180deg) brightness(1.1); box-shadow: 0 0 10px rgba(140, 190, 255, .55); }
+.caprow.echo .cn b { color: #b9d4ff; font-style: italic; }
+.wanted { margin-left: 6px; padding: 0 6px; border-radius: 4px; background: #5c1d16; border: 1px solid #c8463c; color: #ffd0c8; font: 700 11px/16px var(--sans); }
+.rival.wanted img { box-shadow: 0 0 0 2px #c8463c, 0 0 10px rgba(200, 70, 60, .8); }
+.grudge { margin-left: 6px; color: #e0574a; font-size: 9px; letter-spacing: 1px; }
+.echoline { margin: 6px 0; font: italic 14px var(--body); color: #b9d4ff; } .pan.insp .echoline { color: #3c5a86; }
+.wantline { margin: 6px 0; font-size: 13px; color: #ffb3a8; } .wantline b { color: #ffd0c8; } .pan.insp .wantline { color: #8e1f17; } .pan.insp .wantline b { color: #6d140e; }
+.bountyline { color: #ffd36b; } .bountyline b { color: #ffd36b; }
 </style>
 </head>
 <body>
@@ -1135,11 +1144,19 @@ function newGame(capKey, seed, diff = 1) {
   G.players.push(mkPlayer("You", capKey, true));
   // the league seats the captains who have played least this season, so everyone gets their games
   const seen = typeof leagueGames === "function" ? leagueGames() : {};
-  const rivals = shuffle(Object.keys(CAPS).filter((c) => c !== capKey)).sort((a, b) => (seen[a] || 0) - (seen[b] || 0)).slice(0, 7);
+  const echo = typeof getEcho === "function" ? getEcho() : null;
+  const rivals = shuffle(Object.keys(CAPS).filter((c) => c !== capKey)).sort((a, b) => (seen[a] || 0) - (seen[b] || 0)).slice(0, echo ? 6 : 7);
   for (const c of rivals) {
     const p = mkPlayer(CAPS[c], c, false);
     const A = CAPAI[c], D = DIFF[diff];
     p.ai = { co: A.co, st: pick(A.st), lvl: A.lvl, keep: A.keep, skill: D.skill[0] + R() * (D.skill[1] - D.skill[0]), rollAt: Math.max(3, A.roll - (diff === 2 ? 1 : 0)) };
+    G.players.push(p);
+  }
+  // the loop remembers: your last game sits down as a rival, playing the way you did
+  if (echo) {
+    const p = mkPlayer(echo.name, echo.cap, false), D = DIFF[diff];
+    p.echo = { place: echo.place, round: echo.round, date: echo.date };
+    p.ai = { co: echo.co, st: echo.st, lvl: 0, keep: 40, skill: D.skill[1], rollAt: 4, want: echo.keys };
     G.players.push(p);
   }
   for (const p of G.players) capStart(p);
@@ -1699,6 +1716,7 @@ function aiScore(p, k) {
   const ones = own.filter((u) => u.star === 1).length;
   if (ones === 1) s += 3.5; if (ones >= 2) s += 7; if (own.some((u) => u.star === 2)) s += 2;
   if (d.co === ai.co) s += 2.5; if (d.st === ai.st) s += 2;
+  if (ai.want && ai.want.includes(k)) s += 2.5; // the echo goes for the units you ended with last time
   const tc = countTraits(p); if (tc[d.st]) s += 0.6; if (tc[d.co]) s += 0.6;
   s += (R() - 0.5) * 3 * (1 - ai.skill);
   return s;
@@ -1898,6 +1916,7 @@ function startRound(first) {
     if (r.road) aiRoad(p);
     aiPlan(p);
   }
+  if (r.n === 1 && r.st >= 2) putOnList();
   ACHN("round");
   // pairings
   pairUp();
@@ -1922,6 +1941,14 @@ function takeWagon(p, o) {
   else p.gold += UD(o.key).cost;
   p.items.push(o.item);
 }
+/* ── Reiner's list: each stage one rival is wanted, with a bounty for beating them ── */
+const bounty = () => 4 + stage();
+function putOnList() {
+  const h = human();
+  const cands = alivePlayers().filter((p) => !p.human).sort((a, b) => b.hp - a.hp || b.level - a.level).slice(0, 3);
+  G.wanted = cands.length ? pick(cands).id : null;
+  G.wantedNew = G.wanted != null && h.alive;
+}
 function pairUp() {
   const r = G.sched[G.ri];
   // pairs are [a, b, ghost]; a is always side 0 of the fight. The human's pair comes first.
@@ -1933,6 +1960,9 @@ function pairUp() {
     ps.splice(ps.indexOf(h), 1);
     // avoid meeting the same rival twice in a row when we can
     let j = ps.findIndex((x) => x.id !== h.last);
+    // Reiner's wanted rival turns up more often
+    const w = ps.findIndex((x) => x.id === G.wanted && x.id !== h.last);
+    if (w >= 0 && R() < 0.4) j = w;
     if (j < 0) j = 0;
     const o = ps.splice(j, 1)[0];
     if (o) G.pairs.push([h, o, false]);
@@ -1981,11 +2011,17 @@ function resolveRound(humanSim) {
     G.pairs.forEach(([A, B, ghost], i) => {
       const sim = i === 0 && A.human && humanSim ? humanSim : runFight(A, B, false).runAll();
       const w = sim.winner;
-      const dA = w === 0 ? 0 : lossDamage(sim, 0), dB = w === 1 ? 0 : lossDamage(sim, 1);
+      let dA = w === 0 ? 0 : lossDamage(sim, 0), dB = w === 1 ? 0 : lossDamage(sim, 1), paid = 0, price = 0;
+      if (A.human && !ghost) {
+        // the bounty for Reiner's wanted rival; a grudge for everyone you beat
+        if (w === 0 && B.id === G.wanted) { paid = bounty(); A.gold += paid; G.bounties = (G.bounties || 0) + 1; ACHN("bounty"); }
+        if (w === 0) B.grudge = (B.grudge || 0) + 1;
+        if (w === 1 && (B.grudge || 0) >= 3) { price = 4; dA += price; B.grudge = 0; }
+      }
       apply(A, w === 0 ? true : w === 1 ? false : null, dA, B);
       A.gold += sim.goldEarned[0] || 0;
       if (!ghost) { apply(B, w === 1 ? true : w === 0 ? false : null, dB, A); B.gold += sim.goldEarned[1] || 0; }
-      if (A.human) results.push({ won: w === 0 ? true : w === -1 ? null : false, dmg: dA, opp: B });
+      if (A.human) results.push({ won: w === 0 ? true : w === -1 ? null : false, dmg: dA, opp: B, bounty: paid, price });
     });
   }
   // eliminations
@@ -2076,7 +2112,7 @@ function render() {
     <div class="stat lv" title="Level and XP">Lv <b>${h.level}</b><i><em style="width:${h.level >= MAXLV ? 100 : (h.xp / XPNEED[h.level]) * 100}%"></em></i><small>${h.level >= MAXLV ? "max" : h.xp + "/" + XPNEED[h.level]}</small></div>
   </header>
   <nav id="rivals">${G.players.slice().sort((a, b) => (b.alive - a.alive) || b.hp - a.hp).map((p) => `
-    <button class="rival ${p.alive ? "" : "out"} ${p.human ? "me" : ""} ${opp?.p === p ? "opp" : ""}" data-act="scout" data-id="${p.id}" title="${esc(p.name)}">
+    <button class="rival ${p.alive ? "" : "out"} ${p.human ? "me" : ""} ${opp?.p === p ? "opp" : ""} ${p.echo ? "echo" : ""} ${p.alive && p.id === G.wanted ? "wanted" : ""}" data-act="scout" data-id="${p.id}" title="${esc(p.name)}${p.id === G.wanted ? " · on Reiner's list" : ""}">
       <img src="${art("cap_" + p.cap)}" alt=""><span>${p.alive ? p.hp : ordinal(p.place)}</span></button>`).join("")}
   </nav>
   <div id="traits">${traitChips(tc)}</div>
@@ -2346,7 +2382,8 @@ function showResult() {
   modal(`<div class="result ${res.won === true ? "won" : "lost"}">
     <small>${rlabel()} · ${G.opp?.pve ? esc(PVE[G.opp.pve].name) : "against " + esc(res.opp?.name || "")}</small>
     <h2>${title}</h2>
-    ${res.dmg ? `<p class="dmg">You lose <b>${res.dmg}</b> Health · ♥ ${Math.max(0, h.hp)}</p>` : ""}
+    ${res.dmg ? `<p class="dmg">You lose <b>${res.dmg}</b> Health · ♥ ${Math.max(0, h.hp)}${res.price ? ` (${res.price} of it the price on your head)` : ""}</p>` : ""}
+    ${res.bounty ? `<p class="bountyline">☠ Reiner pays the bounty: <b>+${res.bounty} gold</b></p>` : ""}
     ${loot || res.gold ? `<div class="loot">${loot}${res.gold ? `<span class="lootit gold">● ${res.gold}</span>` : ""}</div>` : ""}
     <p class="reiner">${line}</p>
     ${G.log.length ? `<p class="out">${G.log.splice(0).map(esc).join("<br>")}</p>` : ""}
@@ -2358,6 +2395,7 @@ function nextRound() {
   G.ri++;
   startRound();
   const h = human(); if (h.paidDebt) toast(`Draghul's interest: −${h.paidDebt} Health`);
+  if (G.wantedNew) { G.wantedNew = false; const wp = G.players[G.wanted]; if (wp) setTimeout(() => toast(`Reiner adds ${wp.name} to his list: ${bounty()} gold if you beat them this stage`), h.paidDebt ? 1900 : 0); }
 }
 
 /* ── sheets and modals ── */
@@ -2476,12 +2514,14 @@ function topTraits(p) {
   return Object.keys(tc).filter((k) => tierOf(k, tc[k]) >= 0).sort((a, b) => tierOf(b, tc[b]) - tierOf(a, tc[a]) || tc[b] - tc[a]).slice(0, 3)
     .map((k) => `<span class="tt ${TR[k].co ? k : ""}">${ti(k)} ${tc[k]}</span>`).join("");
 }
+// a rival's grudge against you: three wins over them and they put a price on your head
+function grudgePips(p) { const g = Math.min(3, p.grudge || 0); return !p.human && p.alive && g ? `<small class="grudge" title="${g >= 3 ? "They've put a price on your head: if they beat you, you lose 4 more Health" : `Grudge ${g} of 3: beat them ${3 - g} more time${3 - g > 1 ? "s" : ""} and they put a price on your head`}">${"●".repeat(g)}${"○".repeat(3 - g)}</small>` : ""; }
 function rightPanel(h) {
   const opp = G.ui?.scout != null ? G.players[G.ui.scout] : G.opp?.p;
   const ps = G.players.slice().sort((a, b) => (b.alive - a.alive) || b.hp - a.hp || a.place - b.place);
   return `<section class="pan"><h4>Captains<small class="h4n">click one to see their field</small></h4>${ps.map((p, i) => `
-    <div class="caprow ${p.alive ? "" : "out"} ${p.human ? "me" : ""} ${opp === p ? "opp" : ""}" data-act="scout" data-id="${p.id}" data-h="p:${p.id}">
-      <img src="${art("cap_" + p.cap)}" alt=""><div class="cb"><div class="cn"><b>${p.human ? "You" : esc(p.name)}</b>${opp === p ? `<small class="vs">${G.ui?.scout != null ? "scouting" : "next"}</small>` : ""}<span>${p.alive ? p.hp : ordinal(p.place)}</span></div>
+    <div class="caprow ${p.alive ? "" : "out"} ${p.human ? "me" : ""} ${opp === p ? "opp" : ""} ${p.echo ? "echo" : ""}" data-act="scout" data-id="${p.id}" data-h="p:${p.id}">
+      <img src="${art("cap_" + p.cap)}" alt=""><div class="cb"><div class="cn"><b>${p.human ? "You" : esc(p.name)}</b>${p.alive && p.id === G.wanted ? `<small class="wanted" title="On Reiner's list: beat them this stage for ${bounty()} gold">☠ ${bounty()}</small>` : ""}${grudgePips(p)}${opp === p ? `<small class="vs">${G.ui?.scout != null ? "scouting" : "next"}</small>` : ""}<span>${p.alive ? p.hp : ordinal(p.place)}</span></div>
       <i class="hpbar"><em style="width:${Math.max(0, p.hp)}%"></em></i>
       <div class="cm">${p.alive ? `Lv ${p.level} · ${p.streak > 1 ? "W" + p.streak : p.streak < -1 ? "L" + -p.streak : "–"} ${topTraits(p)}` : "out"}</div></div></div>`).join("")}
     </section>
@@ -2508,7 +2548,8 @@ function roundOverview() {
   const h = human(), r = G.sched[G.ri];
   const coll = (x) => x.pve && x.st >= 2 && h.debt >= DEBT_COLLECT;
   const up = G.sched.slice(G.ri, G.ri + 8).map((x) => `<li class="${x === r ? "now" : ""} ${coll(x) ? "debtr" : ""}"><b>${x.st}-${x.n}</b><span>${x.pve ? "☠ " + esc(PVE[coll(x) ? "collect" : x.pve].name) : "⚔ a rival"}${x.pact ? " · ✦ pact" : ""}${x.wagon ? " · 🛒 Black Wagon" : ""}${x.road ? " · ⚑ the road" : ""}</span></li>`).join("");
-  return `<h4>Round ${rlabel()}</h4>${h.debt ? `<p class="debtline">☩ You owe Draghul <b>${h.debt}</b>. ${esc(debtNow(h))}</p>` : ""}<p class="lede small">${G.opp?.pve ? `${G.opp.pve === "collect" ? `Draghul has hired ${esc(collectors(h).hired)}'s company to collect, harder hitting and tougher. Beat them and the debt is gone.` : `Creeps: <b>${esc(PVE[G.opp.pve].name)}</b>. Win to take their loot.`}` : G.opp?.p ? `Next you fight <b>${esc(G.opp.p.name)}</b>, who has ${G.opp.p.hp} Health.` : ""}</p>
+  const wp = G.players.find((p) => p.id === G.wanted && p.alive);
+  return `<h4>Round ${rlabel()}</h4>${wp ? `<p class="wantline">☠ Reiner's list: <b>${esc(wp.name)}</b>. Beat them this stage for ${bounty()} gold.</p>` : ""}${h.debt ? `<p class="debtline">☩ You owe Draghul <b>${h.debt}</b>. ${esc(debtNow(h))}</p>` : ""}<p class="lede small">${G.opp?.pve ? `${G.opp.pve === "collect" ? `Draghul has hired ${esc(collectors(h).hired)}'s company to collect, harder hitting and tougher. Beat them and the debt is gone.` : `Creeps: <b>${esc(PVE[G.opp.pve].name)}</b>. Win to take their loot.`}` : G.opp?.p ? `Next you fight <b>${esc(G.opp.p.name)}</b>, who has ${G.opp.p.hp} Health.` : ""}</p>
     <ol class="sched">${up}</ol>
     <p class="tip">Point at anything to see what it does here.<br>Keys: <kbd>D</kbd> reroll · <kbd>F</kbd> level up · <kbd>E</kbd> sell the unit under the mouse · <kbd>W</kbd> move it between field and bench · <kbd>1</kbd>–<kbd>5</kbd> buy · <kbd>Space</kbd> fight</p>`;
 }
@@ -2532,6 +2573,9 @@ function captainDetail(p) {
   const tc = countTraits(p);
   const act = Object.keys(tc).filter((k) => tierOf(k, tc[k]) >= 0);
   return `<div class="cd"><div class="cd-h"><img src="${art("cap_" + p.cap)}" alt=""><div><h3>${p.human ? "You" : esc(p.name)}</h3><p class="sub">${p.alive ? `♥ ${p.hp} · Lv ${p.level}${p.human ? ` · ● ${p.gold}` : ""}` : "Out, " + ordinal(p.place)}</p></div></div>
+    ${p.echo ? `<p class="echoline">Your echo: the way you played last game (${esc(CAPS[p.cap] || "")}, ${ordinal(p.echo.place)} place). It goes for the units you finished with.</p>` : ""}
+    ${p.id === G.wanted && p.alive ? `<p class="wantline">☠ On Reiner's list: beat them this stage for ${bounty()} gold.</p>` : ""}
+    ${(p.grudge || 0) >= 3 ? `<p class="debtline">They've put a price on your head: if they beat you, you lose 4 more Health.</p>` : p.grudge ? `<p class="tip">Grudge against you: ${p.grudge} of 3.</p>` : ""}
     ${p.debt ? `<p class="debtline">☩ Owes Draghul ${p.debt}.</p>` : ""}
     ${CAPPOW[p.cap] ? `<div class="cd-pow"><b>${esc(CAPPOW[p.cap].n)}</b> ${esc(CAPPOW[p.cap].d)}</div>` : ""}
     ${p.ai ? `<p class="tip">Plays ${esc(TR[p.ai.co].full)}, leaning on ${esc(TR[p.ai.st].n)}. ${esc(CAPAI[p.cap].how[0].toUpperCase() + CAPAI[p.cap].how.slice(1))}.</p>` : ""}
@@ -2856,6 +2900,8 @@ function helpModal() {
     <p><b>Mana.</b> Units gain mana by attacking and being hit. A full blue bar casts their ability (the portrait glows blue just before). After a cast they gain no mana for a second.</p>
     <p><b>In a fight.</b> Attacks can critically strike (yellow numbers with a “!”). Wounded units heal a third less; Sundered units lose 30% of their Armor. Each tick on a health bar is 250 Health. From 20 seconds the bells ring: every blow lands harder and healing is halved, so fights end.</p>
     <p><b>Trinkets.</b> Creep rounds (x-7) drop components. Two components on one unit, or dropped on each other in the trinket row, become a trinket with one clear job (damage, speed, anti-heal, tank and so on). Tap one to see what it makes. The Bog Wyrm drops Reiner's Pincers (take a unit's trinkets back) and the Bell-Eater the Smith's Hammer (reforge them).</p>
+    <p><b>Reiner's list.</b> Each stage Reiner names one rival (☠). Beat them that stage and he pays a bounty. Rivals hold grudges: beat the same one three times and they put a price on your head, so their next win over you costs 4 more Health.</p>
+    <p><b>Your echo.</b> From your second game, one seat is taken by "you, last time": a ghost of your last game that plays your old captain, your old traits and goes for the units you finished with.</p>
     <p><b>Draghul's debt.</b> Draghul's pacts and some road choices put you in his debt (☩ at the top). From 3 you lose 1 Health a round, from 6 you lose 2, and at 10 his collectors take your next creep round: beat them and the debt is gone.</p>
     <p><b>The road.</b> At the start of stages 3 to 6 you pass two stops on the road and may stop at one: a surgeon, a card game, a shrine, Draghul's man and others. Each choice is a small gamble.</p>
     <p><b>Pacts and the Black Wagon.</b> At 2-1 you choose a silver pact, at 3-2 a gold one, at 4-2 a prismatic one that can turn the game. At every x-4 the Black Wagon offers a free unit carrying a component.</p>
@@ -2974,6 +3020,8 @@ const ACH = [
   ["survivor", "road", "By a Thread", "Win a game with 10 Health or less.", "heart", "gold"],
   ["onemore", "road", "One More at the Table", "Take the prismatic pact that adds a seat.", "table", "gold"],
   ["debtpaid", "road", "Paid in Full", "Beat Draghul's collectors.", "coin", "red", "Debt-Free"],
+  ["echo", "road", "Better Than Last Time", "Finish above your echo, the ghost of your last game.", "faces", "gold", "Unrepeated"],
+  ["bounty3", "road", "Bounty Hunter", "Collect three of Reiner's bounties in one game.", "coin", "gold", "Reiner's Hound"],
   ["tools", "road", "Second Thoughts", "Use Reiner's Pincers or the Smith's Hammer.", "tongs", "bronze"],
   ["seats12", "coll", "Twelve Seats", "Play a game with every captain.", "faces", "bronze"],
   ["everyface", "coll", "Every Face", "Finish top four with every captain.", "faces", "gold", "Keeper of the Back Table"],
@@ -3070,6 +3118,7 @@ function achNote(what, x) {
     if (x === "newrecruit") achUnlock("onemore");
   } else if (what === "tool") achUnlock("tools");
   else if (what === "debtpaid") achUnlock("debtpaid");
+  else if (what === "bounty") { if ((G.bounties || 0) >= 3) achUnlock("bounty3"); }
   else if (what === "fightstart") {
     const board = h.board.filter(Boolean), s = getStats(), tc = countTraits(h);
     if (h.level >= 9) achUnlock("level9");
@@ -3113,6 +3162,9 @@ function achGameEnd(h) {
     if ((h.pacts || []).includes("unbanded")) achUnlock("unbanded");
     if ((G.achLow || 0) <= -5) achUnlock("comeback");
   }
+  const ec = G.players.find((p) => p.echo);
+  if (ec && place < (ec.place || 9)) achUnlock("echo");
+  saveEcho(h);
   if (rec.games >= 10) achUnlock("games10");
   if (rec.games >= 50) achUnlock("games50");
   if (rec.wins >= 10) achUnlock("wins10");
@@ -3351,6 +3403,14 @@ function recapHTML(h) {
     <div class="rc-nums"><span><b>${wins}</b> of ${fights} fights won</span><span><b>${best}</b> longest win streak</span><span><b>${G.goldMax || 0}</b> most gold held</span><span><b>${G.rolls || 0}</b> rerolls</span></div></div>`;
 }
 
+/* ── the echo: your last game comes back as a rival ── */
+function getEcho() { const e = LS.get("echo", null); return e && e.keys && e.keys.length ? e : null; }
+function saveEcho(h) {
+  const tc = countTraits(h), act = (cos) => Object.entries(tc).filter(([t, n]) => TR[t] && !!TR[t].co === cos).sort((a, b) => b[1] - a[1])[0];
+  const co = act(true)?.[0] || "wings", st = act(false)?.[0] || CO_STYLES[co][0];
+  LS.set("echo", { name: myName() + ", last time", cap: h.cap, co, st, keys: [...new Set(h.board.filter(Boolean).map((u) => u.key))], place: h.place, round: rlabel(), date: new Date().toISOString().slice(0, 10) });
+}
+
 /* ── the league: seasons of 10 games for you and the twelve captains ── */
 const SEASON_LEN = 10;
 function getLeague() { return Object.assign({ season: 1, game: 0, table: {}, champs: [], life: {}, h2h: {} }, LS.get("league", {})); }
@@ -3367,6 +3427,7 @@ function leagueRecord() {
   const L = getLeague(), before = L.game > 0 ? leagueRows(L).findIndex((r) => r.k === "you") + 1 : 0;
   let gain = 0;
   for (const p of G.players) {
+    if (p.echo) continue; // your ghost isn't in the league
     const k = p.human ? "you" : p.cap, place = p.place || 8, pts = 9 - place;
     const t = (L.table[k] = L.table[k] || { g: 0, pts: 0, w: 0, t4: 0, sum: 0, form: [] });
     t.g++; t.pts += pts; t.sum += place; if (place === 1) t.w++; if (place <= 4) t.t4++; t.form = [place, ...t.form].slice(0, 5);
