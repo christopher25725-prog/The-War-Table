@@ -175,7 +175,7 @@ body.dragging .cell.mine::after { border-color: rgba(195, 154, 69, .5); }
 .card .tr { position: absolute; top: 3px; left: 3px; font-size: 11px; background: rgba(12, 11, 9, .75); border-radius: 5px; padding: 0 3px; }
 .card .info { position: absolute; top: 3px; right: 3px; width: 18px; height: 18px; border-radius: 50%; background: rgba(12, 11, 9, .8); font: italic 600 12px/18px var(--body); text-align: center; border: 1px solid var(--line); }
 .card .own { position: absolute; right: 3px; bottom: 3px; font-size: 9px; color: #ffd36b; }
-.card.pair { box-shadow: 0 0 0 1px #ffd36b inset; } .card.three { box-shadow: 0 0 10px rgba(255, 211, 107, .7); animation: glow 1.4s infinite alternate; }
+
 @keyframes glow { to { box-shadow: 0 0 18px rgba(255, 211, 107, .9); } }
 .card.poor { filter: grayscale(.7) brightness(.7); }
 #sell { display: none; position: fixed; left: 0; right: 0; bottom: 0; height: 150px; background: linear-gradient(transparent, rgba(163, 50, 42, .6)); color: #fff; font: 18px var(--serif); align-items: flex-end; justify-content: center; padding-bottom: 30px; z-index: 50; }
@@ -539,6 +539,17 @@ body.dragging #field.persp .cell.in.mine { background: rgba(60, 45, 22, .72); }
 @keyframes ultInR { 0% { transform: translateX(60%); opacity: 0; } 18% { transform: translateX(0); opacity: 1; } 75% { transform: translateX(-2%); opacity: 1; } 100% { transform: translateX(-30%); opacity: 0; } }
 @media (max-width: 999px) { .ult { height: 58px; top: 36%; padding: 0 5%; gap: 10px; } .ult img { height: 115%; } .ult b { font-size: 17px; white-space: nowrap; } .ult span { font-size: 12px; } }
 #fieldwrap { will-change: transform; }
+
+/* shop: gold beside the buttons, and cards you already own glow */
+.goldnow { flex: 0 0 auto; min-width: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 10px; border: 1px solid #8a6d3b; border-radius: 9px; background: radial-gradient(circle at 50% 30%, #3a2e1e, #1b1611); line-height: 1.1; }
+.goldnow b { font: 700 19px var(--sans); color: #ffd36b; text-shadow: 0 0 10px rgba(255, 211, 107, .45); white-space: nowrap; }
+.goldnow span { font-size: 10px; color: #c9b48a; white-space: nowrap; }
+#shop .card.pair { border-color: #ffd36b !important; box-shadow: 0 0 0 1px #ffd36b, 0 0 14px rgba(255, 211, 107, .55), 0 8px 18px rgba(0, 0, 0, .55); }
+#shop .card.three { border-color: #ffe9a8 !important; animation: ownpulse 1.1s ease-in-out infinite alternate; }
+@keyframes ownpulse { from { box-shadow: 0 0 0 2px #ffd36b, 0 0 12px rgba(255, 211, 107, .6); } to { box-shadow: 0 0 0 2px #fff1c4, 0 0 28px rgba(255, 211, 107, 1); } }
+#shop .card .own { color: #1b1208; background: #ffd36b; font-weight: 700; border-radius: 4px; padding: 0 5px; }
+#shop .card.three .own { background: #fff1c4; }
+@media (min-width: 1000px) { .goldnow { min-width: 92px; } .goldnow b { font-size: 24px; } .goldnow span { font-size: 11px; } }
 </style>
 </head>
 <body>
@@ -1656,6 +1667,7 @@ function render() {
   <div id="bench">${h.bench.map((u, i) => `<div class="slot" data-drop="bench:${i}">${u ? benchTile(u, i) : ""}</div>`).join("")}</div>
   <div id="items">${h.items.length ? h.items.map((it, i) => `<button class="item ${G.ui?.item === i ? "sel" : ""} ${G.ui?.item != null && G.ui.item !== i && isComp(it) && isComp(h.items[G.ui.item]) ? "combo" : ""}" data-act="item" data-i="${i}" data-h="i:${i}" title="${esc(G.ui?.item != null && G.ui.item !== i && isComp(it) && isComp(h.items[G.ui.item]) ? "Combine into " + itemInfo(pairKey(it, h.items[G.ui.item])).n : itemInfo(it).n)}"><img src="${art(itemInfo(it).art)}" alt=""></button>`).join("") : `<span class="hint">Trinkets you win go here. Tap one, then a unit. Two components dropped on each other combine.</span>`}</div>
   <div id="actions">${fighting ? fightControls() : G.ui?.sel && getLoc(h, G.ui.sel) ? selBar(h) : G.ui?.item != null && h.items[G.ui.item] ? itemBar(h) : `
+    <div class="goldnow" title="Your gold. Every 10 you keep earns 1 interest."><b>● ${h.gold}</b><span>${interest(h) ? "+" + interest(h) + " interest" : "gold"}</span></div>
     <button class="act" data-act="xp" ${h.gold < 4 || h.level >= MAXLV ? "disabled" : ""}><b>Level up</b><span>● 4</span></button>
     <button class="act" data-act="roll" ${h.gold < 2 && !(h.mods.freeRoll && (h.freeUsed || 0) < h.mods.freeRoll) ? "disabled" : ""}><b>Reroll</b><span>${h.mods.freeRoll && (h.freeUsed || 0) < h.mods.freeRoll ? "free" : "● 2"}</span></button>
     <button class="act lock ${h.locked ? "on" : ""}" data-act="lock" title="Keep this shop for next round">${h.locked ? "🔒" : "🔓"}</button>
@@ -1683,12 +1695,14 @@ function benchTile(u, i) {
   return `<div class="tile u ${COSTCOL[UD(u.key).cost]} ${G.ui?.sel === "bench:" + i ? "sel" : ""} ${G.ui?.flash === u.uid ? "flash" : ""}" data-loc="bench:${i}" data-h="u:${u.key}:${u.star}:bench:${i}">${tileInner(u, u.star)}</div>`;
 }
 function shopCard(k, i, h) {
-  const d = UD(k), own = allUnits(h).filter((u) => u.key === k && u.star === 1).length;
-  return `<button class="card ${COSTCOL[d.cost]} ${h.gold < d.cost ? "poor" : ""} ${own >= 2 ? "three" : own ? "pair" : ""}" data-act="buy" data-i="${i}" data-h="u:${k}:1">
+  // copies you already have: any copy makes the card glow; two ★ copies mean this one makes ★★
+  const d = UD(k), mine = allUnits(h).filter((u) => u.key === k), ones = mine.filter((u) => u.star === 1).length, twos = mine.filter((u) => u.star === 2).length;
+  const own = mine.length, ready = ones >= 2, label = ready ? (twos >= 2 ? "★★★ ready" : "★★ ready") : own ? (ones === 1 ? "2 of 3" : "owned") : "";
+  return `<button class="card ${COSTCOL[d.cost]} ${h.gold < d.cost ? "poor" : ""} ${ready ? "three" : own ? "pair" : ""}" data-act="buy" data-i="${i}" data-h="u:${k}:1">
     <img src="${art(k)}" alt="" draggable="false">
     <span class="info" data-act="info" data-k="${k}" aria-label="About ${esc(d.name)}">i</span>
     <span class="tr">${ti(d.co)} ${ti(d.st)}</span>
-    <b>${esc(d.name)}</b><span class="cost">● ${d.cost}</span><span class="wide-only ctr">${ti(d.co)} ${TR[d.co].n}<br>${ti(d.st)} ${TR[d.st].n}</span><span class="wide-only cab">✦ ${esc(ABIL[k].n)}</span>${own ? `<span class="own">${own >= 2 ? "★★ ready" : "pair"}</span>` : ""}</button>`;
+    <b>${esc(d.name)}</b><span class="cost">● ${d.cost}</span><span class="wide-only ctr">${ti(d.co)} ${TR[d.co].n}<br>${ti(d.st)} ${TR[d.st].n}</span><span class="wide-only cab">✦ ${esc(ABIL[k].n)}</span>${label ? `<span class="own">${label}</span>` : ""}</button>`;
 }
 function selBar(h) {
   const u = getLoc(h, G.ui.sel);
