@@ -1112,8 +1112,8 @@ function mkPlayer(name, cap, isHuman) {
 function newUnit(key, star = 1) { return { uid: ++G.uid, key, star, items: [] }; }
 const DIFF = [
   { n: "Green recruits", d: "The rivals buy what they like and level slowly. A gentle table.", skill: [0.3, 0.55], lv: -1 },
-  { n: "Seasoned captains", d: "The rivals know the road: they chase pairs, save gold and roll down. The usual table.", skill: [0.65, 1], lv: 0 },
-  { n: "Hardened veterans", d: "The rivals play sharp, level early and spend hard when it counts.", skill: [0.92, 1], lv: 1 },
+  { n: "Seasoned captains", d: "The rivals read the table: they build around their traits, take the pacts that pay and level on time. The usual table.", skill: [0.7, 1], lv: 0, smart: true },
+  { n: "Hardened veterans", d: "Everything the seasoned captains do, with no wasted gold, earlier levels and hard roll-downs.", skill: [0.95, 1], lv: 1, smart: true },
 ];
 /* ── captains: each has a power from their story and a way of playing ── */
 // n power name, d what it does, line their crimson card or story echo
@@ -1160,14 +1160,14 @@ function newGame(capKey, seed, diff = 1) {
   for (const c of rivals) {
     const p = mkPlayer(CAPS[c], c, false);
     const A = CAPAI[c], D = DIFF[diff];
-    p.ai = { co: A.co, st: pick(A.st), lvl: A.lvl, keep: A.keep, skill: D.skill[0] + R() * (D.skill[1] - D.skill[0]), rollAt: Math.max(3, A.roll - (diff === 2 ? 1 : 0)) };
+    p.ai = { co: A.co, st: pick(A.st), lvl: A.lvl, keep: A.keep, skill: D.skill[0] + R() * (D.skill[1] - D.skill[0]), rollAt: Math.max(3, A.roll - (diff === 2 ? 1 : 0)), smart: !!D.smart };
     G.players.push(p);
   }
   // the loop remembers: your last game sits down as a rival, playing the way you did
   if (echo) {
     const p = mkPlayer(echo.name, echo.cap, false), D = DIFF[diff];
     p.echo = { place: echo.place, round: echo.round, date: echo.date };
-    p.ai = { co: echo.co, st: echo.st, lvl: 0, keep: 40, skill: D.skill[1], rollAt: 4, want: echo.keys };
+    p.ai = { co: echo.co, st: echo.st, lvl: 0, keep: 40, skill: D.skill[1], rollAt: 4, want: echo.keys, smart: !!D.smart };
     G.players.push(p);
   }
   for (const p of G.players) capStart(p);
@@ -1721,6 +1721,7 @@ class Sim {
 
 /* ── 10. AI rivals ──────────────────────────────────────────────── */
 function aiScore(p, k) {
+  if (p.ai.smart) return smartScore(p, k);
   const d = UD(k), ai = p.ai;
   const own = allUnits(p).filter((u) => u.key === k);
   let s = d.cost * 0.6;
@@ -1734,7 +1735,7 @@ function aiScore(p, k) {
 }
 function aiTargetLevel(p) {
   const lv = aiBaseLevel(p), adj = G.diff != null ? DIFF[G.diff].lv : 0;
-  return clamp(lv + (G.sched[G.ri].st >= 3 ? adj + (p.ai.lvl || 0) : 0), 1, MAXLV);
+  return clamp(lv + (G.sched[G.ri].st >= 3 ? adj + (p.ai.lvl || 0) : 0) + (p.ai.smart && G.sched[G.ri].st >= 2 ? 1 : 0), 1, MAXLV);
 }
 function aiBaseLevel(p) {
   const r = G.sched[G.ri], st = r.st, n = r.n;
@@ -1751,6 +1752,7 @@ function aiPlan(p) {
   let guard = 0;
   while (p.level < aiTargetLevel(p) && p.gold >= 4 && guard++ < 20) buyXp(p);
   const reserve = st <= 2 ? 0 : p.hp < 35 || st >= 5 || (st >= p.ai.rollAt && p.level >= 7) ? 0 : p.ai.keep ?? 50;
+
   // buy, then roll while rich
   for (let rolls = 0; rolls < 30; rolls++) {
     const order = p.shop.map((k, i) => [k, i]).filter(([k]) => k).sort((a, b) => aiScore(p, b[0]) - aiScore(p, a[0]));
@@ -1774,12 +1776,14 @@ function aiPlan(p) {
 function aiTrim(p) {
   // keep two free bench slots: sell the weakest non-pair units
   while (p.bench.filter(Boolean).length > 7) {
-    const cand = p.bench.map((u, i) => [u, i]).filter(([u]) => u).sort((a, b) => aiKeep(p, a[0]) - aiKeep(p, b[0]))[0];
+    const bd = p.ai.smart ? smartPick(p, allUnits(p), maxUnits(p)) : null, kv = (u) => (bd ? smartKeep(p, u, bd) : aiKeep(p, u));
+    const cand = p.bench.map((u, i) => [u, i]).filter(([u]) => u).sort((a, b) => kv(a[0]) - kv(b[0]))[0];
     if (!cand) break;
     sell(p, "bench", cand[1]);
   }
 }
 function aiKeep(p, u) {
+  if (p.ai.smart) return smartKeep(p, u);
   const d = UD(u.key);
   const same = allUnits(p).filter((x) => x.key === u.key && x.star === u.star).length;
   return d.cost * [0, 1, 3, 9][u.star] + (same >= 2 ? 6 : 0) + (d.co === p.ai.co ? 2 : 0) + (d.st === p.ai.st ? 2 : 0);
@@ -1787,13 +1791,15 @@ function aiKeep(p, u) {
 function aiArrange(p) {
   const all = allUnits(p);
   const chosen = [];
-  const pool = all.slice().sort((a, b) => aiKeep(p, b) - aiKeep(p, a));
+  const pool = p.ai.smart ? all : all.slice().sort((a, b) => aiKeep(p, b) - aiKeep(p, a));
   const cap = maxUnits(p);
-  for (const u of pool) { if (chosen.length >= cap) break; if (!chosen.some((c) => c.key === u.key && c.star === u.star && UD(u.key).cost < 5) || chosen.length >= cap - 1) chosen.push(u); }
+  if (p.ai.smart) chosen.push(...smartPick(p, all, cap));
+  else for (const u of pool) { if (chosen.length >= cap) break; if (!chosen.some((c) => c.key === u.key && c.star === u.star && UD(u.key).cost < 5) || chosen.length >= cap - 1) chosen.push(u); }
   for (const u of pool) if (chosen.length < cap && !chosen.includes(u)) chosen.push(u);
   p.board = Array(10).fill(null); p.bench = Array(9).fill(null);
   const melee = chosen.filter((u) => UD(u.key).range === "m").sort((a, b) => baseStats(b.key, b.star).hp - baseStats(a.key, a.star).hp);
   const ranged = chosen.filter((u) => UD(u.key).range === "r");
+  if (p.ai.smart) ranged.sort((a, b) => uPow(b) + b.items.length * 3 - uPow(a) - a.items.length * 3);
   const fr = [2, 1, 3, 0, 4], bk = [7, 6, 8, 5, 9];
   // Lone Blades only work with nobody beside them in their row: give them a corner first and keep its neighbour free
   const lone = chosen.filter((u) => UD(u.key).st === "lone");
@@ -1815,7 +1821,7 @@ function aiItems(p) {
   const onBoard = p.board.map((u, i) => [u, i]).filter(([u]) => u);
   if (!onBoard.length) return;
   // damage trinkets to the most valuable unit, tank trinkets to the toughest front-liner
-  const carriers = onBoard.map(([u]) => u).sort((a, b) => unitValue(b) - unitValue(a));
+  const carriers = onBoard.map(([u]) => u).sort((a, b) => p.ai.smart ? uPow(b) + (UD(b.key).range === "r" ? 3 : 0) + b.items.length * 4 - uPow(a) - (UD(a.key).range === "r" ? 3 : 0) - a.items.length * 4 : unitValue(b) - unitValue(a));
   const tanks = onBoard.filter(([u, i]) => i < 5 && UD(u.key).range === "m").map(([u]) => u).sort((a, b) => baseStats(b.key, b.star).hp - baseStats(a.key, a.star).hp);
   const tools = p.items.filter(isTool);
   p.items = p.items.filter((x) => !isTool(x));
@@ -1832,7 +1838,7 @@ function aiItems(p) {
 function aiPact(p, choices) {
   if (!choices.length) return;
   const crest = choices.find((c) => c.id === "crest_" + p.ai.co);
-  const c = crest || pick(choices);
+  const c = p.ai.smart ? smartPact(p, choices) : crest || pick(choices);
   c.f(p); p.pacts.push(c.id);
 }
 
@@ -1906,6 +1912,68 @@ function aiRoad(p) {
   if (best) takeRoad(p, best[0], best[1]);
 }
 
+/* ── the sharper rivals: they read traits, pick pacts that pay and build a board, not a pile ── */
+const PACT_RANK = { spade: 3.8, feather: 3.9, phoenix: 3.9, ranks: 4, unbanded: 4, bells: 4, thrill: 4, road: 4.1, newrecruit: 4.1, draghul: 4.1, advance: 4.1, secondwind: 4.15, loan: 4.15, rations: 4.15, treasury: 4.2, frontline: 4.3, drive: 4.3, cache: 4.3, list: 4.35, banner: 4.35, crown: 4.35, bounty: 4.4, ledger: 4.4, wagon: 4.4, plenty: 4.45, purse: 4.5, tab: 4.55, bargain: 4.55, tankard: 4.55, scoped: 4.7, pitch: 4.75 };
+let STARM = [0, 1, 2.4, 5];
+const uPow = (u) => (UD(u.key).cost + 1.5) * STARM[u.star] + u.items.filter((x) => !isTool(x)).length * (isComp(u.items[0] || "") ? 1 : 2.2);
+function traitCounts(p, units) {
+  const seen = new Set(), c = {};
+  for (const u of units) if (!seen.has(u.key)) { seen.add(u.key); const d = UD(u.key); c[d.co] = (c[d.co] || 0) + 1; c[d.st] = (c[d.st] || 0) + 1; }
+  for (const [k, n] of Object.entries(p.crests || {})) if (n) c[k] = (c[k] || 0) + n;
+  return c;
+}
+function teamScore(p, units) {
+  STARM = [0, 1, 2.4, 5];
+  let s = 0; for (const u of units) s += uPow(u);
+  const avg = units.length ? s / units.length : 3;
+  for (const [t, n] of Object.entries(traitCounts(p, units))) { const k = tierOf(t, n); if (k >= 0) s += avg * Math.min(n, units.length) * 0.36 * (k + 1); }
+  return s;
+}
+// pick the board: add whichever unit lifts the team most, again and again
+const PICKMEMO = new Map();
+function smartPick(p, all, cap) {
+  const sig = p.id + "|" + cap + "|" + all.map((u) => u.uid + u.key + "." + u.star + "." + u.items.length).join(",") + "|" + JSON.stringify(p.crests || 0);
+  const hit = PICKMEMO.get(sig); if (hit && hit.every((u) => all.includes(u))) return hit;
+  if (PICKMEMO.size > 400) PICKMEMO.clear();
+  const chosen = [], rest = all.slice();
+  while (chosen.length < cap && rest.length) {
+    let bi = 0, bs = -1e9;
+    rest.forEach((u, i) => { const v = teamScore(p, chosen.concat(u)) - (chosen.some((c) => c.key === u.key) ? 2 : 0); if (v > bs) { bs = v; bi = i; } });
+    chosen.push(rest.splice(bi, 1)[0]);
+  }
+  PICKMEMO.set(sig, chosen);
+  return chosen;
+}
+function smartScore(p, k) {
+  const d = UD(k), ai = p.ai, all = allUnits(p);
+  const own = all.filter((u) => u.key === k);
+  let s = d.cost * 0.5;
+  const ones = own.filter((u) => u.star === 1).length, twos = own.filter((u) => u.star === 2).length;
+  if (ones === 1) s += 3.5; if (ones >= 2) s += 7; if (twos) s += 2.5 + (twos >= 2 && ones >= 1 ? 4 : 0);
+  if (!own.length) {
+    // what does this unit do for the board I'd field?
+    const cap = maxUnits(p), board = smartPick(p, all, cap);
+    const gain = teamScore(p, smartPick(p, all.concat({ uid: -1, key: k, star: 1, items: [] }), cap)) - teamScore(p, board);
+    s += Math.max(-1, gain * 0.55);
+  }
+  const tc = traitCounts(p, p.board.filter(Boolean));
+  s += 0.5 * Math.min(4, tc[d.co] || 0) + 0.6 * Math.min(3, tc[d.st] || 0);
+  if (d.co === ai.co) s += 1; if (d.st === ai.st) s += 1;
+  if (ai.want && ai.want.includes(k)) s += 2;
+  s += (R() - 0.5) * 2 * (1 - ai.skill);
+  return s;
+}
+function smartKeep(p, u, board) {
+  board = board || smartPick(p, allUnits(p), maxUnits(p));
+  const same = allUnits(p).filter((x) => x.key === u.key && x.star === u.star).length;
+  return uPow(u) + (board.includes(u) ? 20 : 0) + (same >= 2 ? 8 : 0);
+}
+function smartPact(p, choices) {
+  const tc = traitCounts(p, allUnits(p));
+  const v = (c) => (PACT_RANK[c.id] ?? 4.3) - (c.id.startsWith("crest_") ? ((tc[c.id.slice(6)] || 0) >= 3 ? 0.5 : -0.3) : 0) + (R() - 0.5) * 0.3 * (1 - p.ai.skill);
+  return choices.slice().sort((a, b) => v(a) - v(b))[0];
+}
+
 /* ── round flow ─────────────────────────────────────────────────── */
 function startRound(first) {
   const r = G.sched[G.ri];
@@ -1923,7 +1991,7 @@ function startRound(first) {
   if (r.road) G.pending.push("road");
   for (const p of alivePlayers()) if (!p.human) {
     if (r.pact) aiPact(p, pactChoices(p));
-    if (r.wagon) { const o = wagonOffer(); const c = pick(o); takeWagon(p, c); }
+    if (r.wagon) { const o = wagonOffer(); const c = p.ai.smart ? o.slice().sort((a, b) => aiScore(p, b.key) - aiScore(p, a.key))[0] : pick(o); takeWagon(p, c); }
     if (r.road) aiRoad(p);
     aiPlan(p);
   }
