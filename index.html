@@ -488,6 +488,7 @@ body.dragging #field.persp .cell.in.mine { background: rgba(60, 45, 22, .72); }
 .float.crit.fbig { font-size: 22px; }
 .float.status { font: italic 600 12px var(--body); top: 0; }
 .float.status.wound { color: #e0796c; } .float.status.sunder { color: #c9c2b0; }
+.float.status.buff { color: #f0cf7a; white-space: nowrap; }
 .fbanner { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); z-index: 40; background: linear-gradient(90deg, transparent, rgba(92, 18, 12, .92) 15%, rgba(92, 18, 12, .92) 85%, transparent); color: #f6e3b4; font: italic 22px var(--serif); padding: 10px 60px; white-space: nowrap; pointer-events: none; animation: fban 2.2s forwards; text-shadow: 0 1px 3px #000; }
 @keyframes fban { 0% { opacity: 0; transform: translate(-50%, -30%); } 12%, 75% { opacity: 1; transform: translate(-50%, -50%); } 100% { opacity: 0; } }
 .ftr .hpb::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(var(--tick, 100%) - 1px), rgba(0, 0, 0, .75) calc(var(--tick, 100%) - 1px) var(--tick, 100%)); pointer-events: none; }
@@ -953,7 +954,7 @@ const TR = {
   lone: { n: "Lone Blades", bp: [2], d: "A Lone Blade with no ally beside it in its row gains Attack and attack speed.", v: ["+70% · +40%"] },
   undying: { n: "Undying", bp: [2, 4], d: "The first time an Undying unit falls, it Rises.", v: ["with 40% Health", "with 75% Health"] },
   pack: { n: "The Pack", bp: [2], d: "Gang Up: your Beasts gain +7% Attack for every other Beast on your side.", v: ["+7% each"] },
-  bear: { n: "Bear Tamer", bp: [2], d: "At the start of combat, a Great Bear joins you. It grows with the stage.", v: ["1 Great Bear"] },
+  bear: { n: "Bear Tamer", bp: [2], d: "At the start of combat, a Great Bear joins you. It grows with the stage. With no free slot it roars instead: your Beasts gain 6% Attack and your toughest Beast a shield.", v: ["1 Great Bear"] },
   untamed: { n: "Untamed", bp: [2], d: "Untamed units Hunt: they attack the enemy with the least Health. They gain Attack and attack speed, and take less damage.", v: ["+25% · +25% · −10%"] },
 };
 const COS = ["wings", "plague", "forsaken", "beasts"];
@@ -1396,7 +1397,7 @@ const ABIL = {
   penitent: { n: "Penance", t: (s) => `Lashes himself for 8% of his Health. He and the allies beside him gain +${[35, 50, 90][s]}% Attack and attack speed for 5 seconds.`, c: (u, S) => { S.dmg(null, u, u.maxHp * 0.08, "true", { noKill: true }); [u, ...S.beside(u)].forEach((a) => S.buff(a, { atkP: ABV(u, [0.35, 0.5, 0.9]), asP: ABV(u, [0.35, 0.5, 0.9]) }, 5)); } },
   sereth: { n: "Cinder Rite", t: (s) => `Burns his target and the units beside it for ${[160, 240, 380][s]}. He takes 40.`, c: (u, S) => { const t = S.target(u); if (!t) return; [t, ...S.beside(t)].forEach((x) => S.dmg(u, x, S.pw(u, ABV(u, [160, 240, 380])), "magic", { abil: true })); S.dmg(null, u, 40, "true", { noKill: true }); } },
   orric: { n: "Open the Gate", t: (s) => `Shields himself and the ally with the least Health for ${[220, 320, 520][s]}, for 4 seconds.`, c: (u, S) => { const a = S.lowestAlly(u, true); S.shield(u, S.pw(u, ABV(u, [220, 320, 520])), 4); if (a && a !== u) S.shield(a, S.pw(u, ABV(u, [220, 320, 520])), 4); } },
-  nara: { n: "Wolf-Sister", t: (s) => `Calls a March Wolf${s === 2 ? " (much stronger)" : ""}. Your Beasts heal ${[80, 120, 200][s]}.`, c: (u, S) => { S.summon(u.side, "wolf", u); S.allies(u).filter((a) => a.beast).forEach((a) => S.heal(a, S.pw(u, ABV(u, [80, 120, 200])), u)); } },
+  nara: { n: "Wolf-Sister", t: (s) => `Calls a March Wolf${s === 2 ? " (much stronger)" : ""} (with no free slot, it howls: Beasts +6% Attack and a shield). Your Beasts heal ${[80, 120, 200][s]}.`, c: (u, S) => { S.summon(u.side, "wolf", u); S.allies(u).filter((a) => a.beast).forEach((a) => S.heal(a, S.pw(u, ABV(u, [80, 120, 200])), u)); } },
   hessa: { n: "Crowmark", t: (s) => `Her crows strike the enemy with the least Health for ${[180, 270, 430][s]}.`, c: (u, S) => { const t = S.lowestEnemy(u); if (t) S.dmg(u, t, S.pw(u, ABV(u, [180, 270, 430])), "magic", { abil: true, fx: "crow" }); } },
   corven: { n: "Ride Down", t: (s) => `Rides down his target: ${[280, 420, 650][s]} damage and Snared for 1 second. Allies beside him attack 15% faster for 4 seconds.`, c: (u, S) => { const t = S.target(u); if (t) { S.dmg(u, t, S.pw(u, ABV(u, [280, 420, 650])), "magic", { abil: true }); S.stun(t, 1); } S.beside(u).forEach((a) => S.buff(a, { asP: 0.15 }, 4)); } },
   edris: { n: "Pike Wall", t: (s) => `He and the allies beside him gain ${[50, 80, 130][s]} Armor for 5 seconds. His attacks deal +40% meanwhile.`, c: (u, S) => { [u, ...S.beside(u)].forEach((a) => S.buff(a, { armor: ABV(u, [50, 80, 130]) }, 5)); S.buff(u, { atkP: 0.4 }, 5); } },
@@ -1426,7 +1427,7 @@ const ABIL = {
   abbess: { n: "Final Offering", t: (s) => `Burns every enemy for ${[200, 300, 1500][s]}. Every ally heals ${[100, 150, 800][s]}.`, c: (u, S) => { S.enemies(u).forEach((e) => S.dmg(u, e, S.pw(u, ABV(u, [200, 300, 1500])), "magic", { abil: true, fx: "fire" })); S.allies(u).forEach((a) => S.heal(a, S.pw(u, ABV(u, [100, 150, 800])), u)); } },
   abbot: { n: "Vow of Silence", t: (s) => `Every enemy loses its mana and can't gain any for ${[3, 4, 10][s]} seconds. His target's row takes ${[180, 270, 1200][s]} and is Wounded (healing −33%) for 5 seconds.`, c: (u, S) => { S.enemies(u).forEach((e) => { e.mana = 0; e.silence = Math.max(e.silence, ABV(u, [3, 4, 10])); }); const t = S.target(u); if (t) S.enemies(u).filter((e) => e.row === t.row).forEach((e) => { S.dmg(u, e, S.pw(u, ABV(u, [180, 270, 1200])), "magic", { abil: true }); S.wound(e, 5); }); } },
   saint: { n: "The Last Toll", t: (s) => `The bells ring: every enemy is Snared for ${[1.5, 2, 6][s]} seconds and takes ${[150, 225, 1200][s]}.`, c: (u, S) => { S.ring = 1; S.enemies(u).forEach((e) => { S.stun(e, ABV(u, [1.5, 2, 6])); S.dmg(u, e, S.pw(u, ABV(u, [150, 225, 1200])), "magic", { abil: true }); }); } },
-  matriarch: { n: "Pack Howl", t: (s) => `Calls ${s === 2 ? "three" : "two"} Black-Maw wolves. Your Beasts attack 40% faster for 5 seconds.`, c: (u, S) => { for (let i = 0; i < (u.star === 3 ? 3 : 2); i++) S.summon(u.side, "blackmaw", u); S.allies(u).filter((a) => a.beast).forEach((a) => S.buff(a, { asP: 0.4 }, 5)); } },
+  matriarch: { n: "Pack Howl", t: (s) => `Calls ${s === 2 ? "three" : "two"} Black-Maw wolves. Your Beasts attack 40% faster for 5 seconds. A wolf with no free slot howls instead: your Beasts gain 6% Attack for the fight and she gains a shield.`, c: (u, S) => { for (let i = 0; i < (u.star === 3 ? 3 : 2); i++) S.summon(u.side, "blackmaw", u); S.allies(u).filter((a) => a.beast).forEach((a) => S.buff(a, { asP: 0.4 }, 5)); } },
   // creeps
   lunge: { n: "Lunge", c: (u, S) => { const t = S.lowestEnemy(u); if (t) { S.dmg(u, t, 260 + S.stage * 30, "magic", { abil: true, fx: "claw" }); u.tgt = t; } } },
   swallow: { n: "Swallow", c: (u, S) => { const t = S.lowestEnemy(u); if (t) S.dmg(u, t, 500 + S.stage * 60, "magic", { abil: true, fx: "claw" }); S.heal(u, 400, u); } },
@@ -1574,6 +1575,19 @@ class Sim {
         return f;
       }
     }
+    return this.noRoom(side, kind, owner);
+  }
+  // no free slot: the summon isn't wasted. A beast that can't find room howls instead:
+  // your Beasts gain 6% Attack for the rest of the fight, and the caller (or your toughest Beast) gets a shield of 40% of its Health.
+  noRoom(side, kind, owner) {
+    const ghost = mkSummon(this, side, kind, owner), mine = this.live(side);
+    const beastly = ghost.beast;
+    const who = owner && owner.alive ? owner : mine.filter((f) => !beastly || f.beast).sort((a, b) => b.maxHp - a.maxHp)[0];
+    if (!who) return null;
+    if (beastly) mine.filter((f) => f.beast).forEach((f) => (f.atkP += 0.06));
+    this.shield(who, ghost.maxHp * 0.4, 6);
+    this.emit({ k: "status", id: who.fid, text: beastly ? "No room: the pack howls" : "No room: shield", cls: "buff" });
+    this.noRoomN = (this.noRoomN || 0) + 1;
     return null;
   }
   dmg(src, t, raw, kind, o = {}) {

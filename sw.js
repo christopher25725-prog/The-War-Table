@@ -1,5 +1,5 @@
 /* The War Table service worker: works offline and updates itself. */
-const VERSION = "6d870619";
+const VERSION = "6051c518";
 const SHELL = "wt-shell-" + VERSION;
 const IMAGES = "wt-img-v1";
 const SHELL_FILES = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/favicon.png",
