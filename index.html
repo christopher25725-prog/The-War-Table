@@ -2627,7 +2627,8 @@ function showHoverCard() {
   c.innerHTML = html; c.classList.add("on");
   const r = el.getBoundingClientRect(), W = c.offsetWidth, H = c.offsetHeight, m = 10;
   let x, y;
-  if (r.top > innerHeight * 0.58) { x = r.left + r.width / 2 - W / 2; y = r.top - H - m; } // shop cards and the bench: above
+  if ((el.dataset.loc || "").startsWith("bench")) { x = innerWidth - W - 12; y = 12; } // the bench: docked on the right, over the captain list, so board and bench stay in view
+  else if (r.top > innerHeight * 0.58) { x = r.left + r.width / 2 - W / 2; y = r.top - H - m; } // shop cards: above
   else { x = r.right + m; if (x + W > innerWidth - 8) x = r.left - m - W; y = r.top + r.height / 2 - H / 2; }
   c.style.left = Math.round(Math.max(8, Math.min(innerWidth - W - 8, x))) + "px";
   c.style.top = Math.round(Math.max(8, Math.min(innerHeight - H - 8, y))) + "px";
