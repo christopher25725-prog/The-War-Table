@@ -545,8 +545,10 @@ body.dragging #field.persp .cell.in.mine { background: rgba(60, 45, 22, .72); }
 .goldnow b { font: 700 19px var(--sans); color: #ffd36b; text-shadow: 0 0 10px rgba(255, 211, 107, .45); white-space: nowrap; }
 .goldnow span { font-size: 10px; color: #c9b48a; white-space: nowrap; }
 #shop .card.pair { border-color: #ffd36b !important; box-shadow: 0 0 0 1px #ffd36b, 0 0 14px rgba(255, 211, 107, .55), 0 8px 18px rgba(0, 0, 0, .55); }
-#shop .card.three { border-color: #ffe9a8 !important; animation: ownpulse 1.1s ease-in-out infinite alternate; }
-@keyframes ownpulse { from { box-shadow: 0 0 0 2px #ffd36b, 0 0 12px rgba(255, 211, 107, .6); } to { box-shadow: 0 0 0 2px #fff1c4, 0 0 28px rgba(255, 211, 107, 1); } }
+#shop .card.three { border-color: #ffe9a8 !important; box-shadow: 0 0 0 2px #ffd36b, 0 0 12px rgba(255, 211, 107, .6); overflow: visible; }
+/* the pulse fades a glow layer in and out: opacity only, so it doesn't repaint the card every frame */
+#shop .card.three::after { content: ""; position: absolute; inset: -2px; border-radius: 10px; box-shadow: 0 0 0 2px #fff1c4, 0 0 28px rgba(255, 211, 107, 1); pointer-events: none; animation: ownpulse 1.1s ease-in-out infinite alternate; will-change: opacity; }
+@keyframes ownpulse { from { opacity: 0; } to { opacity: 1; } }
 #shop .card .own { color: #1b1208; background: #ffd36b; font-weight: 700; border-radius: 4px; padding: 0 5px; }
 #shop .card.three .own { background: #fff1c4; }
 @media (min-width: 1000px) { .goldnow { min-width: 92px; } .goldnow b { font-size: 24px; } .goldnow span { font-size: 11px; } }
@@ -1923,6 +1925,10 @@ function addFighterTile(u, L) {
 function updTile(u, el, L) {
   el = el || $(`[data-fid="${u.fid}"]`);
   if (!el) return;
+  const sh0 = u.shields.reduce((a, x) => a + x.n, 0);
+  const key = [Math.round(u.hp), Math.round(u.maxHp), Math.round(sh0), Math.round(u.mana), u.stun > 0, !!(u.rot && u.rot.n), u.silence > 0, u.wound > 0, u.sunder > 0, u.alive].join("|");
+  if (!L && el._k === key) return;
+  el._k = key;
   const hp = el.querySelector(".hpb em"); if (hp) { hp.style.width = (Math.max(0, u.hp) / u.maxHp) * 100 + "%"; hp.parentElement.style.setProperty("--tick", ((250 / u.maxHp) * 100).toFixed(2) + "%"); }
   const sh = el.querySelector(".hpb s"); if (sh) { const s = u.shields.reduce((a, x) => a + x.n, 0); sh.style.width = Math.min(100, (s / u.maxHp) * 100) + "%"; }
   const mp = el.querySelector(".mpb em"); if (mp) mp.style.width = u.maxMana ? (u.mana / u.maxMana) * 100 + "%" : "0";
@@ -1955,9 +1961,20 @@ function projectile(a, b, cls) {
   requestAnimationFrame(() => { p.style.transform = `translate(${rb.left - ra.left}px, ${rb.top - ra.top}px)`; });
   setTimeout(() => p.remove(), 260);
 }
+// restart a CSS animation without forcing a layout: take the class off now, put it back next frame
+const replayQ = []; let replayRaf = 0;
+function replay(el, add, ...off) {
+  if (!el) return;
+  el.classList.remove(add, ...off);
+  replayQ.push([el, add]);
+  if (!replayRaf) replayRaf = requestAnimationFrame(() => { replayRaf = 0; for (const [e, c] of replayQ.splice(0)) e.classList.add(c); });
+}
 function handleEvents(S) {
-  const L = layout();
-  const tile = (id) => $(`[data-fid="${id}"]`);
+  // measuring the board forces a browser layout, so only do it when a unit appears or moves
+  let LL = null;
+  const getL = () => LL || (LL = layout());
+  const cache = S._els || (S._els = new Map());
+  const tile = (id) => { let el = cache.get(id); if (!el || !el.isConnected) { el = $(`[data-fid="${id}"]`); if (el) cache.set(id, el); } return el; };
   const evs = S.ev.splice(0), fx = fxLevel() > 0 && evs.length < 400;
   let cx = null;
   for (const e of evs) {
@@ -1973,31 +1990,31 @@ function handleEvents(S) {
       const t = tile(e.t);
       if (fx) fxAttack(S, e, el, t);
       else if (e.ranged) projectile(el, t, "arrow");
-      else if (el) { const u = S.f.find((x) => x.fid === e.id); el.classList.remove("lunge-up", "lunge-down"); void el.offsetWidth; el.classList.add(u.side ? "lunge-down" : "lunge-up"); }
+      else if (el) { const u = S.f.find((x) => x.fid === e.id); replay(el, u.side ? "lunge-down" : "lunge-up", "lunge-up", "lunge-down"); }
     } else if (e.k === "dmg") {
       if (fx && !(cx && e.abil)) fxDamage(S, e, el);
-      if (el && e.n >= 1) { floatText(el, e.crit ? e.n + "!" : e.n, (e.kind === "phys" ? "hit" : e.kind === "true" ? (e.fx === "rot" ? "rot" : "true") : "magic") + (e.abil ? " fbig" : "") + (e.crit ? " crit" : "")); el.classList.remove("hurt"); void el.offsetWidth; el.classList.add("hurt"); }
-      if (e.fx && el) { const fx = el.querySelector(".fx"); fx.className = "fx " + e.fx; void fx.offsetWidth; fx.classList.add("go"); }
+      if (el && e.n >= 1) { floatText(el, e.crit ? e.n + "!" : e.n, (e.kind === "phys" ? "hit" : e.kind === "true" ? (e.fx === "rot" ? "rot" : "true") : "magic") + (e.abil ? " fbig" : "") + (e.crit ? " crit" : "")); replay(el, "hurt"); }
+      if (e.fx && el) { const fx = el.querySelector(".fx"); fx.className = "fx " + e.fx; replay(fx, "go"); }
     } else if (e.k === "heal") { floatText(el, "+" + e.n, "heal"); if (fx && !cx) fxHeal(e, el); }
     else if (e.k === "shield") { if (fx && !cx) fxShield(el); }
     else if (e.k === "cast") {
-      floatText(el, e.n, "cast"); if (el) { el.classList.remove("casting"); void el.offsetWidth; el.classList.add("casting"); }
+      floatText(el, e.n, "cast"); if (el) { replay(el, "casting"); }
       const u = S.f.find((x) => x.fid === e.id);
       cx = { u, el, dmg: [], heal: [], shield: [], stun: [], buff: [], mark: [] };
       if (fx) fxCast(S, e, el);
     }
-    else if (e.k === "summon") { const u = S.f.find((x) => x.fid === e.id); const t = addFighterTile(u, L); t.classList.add("arrive"); if (fx) fxSummon(t); }
+    else if (e.k === "summon") { const u = S.f.find((x) => x.fid === e.id); const t = addFighterTile(u, getL()); t.classList.add("arrive"); if (fx) fxSummon(t); }
     else if (e.k === "rise") { floatText(el, "Rises!", "cast"); if (el) { el.classList.remove("dead"); el.classList.add("risen"); } if (fx) fxRise(el); }
     else if (e.k === "die") { if (fx) fxDie(S, e, el); }
     else if (e.k === "hold") floatText(el, "Hold", "hold");
     else if (e.k === "float") floatText(el, e.text, e.cls);
     else if (e.k === "status") floatText(el, e.text, "status " + e.cls);
     else if (e.k === "banner") banner(e.text);
-    else if (e.k === "move") { const u = S.f.find((x) => x.fid === e.id); if (el) el.style.cssText = boxStyle(L.box(u.side, u.row, u.col)); }
+    else if (e.k === "move") { const u = S.f.find((x) => x.fid === e.id); if (el) el.style.cssText = boxStyle(getL().box(u.side, u.row, u.col)); }
   }
   if (cx && fx) fxResolve(S, cx);
-  if (S.ring) { S.ring = 0; if (fx) fxBells(); else { const f = $("#field"); f.classList.remove("bells"); void f.offsetWidth; f.classList.add("bells"); } }
-  for (const u of S.f) { const el = tile(u.fid); if (el) updTile(u, el); else if (u.alive) addFighterTile(u, L); }
+  if (S.ring) { S.ring = 0; if (fx) fxBells(); else { const f = $("#field"); replay(f, "bells"); } }
+  for (const u of S.f) { const el = tile(u.fid); if (el) updTile(u, el); else if (u.alive) addFighterTile(u, getL()); }
 }
 function banner(text) {
   const f = $("#fieldwrap"); if (!f) return;
@@ -2400,7 +2417,7 @@ function onClick(e) {
     case "again": closeModal(); return captainPick();
     case "quit": LS.del("run"); G = null; closeModal(); return titleScreen();
     case "menu": return menuModal();
-    case "fxlvl": LS.set("fx", (fxLevel() + 2) % 3); return menuModal();
+    case "fxlvl": fxChoose((fxLevel() + 2) % 3); return menuModal();
   }
   if (!G) return;
   if (act === "meter") { G.ui.meter = a.dataset.m; return refreshPanels(); }
@@ -2841,7 +2858,7 @@ function titleScreen() {
   </section>`;
 }
 function settingsModal() {
-  const lv = fxLevel(), set = LS.get("fx", null) != null;
+  const lv = fxLevel(), set = fxSet != null;
   modal(`<div class="help"><h2>Settings</h2>
     <p><b>Effects</b> in fights: lunges, projectiles, spell circles and the boss banner.</p>
     <div class="diffs">${["Off", "Light", "Full"].map((n, i) => `<button class="diff ${set && i === lv ? "on" : ""}" data-act="fxset" data-i="${i}"><b>${n}</b><span>${["no effects", "fewer particles, no shake", "everything"][i]}</span></button>`).join("")}</div>
@@ -2931,7 +2948,7 @@ function metaAct(act, a) {
     case "achs": return achScreen(), true;
     case "achcat": achCat = a.dataset.k; return achScreen(), true;
     case "settings": return settingsModal(), true;
-    case "fxset": LS.set("fx", +a.dataset.i); FX.slow = false; return settingsModal(), true;
+    case "fxset": fxChoose(+a.dataset.i); return settingsModal(), true;
     case "pfface": return faceModal(), true;
     case "pfsetface": { const p = getProfile(); p.cap = a.dataset.k; LS.set("profile", p); closeModal(); return profileScreen(), true; }
     case "pftitle": return titleModal(), true;
@@ -2958,7 +2975,10 @@ const UFX = {
 const KIND_COL = { phys: "#fff0cc", magic: "#b9a4ff", true: "#ffffff" };
 const R2 = () => Math.random();
 // 0 off, 1 light, 2 full. Without a choice of the player's, a slow device drops to light by itself.
-const fxLevel = () => { const v = LS.get("fx"); if (v != null) return v; return FX.slow || matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 2; };
+const RM = matchMedia("(prefers-reduced-motion: reduce)");
+let fxSet = LS.get("fx", null);
+const fxLevel = () => (fxSet != null ? fxSet : FX.slow || RM.matches ? 1 : 2);
+function fxChoose(v) { fxSet = v; LS.set("fx", v); FX.slow = false; }
 function fxStyle(u) { return (u && (UFX[u.key] || UFX[u.creep])) || {}; }
 function fxCol(u) { const s = fxStyle(u); return s.c || CO_COL[u && u.co] || (u && u.creep ? "#c69cff" : "#e6d3a3"); }
 
@@ -2985,7 +3005,7 @@ function fxPos(id) {
   return { x: r.left + r.width / 2, y: r.top + r.height * 0.45, w: r.width, h: r.height, gy: t.bottom - t.height * 0.08 };
 }
 function add(p) {
-  const cap = fxLevel() > 1 ? 300 : 130;
+  const cap = fxLevel() > 1 ? 180 : 80;
   if (FX.p.length >= cap) return;
   p.t = 0; p.a = p.a ?? 1; FX.p.push(p); fxKick();
 }
@@ -3023,7 +3043,7 @@ function proj(a, b, kind, col, onHit, o = {}) {
 }
 function impact(p, col, big) {
   if (!p) return;
-  add({ k: "g", x: p.x, y: p.y, vx: 0, vy: 0, max: 0.18, s: big ? 46 : 26, c: col });
+  add({ k: "g", x: p.x, y: p.y, vx: 0, vy: 0, max: 0.18, s: big ? 34 : 18, c: col });
   burst(p.x, p.y, col, big ? 16 : 7, big ? 240 : 150);
   if (big) ring(p.x, p.y, col, p.w * 0.75, { q: 1, lw: 3, life: 0.35 });
 }
@@ -3043,11 +3063,11 @@ function fxAttack(S, e, el, tEl) {
     // lunge toward the target, not just up or down
     const k = Math.min(0.3, 46 / d);
     el.style.setProperty("--lx", (dx * k).toFixed(1) + "px"); el.style.setProperty("--ly", (dy * k).toFixed(1) + "px");
-    el.classList.remove("lunge", "lunge-up", "lunge-down"); void el.offsetWidth; el.classList.add("lunge");
+    replay(el, "lunge", "lunge-up", "lunge-down");
     later(0.07, () => slash(b.x, b.y, u.cost || u.creep ? (u.creep ? "#d9b8ff" : "#fff0cc") : "#e6d3a3", { ang: Math.atan2(dy, dx) + Math.PI / 2 + (R2() - 0.5) * 0.8 }));
   } else {
     el.style.setProperty("--lx", (-dx / d * 5).toFixed(1) + "px"); el.style.setProperty("--ly", (-dy / d * 5).toFixed(1) + "px");
-    el.classList.remove("recoil"); void el.offsetWidth; el.classList.add("recoil");
+    replay(el, "recoil");
     const st = fxStyle(u), col = fxCol(u), kind = st.a || "arrow";
     proj(a, b, kind, col, (p) => impact(p, kind === "arrow" ? "#fff0cc" : col, false), { jx: (R2() - 0.5) * 14, jy: (R2() - 0.5) * 14 });
   }
@@ -3145,7 +3165,7 @@ function ambient(dt) {
   const st = (G.sched[G.ri] || {}).st || 1;
   const r = f.getBoundingClientRect();
   const kind = st >= 5 ? "mote" : st >= 3 ? "ember" : "dust";
-  FX.amb += dt * (kind === "ember" ? 4 : 2.5);
+  FX.amb += dt * (kind === "ember" ? 2.5 : 1.5);
   while (FX.amb > 1) {
     FX.amb--;
     const x = r.left + R2() * r.width;
@@ -3165,7 +3185,7 @@ function fxLoop(now) {
   // watch the frame rate during fights: if it stays poor, fall back to light effects
   if (G && G.phase === "fight" && !FX.slow && raw > 0) {
     FX.fr = (FX.fr || 0) + raw; FX.fn = (FX.fn || 0) + 1;
-    if (FX.fn >= 90) { if (FX.fr / FX.fn > 0.03 && LS.get("fx") == null) FX.slow = true; FX.fr = 0; FX.fn = 0; }
+    if (FX.fn >= 90) { if (FX.fr / FX.fn > 0.024 && fxSet == null) FX.slow = true; FX.fr = 0; FX.fn = 0; }
   }
   const dt = real * rate;
   FX.t += dt;
@@ -3174,10 +3194,11 @@ function fxLoop(now) {
   const x = FX.x, c = FX.c;
   const w = $("#fieldwrap");
   // the canvas only covers the board (and a margin), so there is less to draw
-  if (w) {
+  if (w && (now - (FX.boxT || 0) > 400 || FX.boxEl !== w)) {
+    FX.boxT = now; FX.boxEl = w;
     const r = w.getBoundingClientRect(), bx = Math.round(r.left - 30), by = Math.round(r.top - 60), bw = Math.round(r.width + 60), bh = Math.round(r.height + 90), B = FX.box;
     if (bx !== B[0] || by !== B[1] || bw !== B[2] || bh !== B[3]) {
-      FX.box = [bx, by, bw, bh]; FX.dpr = Math.min(1.5, devicePixelRatio || 1);
+      FX.box = [bx, by, bw, bh]; FX.dpr = 1; // soft glows don't need a sharp canvas
       c.style.left = bx + "px"; c.style.top = by + "px"; c.style.width = bw + "px"; c.style.height = bh + "px";
       c.width = bw * FX.dpr; c.height = bh * FX.dpr;
     }
@@ -3192,9 +3213,8 @@ function fxLoop(now) {
   if (FX.dim) {
     const d = FX.dim; d.t += real;
     const k = d.t < 0.12 ? d.t / 0.12 : Math.max(0, 1 - (d.t - 0.35) / 0.5);
-    const g = x.createRadialGradient(d.x, d.y, 30, d.x, d.y, 520);
-    g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, `rgba(0,0,0,${(0.55 * k).toFixed(3)})`);
-    x.fillStyle = g; x.fillRect(FX.box[0], FX.box[1], FX.box[2], FX.box[3]);
+    if (!d.g) { d.g = x.createRadialGradient(d.x, d.y, 30, d.x, d.y, 520); d.g.addColorStop(0, "rgba(0,0,0,0)"); d.g.addColorStop(1, "rgba(0,0,0,.55)"); }
+    x.globalAlpha = k; x.fillStyle = d.g; x.fillRect(FX.box[0], FX.box[1], FX.box[2], FX.box[3]); x.globalAlpha = 1;
     if (d.t > d.max) FX.dim = null;
   }
   const P = FX.p;
@@ -3228,8 +3248,7 @@ function fxLoop(now) {
       case "dome": {
         const al = (f < 0.2 ? f / 0.2 : fade), sc = 0.85 + 0.15 * Math.min(1, f * 5);
         x.save(); x.translate(p.x, p.y); x.scale(sc, sc);
-        const g = x.createRadialGradient(0, 0, p.rx * 0.55, 0, 0, p.rx); g.addColorStop(0, p.c + "00"); g.addColorStop(0.9, p.c + "26"); g.addColorStop(1, p.c + "55");
-        x.globalAlpha = al; x.fillStyle = g; x.beginPath(); x.ellipse(0, 0, p.rx, p.ry, 0, 0, 7); x.fill();
+        x.globalAlpha = al * 0.16; x.fillStyle = p.c; x.beginPath(); x.ellipse(0, 0, p.rx, p.ry, 0, 0, 7); x.fill();
         // a bright edge that sweeps round once
         x.lineWidth = 2; x.strokeStyle = p.c; x.globalAlpha = al * 0.8; x.beginPath(); const a0 = f * 9; x.ellipse(0, 0, p.rx, p.ry, 0, a0, a0 + 2.2); x.stroke();
         x.globalAlpha = al * 0.3; x.beginPath(); x.ellipse(0, 0, p.rx, p.ry, 0, 0, 7); x.stroke();
@@ -3250,7 +3269,7 @@ function fxLoop(now) {
         const ang = Math.atan2(py - p.y, px - p.x); p.x = px; p.y = py;
         if (p.kind === "arrow") { x.globalAlpha = 1; x.strokeStyle = "#fff6dc"; x.lineWidth = 2; x.beginPath(); x.moveTo(px, py); x.lineTo(px - Math.cos(ang) * 18, py - Math.sin(ang) * 18); x.stroke(); x.globalAlpha = 0.5; x.strokeStyle = p.c; x.lineWidth = 1; x.beginPath(); x.moveTo(px, py); x.lineTo(px - Math.cos(ang) * 34, py - Math.sin(ang) * 34); x.stroke(); }
         else if (p.kind === "crow") { x.globalCompositeOperation = "source-over"; x.globalAlpha = 1; x.fillStyle = "#0d0b0a"; x.save(); x.translate(px, py); x.rotate(ang); const fl = Math.sin(p.t * 40) * 5; x.beginPath(); x.moveTo(7, 0); x.lineTo(-5, -6 - fl); x.lineTo(-2, 0); x.lineTo(-5, 6 + fl); x.closePath(); x.fill(); x.restore(); }
-        else { const s = (p.kind === "flask" ? 7 : 9) * p.s; x.globalAlpha = 1; x.drawImage(sprite(p.c), px - s * 1.6, py - s * 1.6, s * 3.2, s * 3.2); if (R2() < 0.4) add({ k: "g", x: px, y: py, vx: (R2() - 0.5) * 20, vy: (R2() - 0.5) * 20, drag: 2, max: 0.25, s: s * 0.7, c: p.c, a: 0.7 }); }
+        else { const s = (p.kind === "flask" ? 7 : 9) * p.s; x.globalAlpha = 1; x.drawImage(sprite(p.c), px - s * 1.6, py - s * 1.6, s * 3.2, s * 3.2); if (R2() < 0.25) add({ k: "g", x: px, y: py, vx: (R2() - 0.5) * 20, vy: (R2() - 0.5) * 20, drag: 2, max: 0.25, s: s * 0.7, c: p.c, a: 0.7 }); }
         break;
       }
     }
