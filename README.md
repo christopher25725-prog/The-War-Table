@@ -23,6 +23,8 @@ It works offline once it has been opened, and updates itself the next time you o
 - **Pacts**: silver at 2-1, gold at 3-2 and prismatic at 4-2, 33 in all, from steady boons to game-turners like One More at the Table (an extra unit on the field) or the Ash Rite (every unit rises once).
 - **Fights that feel like TFT**: critical strikes, Wound and Sunder, a short mana lock after each cast, health bars marked every 250 Health, and overtime from 20 seconds so fights end.
 - **Captains**: each of the twelve captains has a power from their story (Murrow's Banner, the Fever Levy, Crimson Psalm and the rest), and as rivals each plays their own way. Point at a captain to see theirs.
+- **Draghul's debt**: Draghul's pacts and some road choices put you in his debt. From 3 you lose Health every round, and at 10 his collectors (a hired rival's company, stronger) take your next creep round. Beat them and the debt is gone.
+- **The road between stages**: at the start of stages 3 to 6 you pass two stops and may stop at one: a surgeon, the hanged man's cart, a card game, the fortune-teller, a recruiting sergeant, a shrine, or Draghul's man.
 - **The league**: every game counts for the eight captains at the table. Ten games make a season; the champion's name goes above the fire. Every captain keeps a record against you.
 - **Sound**: swords, arrows, crows and fire pots, a bell for every spell in its company's pitch, a gong for the bosses, coins in the shop and a war horn before each fight. All made in code, no sound files. Mute with the speaker button or M; volume in Settings.
 - **Field layouts**: save up to three layouts and put your units back in one go.

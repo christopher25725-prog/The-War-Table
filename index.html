@@ -789,6 +789,23 @@ button.lg-r:hover { background: rgba(195, 154, 69, .07); }
   .lg { display: grid; grid-template-columns: minmax(0, 1fr) 340px; align-items: start; max-width: 1240px; padding: 22px 28px; gap: 20px; }
   .lg-r { padding: 9px 14px; font-size: 14px; } .lg-c img { width: 36px; height: 36px; }
 }
+/* Draghul's debt and the road */
+.stat.debt { color: #ffb3a8; border: 1px solid rgba(200, 70, 60, .5); background: rgba(90, 20, 14, .45); border-radius: 999px; padding: 2px 10px; font-size: 15px; }
+.stat.debt.d1 { border-color: #c8463c; } .stat.debt.d2 { border-color: #e0574a; background: rgba(120, 24, 16, .6); } .stat.debt.d3 { border-color: #ff6b5c; background: rgba(150, 28, 18, .75); animation: debtp 1.2s ease-in-out infinite alternate; }
+@keyframes debtp { to { box-shadow: 0 0 14px rgba(255, 90, 70, .7); } }
+.debtline { margin: 6px 0; font-size: 13px; color: #ffb3a8; } .debtline b { color: #ff8a7a; }
+.pan.insp .debtline { color: #8e1f17; }
+.sched li.debtr span { color: #e0574a; }
+.road .stops { display: grid; gap: 12px; margin: 12px 0; text-align: left; }
+@media (min-width: 700px) { .road .stops { grid-template-columns: 1fr 1fr; } .modal-in:has(.road) { max-width: 820px; } }
+.stop { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; border: 1px solid #5a4a33; background: #15110d; }
+.stop.drag { border-color: #a3322a; background: linear-gradient(#2a1210, #15110d); }
+.stop-h { display: flex; gap: 12px; align-items: center; } .stop-h img { width: 54px; height: 54px; flex: none; border-radius: 10px; object-fit: cover; border: 1px solid #5a4a33; }
+.stop-h b { font: 19px var(--serif); color: #f3e7cc; } .stop-h p { margin: 2px 0 0; font: italic 15px/1.3 var(--body); color: var(--muted); }
+.stop-o { display: flex; flex-direction: column; gap: 2px; padding: 9px 12px; border-radius: 10px; border: 1px solid #4a3c2a; background: rgba(27, 22, 17, .9); text-align: left; }
+.stop-o:hover:not(:disabled) { border-color: var(--gold); filter: brightness(1.12); }
+.stop-o b { font: 16px var(--serif); color: #f3e7cc; } .stop-o span { font-size: 12px; color: #d9cbab; }
+.stop.drag .stop-o b { color: #ffb3a8; }
 </style>
 </head>
 <body>
@@ -987,6 +1004,7 @@ const randDone = () => pairKey(randComp(), randComp());
 // tier 1 at 2-1 (silver), 2 at 3-2 (gold), 3 at 4-2 (prismatic)
 const PACTS = [
   // ── silver: small, steady boons
+  { id: "loan", t: 1, n: "Draghul's Loan", d: "Gain 10 gold and a component now. Draghul's debt +2.", art: "i_redknife", f: (p) => { p.gold += 10; p.items.push(randComp()); p.debt += 2; } },
   { id: "advance", t: 1, n: "Wren's Advance", d: "Gain 12 gold now.", art: "i_blackcoin", f: (p) => (p.gold += 12) },
   { id: "tankard", t: 1, n: "An Old Tankard", d: "Heal 20 Health (up to 100), and gain 6 gold.", art: "i_charm", f: (p) => { p.hp = Math.min(100, p.hp + 20); p.gold += 6; } },
   { id: "cache", t: 1, n: "Smuggled Cache", d: "Gain 2 random components.", art: "i_bowl2", f: (p) => p.items.push(randComp(), randComp()) },
@@ -1001,7 +1019,8 @@ const PACTS = [
   { id: "tab", t: 2, n: "The Keeper's Tab", d: "Gain 2 more gold every round.", art: "i_paybook", f: (p) => (p.mods.goldRound += 2) },
   { id: "drive", t: 2, n: "Recruiting Drive", d: "Two random 4-cost units join your bench.", art: "i_pennant", f: (p) => { giftUnit(p, 4); giftUnit(p, 4); } },
   { id: "wagon", t: 2, n: "The Black Wagon", d: "Gain a random finished trinket and Reiner's Pincers.", art: "i_satchel", f: (p) => p.items.push(randDone(), "x:pincers") },
-  { id: "draghul", t: 2, n: "Draghul's Pact", d: "Your units gain +20% Attack. Lose 8 Health now.", art: "i_redknife", f: (p) => { p.mods.atkP += 0.2; p.hp = Math.max(1, p.hp - 8); } },
+  { id: "draghul", t: 2, n: "Draghul's Pact", d: "Your units gain +20% Attack. Draghul's debt +3.", art: "i_redknife", f: (p) => { p.mods.atkP += 0.2; p.debt += 3; } },
+  { id: "purse", t: 2, n: "Draghul's Purse", d: "Gain 25 gold now. Draghul's debt +3.", art: "i_blackcoin", f: (p) => { p.gold += 25; p.debt += 3; } },
   { id: "ranks", t: 2, n: "Climb the Ranks", d: "Gain 10 XP now. Buying XP gives 1 more.", art: "i_drum", f: (p) => { p.mods.xpBonus += 1; addXp(p, 10); } },
   { id: "bounty", t: 2, n: "Veska's Bounty", d: "Every fight you win pays 3 gold.", art: "i_collar", f: (p) => (p.mods.winGold += 3) },
   { id: "spade", t: 2, n: "The Gravedigger's Spade", d: "The first of your units to fall each fight rises with 50% Health.", art: "i_waxrel", f: (p) => (p.mods.spade = 1) },
@@ -1020,7 +1039,7 @@ const PACTS = [
   { id: "phoenix", t: 3, n: "The Ash Rite", d: "Every one of your units rises once, with 30% Health.", art: "i_waxrel", f: (p) => (p.mods.phoenix = 1) },
   { id: "crown", t: 3, n: "The Saint's Crown", d: "Your 5-cost units start every fight with full mana. Gain a random 5-cost unit.", art: "i_gravebell", f: (p) => { p.mods.crown = 1; giftUnit(p, 5); } },
   { id: "banner", t: 3, n: "The True Banner", d: "Your two biggest traits each count one more unit.", art: "i_pennant", f: (p) => { const tc = countTraits(p); Object.keys(tc).sort((a, b) => tc[b] - tc[a]).slice(0, 2).forEach((k) => (p.crests[k] = (p.crests[k] || 0) + 1)); } },
-  { id: "bargain", t: 3, n: "Draghul's Bargain", d: "Your units gain +30% Attack and heal for 15% of the damage they deal. Lose 10 Health now.", art: "i_redknife", f: (p) => { p.mods.atkP += 0.3; p.mods.omni = (p.mods.omni || 0) + 0.15; p.hp = Math.max(1, p.hp - 10); } },
+  { id: "bargain", t: 3, n: "Draghul's Bargain", d: "Your units gain +30% Attack and heal for 15% of the damage they deal. Draghul's debt +4.", art: "i_redknife", f: (p) => { p.mods.atkP += 0.3; p.mods.omni = (p.mods.omni || 0) + 0.15; p.debt += 4; } },
   { id: "treasury", t: 3, n: "Wren's Treasury", d: "Gain 30 gold now.", art: "i_blackcoin", f: (p) => (p.gold += 30) },
 ];
 const PACT_TIER = { 1: "Silver pact", 2: "Gold pact", 3: "Prismatic pact" };
@@ -1037,8 +1056,13 @@ const CREEPS = {
   golem: ["m_golem", "The Ash Golem", 7000, 150, 90, "m", "slam"],
   belleater: ["m_belleater", "The Bell-Eater", 10000, 200, 60, "m", "toll"],
   belleater2: ["m_belleater", "The Bell-Eater, Woken", 15000, 260, 80, "m", "toll"],
+  // Draghul's collectors: they grow with the stage
+  dcol: ["m_marauder", "Draghul's Collector", 700, 58, 30, "m"],
+  dhound: ["m_warhound", "Debt Hound", 560, 64, 15, "m"],
+  dtaker: ["m_tollguard", "The Debt-Taker", 2400, 105, 60, "m", "lunge"],
 };
 const PVE = {
+  collect: { name: "Draghul's Collectors", units: [], loot: { done: 1, gold: 6 } }, // they fight with a hired captain's board: see collectors()
   "1-1": { name: "Raiders at the palisade", units: [[0, 1, "cutpurse"], [0, 3, "cutpurse"]], loot: { comp: 1 } },
   "1-2": { name: "Black Road cutpurses", units: [[0, 1, "cutpurse"], [0, 2, "marauder"], [0, 3, "cutpurse"]], loot: { comp: 1, gold: 2 } },
   "1-3": { name: "The tollhouse", units: [[0, 1, "tollguard"], [0, 3, "tollguard"], [1, 2, "marauder"], [0, 2, "warhound"]], loot: { comp: 1, gold: 2 } },
@@ -1051,7 +1075,7 @@ const PVE = {
 };
 function buildSchedule() {
   const s = [{ st: 1, n: 1, pve: "1-1" }, { st: 1, n: 2, pve: "1-2" }, { st: 1, n: 3, pve: "1-3" }];
-  for (let st = 2; st <= 7; st++) for (let n = 1; n <= 7; n++) s.push({ st, n, pve: n === 7 ? st + "-7" : null, pact: st === 2 && n === 1 ? 1 : st === 3 && n === 2 ? 2 : st === 4 && n === 2 ? 3 : 0, wagon: n === 4 });
+  for (let st = 2; st <= 7; st++) for (let n = 1; n <= 7; n++) s.push({ st, n, pve: n === 7 ? st + "-7" : null, pact: st === 2 && n === 1 ? 1 : st === 3 && n === 2 ? 2 : st === 4 && n === 2 ? 3 : 0, wagon: n === 4, road: st >= 3 && st <= 6 && n === 1 });
   return s;
 }
 const STAGEDMG = [0, 0, 1, 2, 4, 6, 8, 11, 16];
@@ -1062,7 +1086,7 @@ const human = () => G.players[0];
 const stage = () => G.sched[G.ri].st;
 const rlabel = (r = G.sched[G.ri]) => r.st + "-" + r.n;
 function mkPlayer(name, cap, isHuman) {
-  return { id: G.players.length, name, cap, human: isHuman, hp: 100, gold: 0, level: 1, xp: 0, board: Array(10).fill(null), bench: Array(9).fill(null), items: [], shop: [], locked: false, streak: 0, alive: true, place: 0, pacts: [], crests: {}, rolled: 0,
+  return { id: G.players.length, name, cap, human: isHuman, hp: 100, gold: 0, level: 1, xp: 0, board: Array(10).fill(null), bench: Array(9).fill(null), items: [], shop: [], locked: false, streak: 0, alive: true, place: 0, pacts: [], crests: {}, rolled: 0, debt: 0,
     mods: { atkP: 0, hp: 0, asP: 0, mana: 0, goldRound: 0, xpBonus: 0, freeRoll: 0, winGold: 0, spade: 0, pitch: 0, interestCap: 5 }, ai: null, last: null, hist: [] };
 }
 function newUnit(key, star = 1) { return { uid: ++G.uid, key, star, items: [] }; }
@@ -1320,7 +1344,7 @@ function mkSummon(S, side, kind, owner) {
 }
 function mkCreep(S, kind, row, col) {
   const c = CREEPS[kind], st = S.stage;
-  const scale = kind.startsWith("belleater") ? 1 + Math.max(0, st - 5) * 0.35 : 1;
+  const scale = kind.startsWith("belleater") ? 1 + Math.max(0, st - 5) * 0.35 : CREEPS[kind] && ["dcol", "dhound", "dtaker"].includes(kind) ? 1.4 + st * 0.8 : 1;
   const f = { fid: ++S.fidc, side: 1, key: kind, star: 1, name: c[1], cost: 0, co: null, st: null, range: c[5], row, col, maxHp: Math.round(c[2] * scale), atk: Math.round(c[3] * scale), armor: c[4], as: 0.7, mana: 0, maxMana: c[6] ? 100 : 0, ap: 0, atkP: 0, asP: 0, dmgRed: 0,
     alive: true, cd: 0.5, stun: 0, shields: [], buffs: [], rot: null, sp: new Set(), items: [], hitN: 0, art: c[0], rise: 0, risen: false, summon: false, creep: c[6] || true, moveT: 0, tgt: null, hunt: false, silence: 0, beast: false, owner: null,
     crit: 0.1, critDmg: 1.4, wound: 0, sunder: 0, lock: 0, omni: 0, stackAS: 0 };
@@ -1783,12 +1807,82 @@ function aiPact(p, choices) {
   c.f(p); p.pacts.push(c.id);
 }
 
+
+/* ── Draghul's debt and the road between stages ── */
+// Debt comes from Draghul's pacts and some road choices. 3+: lose 1 Health a round. 6+: lose 2. 10+: his collectors take your next creep round.
+const DEBT = [[10, "You lose 2 Health every round, and his collectors come for you at the next creep round."], [6, "You lose 2 Health every round."], [3, "You lose 1 Health every round."]];
+const DEBT_COLLECT = 10;
+const debtNow = (p) => (DEBT.find(([n]) => (p.debt || 0) >= n) || [0, "Nothing is owed yet."])[1];
+function pveKey(p) { const r = G.sched[G.ri]; return r.pve && r.st >= 2 && (p.debt || 0) >= DEBT_COLLECT ? "collect" : r.pve; }
+// Draghul hires the strongest captain still at the table: their board, harder hitting and tougher
+function collectors(p) {
+  const r = alivePlayers().filter((x) => x !== p).sort((a, b) => b.level - a.level || b.hp - a.hp || a.id - b.id)[0] || p;
+  return { ...r, id: 90, name: "Draghul's Collectors", cap: "draghul", human: false, hired: r.name, mods: { ...r.mods, atkP: r.mods.atkP + 0.2, hp: r.mods.hp + 200 } };
+}
+function payInterest(p) {
+  const d = p.debt || 0, n = d >= 6 ? 2 : d >= 3 ? 1 : 0;
+  if (n) p.hp = Math.max(1, p.hp - n);
+  return n;
+}
+function benchBest(p) { return p.bench.filter(Boolean).sort((a, b) => UD(b.key).cost - UD(a.key).cost)[0] || null; }
+const debtOff = (p, n) => (p.debt = Math.max(0, (p.debt || 0) - n));
+// each stop: n name, art, t its scene, o choices (l label, d what it does, can, f does it and may return what happened, ai how much a rival likes it)
+const ROAD = {
+  surgeon: { n: "A travelling surgeon", art: "i_kettle", t: "Saws, leeches and a clean apron. He's been busy on this road.", o: [
+    { l: "Patch me up", d: () => "Pay 15 gold: heal 15 Health.", can: (p) => p.gold >= 15 && p.hp < 100, f: (p) => { p.gold -= 15; p.hp = Math.min(100, p.hp + 15); }, ai: (p) => (p.hp < 50 ? 3 : 0.3) },
+    { l: "Sell him blood", d: () => "Lose 8 Health: gain 22 gold.", can: (p) => p.hp > 14, f: (p) => { p.hp -= 8; p.gold += 22; }, ai: (p) => (p.hp > 65 ? 2.2 : -1) },
+  ] },
+  cart: { n: "The hanged man's cart", art: "i_gravebell", t: "Three on the gallows, and a cart of their things nobody has claimed.", o: [
+    { l: "Rob the dead", d: () => "Gain 20 gold. Draghul's debt +2.", f: (p) => { p.gold += 20; p.debt += 2; }, ai: (p) => (p.debt < 8 ? 2 : -2) },
+    { l: "Bury them", d: () => "Lose 4 Health. Draghul's debt −3.", can: (p) => p.hp > 8, f: (p) => { p.hp -= 4; debtOff(p, 3); }, ai: (p) => (p.debt >= 6 ? 3 : 0) },
+  ] },
+  cards: { n: "A card game in a back room", art: "i_blackcoin", t: "Wren deals. Nobody at this table has ever seen her lose twice.", o: [
+    { l: "Play for coin", d: () => "Pay 10 gold for an even chance to win 25.", can: (p) => p.gold >= 10, f: (p) => { p.gold -= 10; if (R() < 0.5) { p.gold += 25; return "You take the pot: +25 gold."; } return "Wren takes the pot."; }, ai: () => 1 },
+    { l: "Stake a unit", d: (p) => { const u = benchBest(p); return u ? `Bet ${UD(u.key).name} from your bench: 55% to win a unit one cost higher, or lose it.` : "Bet a unit from your bench (you have none)."; }, can: (p) => !!benchBest(p) && UD(benchBest(p).key).cost < 5,
+      f: (p) => { const u = benchBest(p), c = UD(u.key).cost; p.bench[p.bench.indexOf(u)] = null; G.pool[u.key] += copies[u.star]; p.items.push(...u.items);
+        if (R() < 0.55) { const k = takeFromPool(c + 1); if (k) { const j = p.bench.indexOf(null); p.bench[j] = newUnit(k); merge(p, k); return `You win ${UD(k).name}.`; } } return `Wren takes ${UD(u.key).name}.`; }, ai: (p) => (benchBest(p) ? 0.8 : -9) },
+  ] },
+  fortune: { n: "The fortune-teller's wagon", art: "i_mirror", t: "She reads your palm before you've held it out.", o: [
+    { l: "Cross her palm", d: () => "Pay 8 gold for a fortune: gold, a component, healing, or a bad omen.", can: (p) => p.gold >= 8,
+      f: (p) => { p.gold -= 8; const x = R(); if (x < 0.25) { p.gold += 22; return "Coin in your future: +22 gold."; } if (x < 0.5) { p.items.push(randComp()); return "A gift on the road: a component."; } if (x < 0.75) { p.hp = Math.min(100, p.hp + 12); return "A long life: +12 Health."; } p.hp = Math.max(1, p.hp - 6); return "A bad omen: −6 Health."; }, ai: () => 1.2 },
+    { l: "Ask about the road", d: () => "Free: +6 XP.", f: (p) => addXp(p, 6), ai: () => 1 },
+  ] },
+  sergeant: { n: "A recruiting sergeant", art: "i_drum", t: "He has veterans for hire, and stories for free.", o: [
+    { l: "Hire a veteran", d: () => { const c = stage() >= 5 ? 3 : 2; return `Pay ${c * 3 - 1} gold for a random ★★ ${c}-cost unit.`; },
+      can: (p) => { const c = stage() >= 5 ? 3 : 2; return p.gold >= c * 3 - 1 && p.bench.includes(null) && KEYS.some((k) => UD(k).cost === c && G.pool[k] >= 3); },
+      f: (p) => { const c = stage() >= 5 ? 3 : 2, ks = KEYS.filter((k) => UD(k).cost === c && G.pool[k] >= 3), k = pick(ks); p.gold -= c * 3 - 1; G.pool[k] -= 3; p.bench[p.bench.indexOf(null)] = newUnit(k, 2); merge(p, k); return `${UD(k).name} ★★ joins your bench.`; }, ai: () => 2.5 },
+    { l: "Swap war stories", d: () => "Free: +8 XP.", f: (p) => addXp(p, 8), ai: () => 1.2 },
+  ] },
+  draghul: { n: "Draghul's man", art: "i_redknife", t: "He's been waiting at the milestone. He always is.", o: [
+    { l: "Take his gold", d: () => "Gain 30 gold. Draghul's debt +3.", f: (p) => { p.gold += 30; p.debt += 3; }, ai: (p) => (p.debt < 8 ? 2.6 : -3) },
+    { l: "Take his blade", d: () => "Gain a random finished trinket. Draghul's debt +3.", f: (p) => { p.items.push(randDone()); p.debt += 3; }, ai: (p) => (p.debt < 8 ? 2.7 : -3) },
+  ] },
+  shrine: { n: "A wayside shrine", art: "i_candle", t: "Somebody still keeps the candles lit. Nobody knows who.", o: [
+    { l: "Pray", d: () => "Heal 8 Health. Draghul's debt −2.", f: (p) => { p.hp = Math.min(100, p.hp + 8); debtOff(p, 2); }, ai: (p) => (p.debt >= 5 ? 3 : p.hp < 60 ? 1.6 : 0.6) },
+    { l: "Leave an offering", d: () => "Pay 10 gold: Draghul's debt −5.", can: (p) => p.gold >= 10 && p.debt > 0, f: (p) => { p.gold -= 10; debtOff(p, 5); }, ai: (p) => (p.debt >= 7 ? 3.6 : -1) },
+  ] },
+};
+function roadOffer() {
+  const rest = shuffle(Object.keys(ROAD).filter((k) => k !== "draghul"));
+  return R() < 0.45 ? [rest[0], "draghul"] : rest.slice(0, 2);
+}
+function takeRoad(p, stop, i) {
+  const o = ROAD[stop] && ROAD[stop].o[i];
+  if (!o || (o.can && !o.can(p))) return null;
+  return o.f(p) || o.d(p);
+}
+function aiRoad(p) {
+  let best = null, bs = 0.4; // below this, walk on
+  for (const k of roadOffer()) ROAD[k].o.forEach((o, i) => { if (o.can && !o.can(p)) return; const s = o.ai(p) + (R() - 0.5); if (s > bs) { bs = s; best = [k, i]; } });
+  if (best) takeRoad(p, best[0], best[1]);
+}
+
 /* ── round flow ─────────────────────────────────────────────────── */
 function startRound(first) {
   const r = G.sched[G.ri];
   G.phase = "plan"; G.result = null;
   for (const p of alivePlayers()) {
-    if (!first) { p.gold += income(p); if (r.st > 1 || r.n > 1) addXp(p, 2); }
+    if (!first) { p.gold += income(p); if (r.st > 1 || r.n > 1) addXp(p, 2); p.paidDebt = payInterest(p); }
     else p.gold += 2;
     p.rolled = 0; p.freeUsed = 0; p.discUsed = false; p.hpRolls = 0;
     if (!p.locked) rollShop(p); p.locked = false;
@@ -1797,9 +1891,11 @@ function startRound(first) {
   G.pending = [];
   if (r.pact) G.pending.push("pact");
   if (r.wagon) G.pending.push("wagon");
+  if (r.road) G.pending.push("road");
   for (const p of alivePlayers()) if (!p.human) {
     if (r.pact) aiPact(p, pactChoices(p));
     if (r.wagon) { const o = wagonOffer(); const c = pick(o); takeWagon(p, c); }
+    if (r.road) aiRoad(p);
     aiPlan(p);
   }
   ACHN("round");
@@ -1830,7 +1926,7 @@ function pairUp() {
   const r = G.sched[G.ri];
   // pairs are [a, b, ghost]; a is always side 0 of the fight. The human's pair comes first.
   G.pairs = [];
-  if (r.pve) { G.opp = { pve: r.pve }; return; }
+  if (r.pve) { G.opp = { pve: pveKey(human()) }; return; }
   const ps = shuffle(alivePlayers().slice());
   const h = human();
   if (h.alive) {
@@ -1864,17 +1960,21 @@ function resolveRound(humanSim) {
   if (r.pve) {
     for (const p of alivePlayers()) {
       if (hasCap(p, "keeper") && r.st >= 2) p.items.push(randComp());
-      const sim = p.human && humanSim ? humanSim : pveSim(p, r.pve, false).runAll();
+      const key = pveKey(p);
+      const sim = p.human && humanSim ? humanSim : key === "collect" ? runFight(p, collectors(p), false).runAll() : pveSim(p, key, false).runAll();
       const won = sim.winner === 0;
-      apply(p, won, won ? 0 : lossDamage(sim, 0));
-      const L = PVE[r.pve].loot;
+      const dmg = won ? 0 : lossDamage(sim, 0) * (key === "collect" ? 2 : 1);
+      apply(p, won, dmg);
+      // Draghul's collectors: beat them and the debt is gone; lose and they take their due and leave some of it
+      if (key === "collect") { if (won) { p.debt = 0; if (p.human) ACHN("debtpaid"); } else p.debt = 6; }
+      const L = PVE[key].loot;
       const got = [];
       for (let i = 0; i < (L.comp || 0); i++) { const c = randComp(); p.items.push(c); got.push(c); }
       for (let i = 0; i < (L.done || 0); i++) { const c = randDone(); p.items.push(c); got.push(c); }
       if (L.tool) { p.items.push(L.tool); got.push(L.tool); }
       p.gold += L.gold || 0;
       p.gold += sim.goldEarned[0] || 0;
-      if (p.human) results.push({ won, dmg: won ? 0 : lossDamage(sim, 0), loot: got, gold: L.gold || 0 });
+      if (p.human) results.push({ won, dmg, loot: got, gold: L.gold || 0, collect: key === "collect" });
       if (!p.human && p.ai) aiItems(p);
     }
   } else {
@@ -1967,10 +2067,11 @@ function render() {
   <header id="top">
     <button class="ico" data-act="menu" aria-label="Menu">☰</button>
     <img class="wide-only mecap" src="${art("cap_" + h.cap)}" alt="">
-    <div class="round"><b>${rlabel()}</b><span>${r.pve ? "Creep round" : "Against a rival"}</span></div>
-    <div class="wide-only vsbar">${r.pve ? `<span class="vs">versus</span><b>${esc(PVE[r.pve].name)}</b>` : vsP ? `<span class="vs">versus</span><b>${esc(vsP.name)}</b><span class="vshp"><i><em style="width:${Math.max(0, vsP.hp)}%"></em></i>${vsP.hp}</span><img src="${art("cap_" + vsP.cap)}" alt="">` : ""}</div>
+    <div class="round"><b>${rlabel()}</b><span>${G.opp?.pve === "collect" ? "Draghul collects" : r.pve ? "Creep round" : "Against a rival"}</span></div>
+    <div class="wide-only vsbar">${G.opp?.pve ? `<span class="vs">versus</span><b>${esc(PVE[G.opp.pve].name)}</b>` : vsP ? `<span class="vs">versus</span><b>${esc(vsP.name)}</b><span class="vshp"><i><em style="width:${Math.max(0, vsP.hp)}%"></em></i>${vsP.hp}</span><img src="${art("cap_" + vsP.cap)}" alt="">` : ""}</div>
     <div class="stat hp" title="Health">♥ <b>${h.hp}</b></div>
     <div class="stat gold" title="Gold">● <b>${h.gold}</b></div>
+    ${h.debt ? `<button class="stat debt d${h.debt >= 10 ? 3 : h.debt >= 6 ? 2 : h.debt >= 3 ? 1 : 0}" data-act="debt" title="Draghul's debt: ${esc(debtNow(h))}">☩ <b>${h.debt}</b></button>` : ""}
     <button class="ico snd" data-act="mute" aria-label="${SFX.mute ? "Turn sound on" : "Mute"}" title="Sound (M)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4z"/>${SFX.mute ? `<path d="M22 9l-6 6M16 9l6 6"/>` : `<path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>`}</svg></button>
     <div class="stat lv" title="Level and XP">Lv <b>${h.level}</b><i><em style="width:${h.level >= MAXLV ? 100 : (h.xp / XPNEED[h.level]) * 100}%"></em></i><small>${h.level >= MAXLV ? "max" : h.xp + "/" + XPNEED[h.level]}</small></div>
   </header>
@@ -2057,7 +2158,12 @@ function drawField() {
   });
   // the enemy half: next opponent, a scouted rival, or the creeps
   const opp = G.ui?.scout != null ? { p: G.players[G.ui.scout] } : G.opp;
-  if (opp?.pve) PVE[opp.pve].units.forEach(([row, col, kind]) => {
+  const coll = opp?.pve === "collect" ? collectors(h) : null;
+  if (coll) coll.board.forEach((u, i) => {
+    if (!u) return;
+    html += `<div class="tile u foe ${COSTCOL[UD(u.key).cost]}" style="${boxStyle(L.box(1, i >= 5 ? 1 : 0, i % 5))}" data-act="foeinfo" data-k="${u.key}" data-s="${u.star}">${tileInner(u, u.star, { name: UD(u.key).name })}</div>`;
+  });
+  else if (opp?.pve) PVE[opp.pve].units.forEach(([row, col, kind]) => {
     const c = CREEPS[kind];
     html += `<div class="tile u foe creep" style="${boxStyle(L.box(1, row, col))}" data-act="creep" data-k="${kind}" data-h="c:${kind}"><img src="${art(c[0])}" alt=""><span class="nm">${esc(c[1])}</span></div>`;
   });
@@ -2196,7 +2302,7 @@ function startFight() {
   save();
   G.phase = "fight";
   G.ui.sel = null; G.ui.item = null; G.ui.scout = null; closeSheet();
-  G.sim = r.pve ? pveSim(h, r.pve, true) : runFight(h, G.opp.p, true);
+  G.sim = G.opp?.pve === "collect" ? runFight(h, collectors(h), true) : G.opp?.pve ? pveSim(h, G.opp.pve, true) : runFight(h, G.opp.p, true);
   render();
   let last = performance.now(), acc = 0;
   const loop = (now) => {
@@ -2233,7 +2339,7 @@ function endFight(S) {
 function showResult() {
   const res = G.result || {};
   const h = human();
-  const title = res.won === true ? (G.opp?.pve ? "The road is clear" : "Victory") : res.won === null ? "A draw" : "Defeat";
+  const title = res.collect ? (res.won ? "The debt is paid" : "The collectors take their due") : res.won === true ? (G.opp?.pve ? "The road is clear" : "Victory") : res.won === null ? "A draw" : "Defeat";
   const line = pick(res.won === true ? REINER.win : REINER.lose);
   SFXN(res.won === true ? "win" : res.won === false ? "lose" : "xp");
   const loot = (res.loot || []).map((it) => `<span class="lootit"><img src="${art(itemInfo(it).art)}" alt=""><small>${esc(itemInfo(it).n)}</small></span>`).join("");
@@ -2251,6 +2357,7 @@ function nextRound() {
   if (G.done) return showEnd();
   G.ri++;
   startRound();
+  const h = human(); if (h.paidDebt) toast(`Draghul's interest: −${h.paidDebt} Health`);
 }
 
 /* ── sheets and modals ── */
@@ -2399,8 +2506,9 @@ function inspectorHTML() {
 }
 function roundOverview() {
   const h = human(), r = G.sched[G.ri];
-  const up = G.sched.slice(G.ri, G.ri + 8).map((x) => `<li class="${x === r ? "now" : ""}"><b>${x.st}-${x.n}</b><span>${x.pve ? "☠ " + esc(PVE[x.pve].name) : "⚔ a rival"}${x.pact ? " · ✦ pact" : ""}${x.wagon ? " · 🛒 Black Wagon" : ""}</span></li>`).join("");
-  return `<h4>Round ${rlabel()}</h4><p class="lede small">${r.pve ? `Creeps: <b>${esc(PVE[r.pve].name)}</b>. Win to take their loot.` : G.opp?.p ? `Next you fight <b>${esc(G.opp.p.name)}</b>, who has ${G.opp.p.hp} Health.` : ""}</p>
+  const coll = (x) => x.pve && x.st >= 2 && h.debt >= DEBT_COLLECT;
+  const up = G.sched.slice(G.ri, G.ri + 8).map((x) => `<li class="${x === r ? "now" : ""} ${coll(x) ? "debtr" : ""}"><b>${x.st}-${x.n}</b><span>${x.pve ? "☠ " + esc(PVE[coll(x) ? "collect" : x.pve].name) : "⚔ a rival"}${x.pact ? " · ✦ pact" : ""}${x.wagon ? " · 🛒 Black Wagon" : ""}${x.road ? " · ⚑ the road" : ""}</span></li>`).join("");
+  return `<h4>Round ${rlabel()}</h4>${h.debt ? `<p class="debtline">☩ You owe Draghul <b>${h.debt}</b>. ${esc(debtNow(h))}</p>` : ""}<p class="lede small">${G.opp?.pve ? `${G.opp.pve === "collect" ? `Draghul has hired ${esc(collectors(h).hired)}'s company to collect, harder hitting and tougher. Beat them and the debt is gone.` : `Creeps: <b>${esc(PVE[G.opp.pve].name)}</b>. Win to take their loot.`}` : G.opp?.p ? `Next you fight <b>${esc(G.opp.p.name)}</b>, who has ${G.opp.p.hp} Health.` : ""}</p>
     <ol class="sched">${up}</ol>
     <p class="tip">Point at anything to see what it does here.<br>Keys: <kbd>D</kbd> reroll · <kbd>F</kbd> level up · <kbd>E</kbd> sell the unit under the mouse · <kbd>W</kbd> move it between field and bench · <kbd>1</kbd>–<kbd>5</kbd> buy · <kbd>Space</kbd> fight</p>`;
 }
@@ -2424,6 +2532,7 @@ function captainDetail(p) {
   const tc = countTraits(p);
   const act = Object.keys(tc).filter((k) => tierOf(k, tc[k]) >= 0);
   return `<div class="cd"><div class="cd-h"><img src="${art("cap_" + p.cap)}" alt=""><div><h3>${p.human ? "You" : esc(p.name)}</h3><p class="sub">${p.alive ? `♥ ${p.hp} · Lv ${p.level}${p.human ? ` · ● ${p.gold}` : ""}` : "Out, " + ordinal(p.place)}</p></div></div>
+    ${p.debt ? `<p class="debtline">☩ Owes Draghul ${p.debt}.</p>` : ""}
     ${CAPPOW[p.cap] ? `<div class="cd-pow"><b>${esc(CAPPOW[p.cap].n)}</b> ${esc(CAPPOW[p.cap].d)}</div>` : ""}
     ${p.ai ? `<p class="tip">Plays ${esc(TR[p.ai.co].full)}, leaning on ${esc(TR[p.ai.st].n)}. ${esc(CAPAI[p.cap].how[0].toUpperCase() + CAPAI[p.cap].how.slice(1))}.</p>` : ""}
     <div class="cd-tr">${act.map((k) => `<span class="tt ${TR[k].co ? k : ""}">${ti(k)} ${esc(TR[k].n)} ${tc[k]}</span>`).join("") || `<span class="tip">No traits active.</span>`}</div>
@@ -2601,6 +2710,9 @@ function onClick(e) {
     case "closemodal": return closeModal();
     case "pact": return choosePact(+a.dataset.i);
     case "wagon": return chooseWagon(+a.dataset.i);
+    case "road": return chooseRoad(+a.dataset.s, +a.dataset.i);
+    case "roadskip": return chooseRoad(null);
+    case "debt": return debtModal();
     case "next": return nextRound();
     case "title": closeModal(); return titleScreen();
     case "again": closeModal(); return captainPick();
@@ -2673,6 +2785,12 @@ function nextEvent() {
     const tier = G.sched[G.ri].pact || 1;
     modal(`<div class="choose tier${tier}"><small>${rlabel()} · ${PACT_TIER[tier]}</small><h2>Choose a pact</h2><p class="lede">${stage() === 2 ? "Draghul's man leans over the table. “Everyone makes a deal on this road. Make a good one.”" : "Another offer slides across the table."}</p>
       <div class="pacts">${G.pactOffer.map((id, i) => { const p = PACTS.find((x) => x.id === id); return `<button class="pact" data-act="pact" data-i="${i}"><img src="${art(p.art)}" alt=""><b>${esc(p.n)}</b><span>${esc(p.d)}</span></button>`; }).join("")}</div></div>`, true);
+  } else if (ev === "road") {
+    G.roadOffer = G.roadOffer || roadOffer();
+    modal(`<div class="choose road"><small>${rlabel()} · the road between</small><h2>Two stops on the road</h2><p class="lede">The company marches on to stage ${stage()}. Stop at one, or keep walking.</p>
+      <div class="stops">${G.roadOffer.map((k, s) => { const st = ROAD[k]; return `<div class="stop ${k === "draghul" ? "drag" : ""}"><div class="stop-h"><img src="${art(st.art)}" alt=""><div><b>${esc(st.n)}</b><p>${esc(st.t)}</p></div></div>
+        ${st.o.map((o, i) => `<button class="stop-o" data-act="road" data-s="${s}" data-i="${i}" ${o.can && !o.can(h) ? "disabled" : ""}><b>${esc(o.l)}</b><span>${esc(o.d(h))}</span></button>`).join("")}</div>`; }).join("")}</div>
+      <button class="ghostbtn" data-act="roadskip">Keep walking</button>${h.debt ? `<p class="debtline">☩ You owe Draghul ${h.debt}. ${esc(debtNow(h))}</p>` : ""}</div>`, true);
   } else if (ev === "wagon") {
     G.wagonOffer = G.wagonOffer || wagonOffer();
     modal(`<div class="choose"><small>${rlabel()} · the Black Wagon</small><h2>The Black Wagon stops</h2><p class="lede">Wren's wagon rattles past the Boar with soldiers for hire, each carrying something. Take one, free.</p>
@@ -2684,6 +2802,20 @@ function choosePact(i) {
   p.f(h); h.pacts.push(p.id); G.pactOffer = null; ACHN("pact", p.id); SFXN("pact");
   G.pending.shift(); closeModal(); toast(p.n);
   save(); render(); if (G.pending.length) nextEvent();
+}
+function chooseRoad(s, i) {
+  const h = human(), k = G.roadOffer?.[s];
+  const msg = s == null ? null : takeRoad(h, k, i);
+  if (s != null && msg == null) return;
+  G.roadOffer = null; G.pending.shift(); closeModal();
+  if (msg) { toast(msg); SFXN(k === "draghul" ? "pact" : "buy"); }
+  save(); render(); if (G.pending.length) nextEvent();
+}
+function debtModal() {
+  const h = human();
+  modal(`<div class="help"><h2>☩ Draghul's debt: ${h.debt}</h2><p>${esc(debtNow(h))}</p>
+    <ol class="tiers"><li class="${h.debt >= 3 && h.debt < 6 ? "on" : ""}"><b>(3)</b> You lose 1 Health every round.</li><li class="${h.debt >= 6 && h.debt < 10 ? "on" : ""}"><b>(6)</b> You lose 2 Health every round.</li><li class="${h.debt >= 10 ? "on" : ""}"><b>(10)</b> His collectors take your next creep round. Beat them and the whole debt is gone, with a trinket. Lose and you take double damage and still owe 6.</li></ol>
+    <p>Debt comes from Draghul's pacts and from some choices on the road. The shrine and burying the dead bring it down.</p></div>`);
 }
 function chooseWagon(i) {
   takeWagon(human(), G.wagonOffer[i]); G.wagonOffer = null;
@@ -2724,6 +2856,8 @@ function helpModal() {
     <p><b>Mana.</b> Units gain mana by attacking and being hit. A full blue bar casts their ability (the portrait glows blue just before). After a cast they gain no mana for a second.</p>
     <p><b>In a fight.</b> Attacks can critically strike (yellow numbers with a “!”). Wounded units heal a third less; Sundered units lose 30% of their Armor. Each tick on a health bar is 250 Health. From 20 seconds the bells ring: every blow lands harder and healing is halved, so fights end.</p>
     <p><b>Trinkets.</b> Creep rounds (x-7) drop components. Two components on one unit, or dropped on each other in the trinket row, become a trinket with one clear job (damage, speed, anti-heal, tank and so on). Tap one to see what it makes. The Bog Wyrm drops Reiner's Pincers (take a unit's trinkets back) and the Bell-Eater the Smith's Hammer (reforge them).</p>
+    <p><b>Draghul's debt.</b> Draghul's pacts and some road choices put you in his debt (☩ at the top). From 3 you lose 1 Health a round, from 6 you lose 2, and at 10 his collectors take your next creep round: beat them and the debt is gone.</p>
+    <p><b>The road.</b> At the start of stages 3 to 6 you pass two stops on the road and may stop at one: a surgeon, a card game, a shrine, Draghul's man and others. Each choice is a small gamble.</p>
     <p><b>Pacts and the Black Wagon.</b> At 2-1 you choose a silver pact, at 3-2 a gold one, at 4-2 a prismatic one that can turn the game. At every x-4 the Black Wagon offers a free unit carrying a component.</p>
     <p><b>Captains.</b> Each of the twelve captains has a power from their story: yours, and every rival's. Rivals also play their own way: Hettie rolls early for cheap units, Greta plays the economy, Tariq spreads out. Point at a captain to see theirs.</p>
     <p><b>The rivals.</b> Choose how sharp they play when you pick your captain: green recruits, seasoned captains or hardened veterans.</p>
@@ -2839,6 +2973,7 @@ const ACH = [
   ["comeback", "road", "Bad Road, Good End", "Lose five fights in a row and still finish top four.", "heart", "red", "Hard to Kill"],
   ["survivor", "road", "By a Thread", "Win a game with 10 Health or less.", "heart", "gold"],
   ["onemore", "road", "One More at the Table", "Take the prismatic pact that adds a seat.", "table", "gold"],
+  ["debtpaid", "road", "Paid in Full", "Beat Draghul's collectors.", "coin", "red", "Debt-Free"],
   ["tools", "road", "Second Thoughts", "Use Reiner's Pincers or the Smith's Hammer.", "tongs", "bronze"],
   ["seats12", "coll", "Twelve Seats", "Play a game with every captain.", "faces", "bronze"],
   ["everyface", "coll", "Every Face", "Finish top four with every captain.", "faces", "gold", "Keeper of the Back Table"],
@@ -2934,6 +3069,7 @@ function achNote(what, x) {
   } else if (what === "pact") {
     if (x === "newrecruit") achUnlock("onemore");
   } else if (what === "tool") achUnlock("tools");
+  else if (what === "debtpaid") achUnlock("debtpaid");
   else if (what === "fightstart") {
     const board = h.board.filter(Boolean), s = getStats(), tc = countTraits(h);
     if (h.level >= 9) achUnlock("level9");
