@@ -2106,7 +2106,6 @@ function render() {
     <div class="round"><b>${rlabel()}</b><span>${G.opp?.pve === "collect" ? "Draghul collects" : r.pve ? "Creep round" : "Against a rival"}</span></div>
     <div class="wide-only vsbar">${G.opp?.pve ? `<span class="vs">versus</span><b>${esc(PVE[G.opp.pve].name)}</b>` : vsP ? `<span class="vs">versus</span><b>${esc(vsP.name)}</b><span class="vshp"><i><em style="width:${Math.max(0, vsP.hp)}%"></em></i>${vsP.hp}</span><img src="${art("cap_" + vsP.cap)}" alt="">` : ""}</div>
     <div class="stat hp" title="Health">♥ <b>${h.hp}</b></div>
-    <div class="stat gold" title="Gold">● <b>${h.gold}</b></div>
     ${h.debt ? `<button class="stat debt d${h.debt >= 10 ? 3 : h.debt >= 6 ? 2 : h.debt >= 3 ? 1 : 0}" data-act="debt" title="Draghul's debt: ${esc(debtNow(h))}">☩ <b>${h.debt}</b></button>` : ""}
     <button class="ico snd" data-act="mute" aria-label="${SFX.mute ? "Turn sound on" : "Mute"}" title="Sound (M)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4z"/>${SFX.mute ? `<path d="M22 9l-6 6M16 9l6 6"/>` : `<path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>`}</svg></button>
     <div class="stat lv" title="Level and XP">Lv <b>${h.level}</b><i><em style="width:${h.level >= MAXLV ? 100 : (h.xp / XPNEED[h.level]) * 100}%"></em></i><small>${h.level >= MAXLV ? "max" : h.xp + "/" + XPNEED[h.level]}</small></div>
