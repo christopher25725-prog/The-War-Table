@@ -729,6 +729,14 @@ body[data-screen=title] #app, body[data-screen=profile] #app, body[data-screen=a
 .sndrow { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .vol { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 200px; color: #d9cbab; } .vol input { flex: 1; accent-color: #c39a45; }
 #top .snd { font-size: 16px; }
+/* values at each star level */
+.sv { white-space: nowrap; } .sv em { font-style: normal; opacity: .5; } .sv em.on { opacity: 1; font-weight: 700; color: #ffd36b; } .sv i { font-style: normal; opacity: .4; margin: 0 1px; }
+.svl { display: block; opacity: .55; } .svl.on { opacity: 1; } .svl b { color: #ffd36b; font-weight: 400; letter-spacing: -1px; margin-right: 4px; }
+.abil-k { display: block; margin-top: 4px; font: 11px var(--sans); opacity: .6; }
+.us-up { display: grid; grid-template-columns: auto repeat(3, minmax(0, 1fr)); gap: 2px 10px; align-items: center; margin: 6px 0 2px; font-size: 13px; color: #d9cbab; }
+.us-up .ul { color: var(--muted); } .us-up span { text-align: right; opacity: .55; } .us-up .ul, .us-up > span:first-child { text-align: left; opacity: 1; }
+.us-up .uh { color: #ffd36b; letter-spacing: -1px; font-size: 12px; } .us-up .on { opacity: 1; font-weight: 700; }
+.pan.insp .sv em.on, .pan.insp .svl b, .pan.insp .us-up .uh { color: #8e1f17; } .pan.insp .us-up { color: #4e3f2a; } .pan.insp .us-up .ul { color: #6d5a3c; }
 </style>
 </head>
 <body>
@@ -2151,8 +2159,28 @@ function traitPreview(key) {
   const copies = allUnits(h).filter((u) => u.key === key && u.star === 1).length;
   return `<div class="tp"><b>On your field it would add:</b><ul>${rows}</ul>${copies >= 2 ? `<p class="up">You have ${copies}: buying it makes ★★ ${esc(starName(key, 2))}.</p>` : copies === 1 ? `<p>You have one. Two more make ★★.</p>` : ""}</div>`;
 }
+// an ability's numbers at ★ / ★★ / ★★★, with the unit's own level picked out
+function abilByStar(key, star) {
+  const a = ABIL[key]; if (!a || !a.t) return "";
+  const T = [0, 1, 2].map((i) => a.t(i)), P = T.map((t) => t.split(/(\d+(?:\.\d+)?)/));
+  const same = P.every((p) => p.length === P[0].length) && P[0].every((x, i) => i % 2 === 1 || (x === P[1][i] && x === P[2][i]));
+  if (same) return P[0].map((x, i) => {
+    if (i % 2 === 0) return esc(x);
+    const v = [P[0][i], P[1][i], P[2][i]];
+    if (v[0] === v[1] && v[1] === v[2]) return esc(x);
+    return `<span class="sv">${v.map((n, j) => `<em class="${j === star - 1 ? "on" : ""}">${n}</em>`).join("<i>/</i>")}</span>`;
+  }).join("");
+  // the wording changes between levels: one line per level
+  return T.map((t, j) => `<span class="svl ${j === star - 1 ? "on" : ""}"><b>${STARS[j + 1]}</b> ${esc(t)}</span>`).join("");
+}
+// Health and Attack at each level
+function statsByStar(key, star) {
+  const B = [1, 2, 3].map((s) => baseStats(key, s));
+  const row = (l, f) => `<span class="ul">${l}</span>${B.map((b, j) => `<span class="${j === star - 1 ? "on" : ""}">${f(b)}</span>`).join("")}`;
+  return `<div class="us-up" aria-label="Stats at each level"><span></span>${[1, 2, 3].map((s) => `<span class="uh ${s === star ? "on" : ""}">${STARS[s]}</span>`).join("")}${row("Health", (b) => b.hp)}${row("Attack", (b) => b.atk)}</div>`;
+}
 function unitDetail(key, star, loc, owner, extra = "") {
-  const d = UD(key), m = META[key], b = baseStats(key, star), a = ABIL[key];
+  const d = UD(key), m = META[key], b = baseStats(key, star), a = ABIL[key], ab3 = abilByStar(key, star);
   const u = loc ? getLoc(owner || human(), loc) : null;
   return `<div class="us">
     <div class="us-art ${COSTCOL[d.cost]}"><img src="${art(key)}" alt=""><span class="st s${star}">${STARS[star]}</span></div>
@@ -2160,7 +2188,8 @@ function unitDetail(key, star, loc, owner, extra = "") {
     <p class="sub">${m.sub ? esc(m.sub) + " · " : ""}● ${d.cost} · ${d.range === "m" ? "melee, fights from the front row" : "ranged"}</p>
     <div class="us-tr"><button class="trait on co ${d.co}" data-act="trait" data-k="${d.co}"><i>${ti(d.co)}</i><span>${TR[d.co].n}</span></button><button class="trait on" data-act="trait" data-k="${d.st}"><i>${ti(d.st)}</i><span>${TR[d.st].n}</span></button></div>
     <div class="us-stats"><span>♥ ${b.hp}</span><span>⚔ ${b.atk}</span><span>⛨ ${b.armor}</span><span>⏱ ${b.as.toFixed(2)}/s</span><span>✦ ${d.mana0}/${d.mana}</span></div>
-    <div class="abil"><b>${esc(a.n)}</b><p>${esc(a.t(star - 1))}</p></div>${extra}
+    ${statsByStar(key, star)}
+    <div class="abil"><b>${esc(a.n)}</b><p>${ab3}</p><small class="abil-k">${ab3.includes("\"sv\"") ? "Numbers show ★ / ★★ / ★★★. Yours is the bright one." : ab3.includes("svl") ? "Each level, with yours bright." : "It grows with Attack, which rises with each level."}</small></div>${extra}
     ${u && u.items.length ? `<div class="us-items">${u.items.map((it) => { const i = itemInfo(it); return `<div><img src="${art(i.art)}" alt=""><span><b>${esc(i.n)}</b> ${esc(i.d)}${i.stats ? ` <em>${i.stats}</em>` : ""}</span></div>`; }).join("")}</div>` : ""}
     <p class="bio">${esc(m.bio)}</p>
     ${star < 3 && m.paths ? `<p class="next">Three of them make ${esc(m.paths[star - 1])}${star === 1 ? "" : ""}.</p>` : ""}
@@ -2295,7 +2324,7 @@ function fighterDetail(u, S) {
     <h3>${esc(u.cost ? starName(u.key, u.star) : u.name)}</h3><p class="sub">${u.side ? "Enemy" : "Yours"}${u.summon ? " · summoned" : ""}</p>
     <div class="us-stats"><span>♥ ${Math.max(0, Math.round(u.hp))}/${Math.round(u.maxHp)}</span><span>⚔ ${Math.round(S.atkOf(u))}</span><span>⛨ ${Math.round(S.armorOf(u))}</span><span>⏱ ${S.asOf(u).toFixed(2)}/s</span>${u.maxMana ? `<span>✦ ${Math.round(u.mana)}/${u.maxMana}</span>` : ""}</div>
     ${st.length ? `<p class="tip">${st.join(" · ")}</p>` : ""}
-    ${ab && u.cost ? `<div class="abil"><b>${esc(ab.n)}</b><p>${esc(ab.t(u.star - 1))}</p></div>` : ""}
+    ${ab && u.cost ? `<div class="abil"><b>${esc(ab.n)}</b><p>${abilByStar(u.key, u.star)}</p></div>` : ""}
     <div class="us-stats"><span>Dealt ${Math.round(u.dealt || 0)}</span><span>Taken ${Math.round(u.taken || 0)}</span>${u.healed ? `<span>Healed ${Math.round(u.healed)}</span>` : ""}</div></div>`;
 }
 function meterData(S) {
