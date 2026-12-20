@@ -706,6 +706,29 @@ body[data-screen=title] #app, body[data-screen=profile] #app, body[data-screen=a
 }
 .ac-main { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 @media (max-width: 420px) { .metanav nav button { padding: 0 8px; font-size: 11px; } .metanav > b { font-size: 17px; } }
+/* layouts, recap, sound controls */
+.lay-btn { pointer-events: auto; font: italic 13px var(--body); color: var(--gold); text-decoration: underline; text-underline-offset: 3px; }
+.lays { display: grid; gap: 12px; }
+@media (min-width: 700px) { .lays { grid-template-columns: repeat(3, minmax(0, 1fr)); } .modal-in:has(.lays) { max-width: 760px; } }
+.lay { padding: 12px; border-radius: 12px; border: 1px solid #3a2e1e; background: #15110d; display: flex; flex-direction: column; gap: 10px; }
+.lay-h { display: flex; justify-content: space-between; align-items: baseline; } .lay-h b { font: 18px var(--serif); color: #f3e7cc; } .lay-h small { color: #8a7a62; }
+.lay-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.lay-grid i { aspect-ratio: 1; border-radius: 6px; background: rgba(195, 154, 69, .1); border: 1px solid rgba(195, 154, 69, .25); overflow: hidden; }
+.lay-grid i:nth-child(n+6) { background: rgba(195, 154, 69, .05); }
+.lay-grid img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
+.lay-empty { height: 70px; display: flex; align-items: center; justify-content: center; font: italic 14px var(--body); color: #8a7a62; border: 1px dashed #3a2e1e; border-radius: 8px; }
+.lay-b { display: flex; gap: 8px; } .lay-b button { flex: 1; min-height: 40px; font-size: 15px; }
+.recap { margin: 4px auto 12px; max-width: 680px; }
+.recap > small { display: block; font: italic 15px var(--body); color: var(--gold); margin-bottom: 4px; }
+.recap svg { width: 100%; height: auto; display: block; }
+.rc-grid { stroke: rgba(201, 180, 138, .15); stroke-width: 1; } .rc-ax { fill: #8a7a62; font: 10px var(--sans); text-anchor: end; }
+.rc-foe { fill: none; stroke: rgba(185, 170, 140, .35); stroke-width: 1.5; stroke-linejoin: round; }
+.rc-me { fill: none; stroke: #ffd36b; stroke-width: 3; stroke-linejoin: round; filter: drop-shadow(0 0 4px rgba(255, 211, 107, .5)); }
+.rc-face { opacity: .7; }
+.rc-nums { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; font-size: 13px; color: #d9cbab; } .rc-nums b { color: #ffd36b; font-size: 16px; }
+.sndrow { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.vol { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 200px; color: #d9cbab; } .vol input { flex: 1; accent-color: #c39a45; }
+#top .snd { font-size: 16px; }
 </style>
 </head>
 <body>
@@ -1048,6 +1071,7 @@ function buy(p, i) {
   else { // bench full but it will merge: park it in a temporary spot
     p.bench.push(u);
   }
+  if (p.human) SFXN("buy");
   merge(p, k);
   p.bench = p.bench.slice(0, 9).concat(Array(Math.max(0, 9 - p.bench.length)).fill(null)).slice(0, 9);
   return true;
@@ -1069,6 +1093,7 @@ function merge(p, key) {
     const [w, i] = three[0];
     p[w][i] = nu;
     if (p.human && G.ui) G.ui.flash = nu.uid;
+    if (p.human) SFXN(nu.star === 3 ? "merge3" : "merge2");
     if (p.human && typeof achNote === "function") achNote("merge", nu);
   }
   p.bench = p.bench.filter((x, i) => i < 9 || x);
@@ -1093,19 +1118,21 @@ function sell(p, where, i) {
   G.pool[u.key] += copies[u.star];
   p.items.push(...u.items);
   p[where][i] = null;
+  if (p.human) SFXN("sell");
 }
+const SFXN = (n, o) => { if (typeof sfx === "function") sfx(n, o); };
 const ACHN = (w, x) => { if (typeof achNote === "function") achNote(w, x); };
 function reroll(p) {
-  if (p.mods.freeRoll && p.freeUsed < p.mods.freeRoll) { p.freeUsed++; p.rolled++; rollShop(p); if (p.human) ACHN("reroll"); return true; }
+  if (p.mods.freeRoll && p.freeUsed < p.mods.freeRoll) { p.freeUsed++; p.rolled++; rollShop(p); if (p.human) { ACHN("reroll"); SFXN("reroll"); } return true; }
   if (p.gold < 2) return false;
-  p.gold -= 2; p.rolled++; rollShop(p); if (p.human) ACHN("reroll"); return true;
+  p.gold -= 2; p.rolled++; rollShop(p); if (p.human) { ACHN("reroll"); SFXN("reroll"); } return true;
 }
 function addXp(p, n) {
   p.xp += n;
   while (p.level < MAXLV && p.xp >= XPNEED[p.level]) { p.xp -= XPNEED[p.level]; p.level++; }
   if (p.level >= MAXLV) p.xp = 0;
 }
-function buyXp(p) { if (p.gold < 4 || p.level >= MAXLV) return false; p.gold -= 4; addXp(p, 4 + p.mods.xpBonus); return true; }
+function buyXp(p) { if (p.gold < 4 || p.level >= MAXLV) return false; p.gold -= 4; const lv = p.level; addXp(p, 4 + p.mods.xpBonus); if (p.human) SFXN(p.level > lv ? "levelup" : "xp"); return true; }
 function interest(p) { return Math.min(p.mods.interestCap, Math.floor(p.gold / 10)); }
 function streakGold(p) { const s = Math.abs(p.streak); return s >= 5 ? 3 : s >= 4 ? 2 : s >= 2 ? 1 : 0; }
 function income(p) {
@@ -1595,8 +1622,19 @@ function aiArrange(p) {
   const melee = chosen.filter((u) => UD(u.key).range === "m").sort((a, b) => baseStats(b.key, b.star).hp - baseStats(a.key, a.star).hp);
   const ranged = chosen.filter((u) => UD(u.key).range === "r");
   const fr = [2, 1, 3, 0, 4], bk = [7, 6, 8, 5, 9];
-  for (const u of melee) { const j = fr.find((x) => !p.board[x]) ?? bk.find((x) => !p.board[x]); p.board[j] = u; }
-  for (const u of ranged) { const j = bk.find((x) => !p.board[x]) ?? fr.find((x) => !p.board[x]); p.board[j] = u; }
+  // Lone Blades only work with nobody beside them in their row: give them a corner first and keep its neighbour free
+  const lone = chosen.filter((u) => UD(u.key).st === "lone");
+  const reserve = new Set();
+  if (lone.length >= 2) for (const u of lone) {
+    const base = UD(u.key).range === "m" ? 0 : 5;
+    const j = [base + 4, base, base + 2].find((x) => !p.board[x] && !reserve.has(x) && ![x - 1, x + 1].some((y) => y >= base && y < base + 5 && p.board[y]));
+    if (j == null) continue;
+    p.board[j] = u;
+    [j - 1, j + 1].forEach((y) => { if (y >= base && y < base + 5) reserve.add(y); });
+  }
+  const free = (order, other) => order.find((x) => !p.board[x] && !reserve.has(x)) ?? other.find((x) => !p.board[x] && !reserve.has(x)) ?? order.concat(other).find((x) => !p.board[x]);
+  for (const u of melee) if (!p.board.includes(u)) p.board[free(fr, bk)] = u;
+  for (const u of ranged) if (!p.board.includes(u)) p.board[free(bk, fr)] = u;
   let bi = 0; for (const u of all) if (!chosen.includes(u)) p.bench[bi++] = u;
 }
 const TANK_ITEMS = new Set(["brokenseal", "formation", "taunt", "castshield", "regen", "rise"]);
@@ -1812,6 +1850,7 @@ function render() {
     <div class="wide-only vsbar">${r.pve ? `<span class="vs">versus</span><b>${esc(PVE[r.pve].name)}</b>` : vsP ? `<span class="vs">versus</span><b>${esc(vsP.name)}</b><span class="vshp"><i><em style="width:${Math.max(0, vsP.hp)}%"></em></i>${vsP.hp}</span><img src="${art("cap_" + vsP.cap)}" alt="">` : ""}</div>
     <div class="stat hp" title="Health">♥ <b>${h.hp}</b></div>
     <div class="stat gold" title="Gold">● <b>${h.gold}</b></div>
+    <button class="ico snd" data-act="mute" aria-label="${SFX.mute ? "Turn sound on" : "Mute"}" title="Sound (M)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4z"/>${SFX.mute ? `<path d="M22 9l-6 6M16 9l6 6"/>` : `<path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>`}</svg></button>
     <div class="stat lv" title="Level and XP">Lv <b>${h.level}</b><i><em style="width:${h.level >= MAXLV ? 100 : (h.xp / XPNEED[h.level]) * 100}%"></em></i><small>${h.level >= MAXLV ? "max" : h.xp + "/" + XPNEED[h.level]}</small></div>
   </header>
   <nav id="rivals">${G.players.slice().sort((a, b) => (b.alive - a.alive) || b.hp - a.hp).map((p) => `
@@ -1822,7 +1861,7 @@ function render() {
   <section id="fieldwrap">
     <div class="foe-label">${esc(oppName)}${opp?.scout ? ` <button class="mini" data-act="unscout">×</button>` : ""}</div>
     <div id="field" class="${fighting ? "fighting" : ""}"></div>
-    <div class="me-label">${boardCount(h)}/${maxUnits(h)} on the field</div>
+    <div class="me-label">${boardCount(h)}/${maxUnits(h)} on the field${fighting ? "" : ` · <button class="lay-btn" data-act="layouts">Layouts</button>`}</div>
   </section>
   <div id="bench">${h.bench.map((u, i) => `<div class="slot" data-drop="bench:${i}">${u ? benchTile(u, i) : ""}</div>`).join("")}</div>
   <div id="items">${h.items.length ? h.items.map((it, i) => `<button class="item ${G.ui?.item === i ? "sel" : ""} ${G.ui?.item != null && G.ui.item !== i && isComp(it) && isComp(h.items[G.ui.item]) ? "combo" : ""}" data-act="item" data-i="${i}" data-h="i:${i}" title="${esc(G.ui?.item != null && G.ui.item !== i && isComp(it) && isComp(h.items[G.ui.item]) ? "Combine into " + itemInfo(pairKey(it, h.items[G.ui.item])).n : itemInfo(it).n)}"><img src="${art(itemInfo(it).art)}" alt=""></button>`).join("") : `<span class="hint">Trinkets you win go here. Tap one, then a unit. Two components dropped on each other combine.</span>`}</div>
@@ -1969,6 +2008,7 @@ function replay(el, add, ...off) {
   replayQ.push([el, add]);
   if (!replayRaf) replayRaf = requestAnimationFrame(() => { replayRaf = 0; for (const [e, c] of replayQ.splice(0)) e.classList.add(c); });
 }
+function sndIcon() { const b = $("#top .snd"); if (b) { b.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4z"/>${SFX.mute ? `<path d="M22 9l-6 6M16 9l6 6"/>` : `<path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>`}</svg>`; b.setAttribute("aria-label", SFX.mute ? "Turn sound on" : "Mute"); } }
 function handleEvents(S) {
   // measuring the board forces a browser layout, so only do it when a unit appears or moves
   let LL = null;
@@ -1988,24 +2028,27 @@ function handleEvents(S) {
     if (e.k === "buff" || e.k === "castend") continue;
     if (e.k === "atk") {
       const t = tile(e.t);
+      if (e.ranged) { const u = S.f.find((x) => x.fid === e.id); const a = (typeof fxStyle === "function" && fxStyle(u).a) || "arrow"; SFXN(a === "orb" ? "bolt" : a, { f: COSND[u && u.co] * 2 }); }
       if (fx) fxAttack(S, e, el, t);
       else if (e.ranged) projectile(el, t, "arrow");
       else if (el) { const u = S.f.find((x) => x.fid === e.id); replay(el, u.side ? "lunge-down" : "lunge-up", "lunge-up", "lunge-down"); }
     } else if (e.k === "dmg") {
+      if (e.n >= 1 && e.fx !== "rot") { if (e.crit) SFXN("crit"); else if (cx && e.abil) SFXN("heavy"); else if (e.atk) { const src = S.f.find((x) => x.fid === e.src); if (src && src.range !== "r") SFXN("hit"); } }
       if (fx && !(cx && e.abil)) fxDamage(S, e, el);
       if (el && e.n >= 1) { floatText(el, e.crit ? e.n + "!" : e.n, (e.kind === "phys" ? "hit" : e.kind === "true" ? (e.fx === "rot" ? "rot" : "true") : "magic") + (e.abil ? " fbig" : "") + (e.crit ? " crit" : "")); replay(el, "hurt"); }
       if (e.fx && el) { const fx = el.querySelector(".fx"); fx.className = "fx " + e.fx; replay(fx, "go"); }
     } else if (e.k === "heal") { floatText(el, "+" + e.n, "heal"); if (fx && !cx) fxHeal(e, el); }
-    else if (e.k === "shield") { if (fx && !cx) fxShield(el); }
+    else if (e.k === "shield") { SFXN("shield"); if (fx && !cx) fxShield(el); }
     else if (e.k === "cast") {
       floatText(el, e.n, "cast"); if (el) { replay(el, "casting"); }
       const u = S.f.find((x) => x.fid === e.id);
       cx = { u, el, dmg: [], heal: [], shield: [], stun: [], buff: [], mark: [] };
+      SFXN(u && (u.cost === 5 || u.star === 3) ? "ult" : "cast", { co: u && u.co });
       if (fx) fxCast(S, e, el);
     }
     else if (e.k === "summon") { const u = S.f.find((x) => x.fid === e.id); const t = addFighterTile(u, getL()); t.classList.add("arrive"); if (fx) fxSummon(t); }
-    else if (e.k === "rise") { floatText(el, "Rises!", "cast"); if (el) { el.classList.remove("dead"); el.classList.add("risen"); } if (fx) fxRise(el); }
-    else if (e.k === "die") { if (fx) fxDie(S, e, el); }
+    else if (e.k === "rise") { SFXN("rise"); floatText(el, "Rises!", "cast"); if (el) { el.classList.remove("dead"); el.classList.add("risen"); } if (fx) fxRise(el); }
+    else if (e.k === "die") { SFXN("die"); if (fx) fxDie(S, e, el); }
     else if (e.k === "hold") floatText(el, "Hold", "hold");
     else if (e.k === "float") floatText(el, e.text, e.cls);
     else if (e.k === "status") floatText(el, e.text, "status " + e.cls);
@@ -2013,7 +2056,7 @@ function handleEvents(S) {
     else if (e.k === "move") { const u = S.f.find((x) => x.fid === e.id); if (el) el.style.cssText = boxStyle(getL().box(u.side, u.row, u.col)); }
   }
   if (cx && fx) fxResolve(S, cx);
-  if (S.ring) { S.ring = 0; if (fx) fxBells(); else { const f = $("#field"); replay(f, "bells"); } }
+  if (S.ring) { S.ring = 0; SFXN("bells"); if (fx) fxBells(); else { const f = $("#field"); replay(f, "bells"); } }
   for (const u of S.f) { const el = tile(u.fid); if (el) updTile(u, el); else if (u.alive) addFighterTile(u, getL()); }
 }
 function banner(text) {
@@ -2028,6 +2071,7 @@ function startFight() {
   for (const p of alivePlayers()) if (!p.human) autoFill(p);
   if (!boardCount(h)) { toast("Put at least one unit on the field."); return; }
   ACHN("fightstart");
+  SFXN("horn");
   save();
   G.phase = "fight";
   G.ui.sel = null; G.ui.item = null; G.ui.scout = null; closeSheet();
@@ -2070,6 +2114,7 @@ function showResult() {
   const h = human();
   const title = res.won === true ? (G.opp?.pve ? "The road is clear" : "Victory") : res.won === null ? "A draw" : "Defeat";
   const line = pick(res.won === true ? REINER.win : REINER.lose);
+  SFXN(res.won === true ? "win" : res.won === false ? "lose" : "xp");
   const loot = (res.loot || []).map((it) => `<span class="lootit"><img src="${art(itemInfo(it).art)}" alt=""><small>${esc(itemInfo(it).n)}</small></span>`).join("");
   modal(`<div class="result ${res.won === true ? "won" : "lost"}">
     <small>${rlabel()} · ${G.opp?.pve ? esc(PVE[G.opp.pve].name) : "against " + esc(res.opp?.name || "")}</small>
@@ -2287,6 +2332,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") { G.ui.sel = null; G.ui.item = null; closeSheet(); if (!$("#modal").dataset.locked) closeModal(); render(); return; }
   if ($("#modal").classList.contains("open")) { if ((e.key === " " || e.key === "Enter") && $("#modal [data-act=next]")) { e.preventDefault(); nextRound(); } return; }
   const h = human(), k = e.key.toLowerCase();
+  if (k === "m") { sfxToggleMute(); sndIcon(); return; }
   if (G.phase === "fight") { if (k === " ") { e.preventDefault(); skipFight(); } return; }
   if (G.phase !== "plan") return;
   let changed = true;
@@ -2324,7 +2370,7 @@ function giveItem(i, loc) {
   if (!u || it == null) return;
   if (isTool(it)) {
     if (!useTool(h, it, u)) { toast("That unit has nothing to reforge."); return; }
-    h.items.splice(h.items.indexOf(it), 1); G.ui.item = null; ACHN("tool");
+    h.items.splice(h.items.indexOf(it), 1); G.ui.item = null; ACHN("tool"); SFXN("anvil");
     toast(it === "x:pincers" ? "Trinkets taken back." : "Reforged.");
     return;
   }
@@ -2334,7 +2380,7 @@ function giveItem(i, loc) {
   h.items.splice(i, 1);
   G.ui.item = null;
   const fin = u.items.filter((x) => !isComp(x));
-  if (isComp(it) && fin.length > before) toast("Combined into " + itemInfo(fin[fin.length - 1]).n);
+  if (isComp(it) && fin.length > before) { toast("Combined into " + itemInfo(fin[fin.length - 1]).n); SFXN("anvil"); } else SFXN("click");
 }
 function combineItems(i, j) {
   const h = human(), a = h.items[i], b = h.items[j];
@@ -2344,7 +2390,7 @@ function combineItems(i, j) {
   h.items = h.items.filter((_, k) => k !== i && k !== j);
   h.items.push(made);
   G.ui.item = null;
-  toast("Combined into " + itemInfo(made).n);
+  toast("Combined into " + itemInfo(made).n); SFXN("anvil");
   return true;
 }
 let drag = null;
@@ -2492,7 +2538,7 @@ function nextEvent() {
 }
 function choosePact(i) {
   const h = human(), p = PACTS.find((x) => x.id === G.pactOffer[i]);
-  p.f(h); h.pacts.push(p.id); G.pactOffer = null; ACHN("pact", p.id);
+  p.f(h); h.pacts.push(p.id); G.pactOffer = null; ACHN("pact", p.id); SFXN("pact");
   G.pending.shift(); closeModal(); toast(p.n);
   save(); render(); if (G.pending.length) nextEvent();
 }
@@ -2517,7 +2563,7 @@ function showEnd() {
   closeSheet();
   setScreen("end");
   const s = getStats(), L = xpLevel(s.xp), newA = (G.achNew || []).map((id) => ACHI[id]).filter(Boolean);
-  const extra = `<p class="end-xp">+${G.xpGain || 0} XP · level ${L.lv} <i class="pf-bar"><s style="width:${L.cur / 10}%"></s></i></p>${newA.length ? `<div class="end-ach"><small>Unlocked this game</small>${newA.map((a) => `<span>${achSeal(a, true)}<b>${esc(a.n)}</b></span>`).join("")}</div>` : ""}`;
+  const extra = `<p class="end-xp">+${G.xpGain || 0} XP · level ${L.lv} <i class="pf-bar"><s style="width:${L.cur / 10}%"></s></i></p>${recapHTML(h)}${newA.length ? `<div class="end-ach"><small>Unlocked this game</small>${newA.map((a) => `<span>${achSeal(a, true)}<b>${esc(a.n)}</b></span>`).join("")}</div>` : ""}`;
   app().innerHTML = `<section class="end"><small>${rlabel()} · the table is cleared</small><h1>${ordinal(h.place)}</h1><p class="lede">${lines[h.place] || "Reiner draws a line through your company's name. “Again,” he says. “It always goes again.”"}</p>
     ${extra}<div class="endboard">${h.board.filter(Boolean).map((u) => `<div class="mini-u ${COSTCOL[UD(u.key).cost]} have"><img src="${art(u.key)}" alt=""><span>${STARS[u.star]} ${esc(UD(u.key).name)}</span></div>`).join("")}</div>
     <ol class="standings">${G.players.slice().sort((a, b) => a.place - b.place).map((p) => `<li class="${p.human ? "me" : ""}"><b>${ordinal(p.place)}</b><img src="${art("cap_" + p.cap)}" alt=""><span>${esc(p.name)}${p.ai ? ` <small>${TR[p.ai.co].n} · ${TR[p.ai.st].n}</small>` : ""}</span></li>`).join("")}</ol>
@@ -2714,7 +2760,7 @@ function achPop(a) {
     el.innerHTML = `${achSeal(a, true)}<div><small>Achievement unlocked</small><b>${esc(a.n)}</b>${a.t ? `<span>New title: ${esc(a.t)}</span>` : ""}</div>`;
     const ms = popQ.length > 1 ? 2000 : 3400;
     el.style.animationDuration = ms + "ms";
-    document.body.appendChild(el);
+    document.body.appendChild(el); SFXN("ach");
     setTimeout(() => { el.remove(); popQ.shift(); show(); }, ms);
   };
   show();
@@ -2734,7 +2780,9 @@ function achNote(what, x) {
     const s = getStats(); s.best.star = Math.max(s.best.star || 1, x.star); LS.set("stats", s);
   } else if (what === "round") {
     if (h.gold >= 50) achUnlock("interest");
+    G.goldMax = Math.max(G.goldMax || 0, h.gold);
   } else if (what === "reroll") {
+    G.rolls = (G.rolls || 0) + 1;
     if (h.rolled >= 10) achUnlock("rolls10");
   } else if (what === "pact") {
     if (x === "newrecruit") achUnlock("onemore");
@@ -2753,6 +2801,8 @@ function achNote(what, x) {
     if (KEYS.every((k) => s.fielded[k])) achUnlock("codex");
   } else if (what === "fightend") {
     const S = x, res = G.result || {};
+    if (!G.track) G.track = [{ hp: G.players.map(() => 100) }];
+    G.track.push({ hp: G.players.map((p) => Math.max(0, p.hp)) });
     G.achLow = Math.min(G.achLow || 0, h.streak);
     if (res.won !== true) return;
     if (S && S.t >= 20) achUnlock("bells");
@@ -2862,7 +2912,12 @@ function settingsModal() {
   modal(`<div class="help"><h2>Settings</h2>
     <p><b>Effects</b> in fights: lunges, projectiles, spell circles and the boss banner.</p>
     <div class="diffs">${["Off", "Light", "Full"].map((n, i) => `<button class="diff ${set && i === lv ? "on" : ""}" data-act="fxset" data-i="${i}"><b>${n}</b><span>${["no effects", "fewer particles, no shake", "everything"][i]}</span></button>`).join("")}</div>
-    <p class="hint">${set ? "" : "Not chosen yet: the game picks Full, and drops to Light by itself if fights stutter."}</p></div>`);
+    <p class="hint">${set ? "" : "Not chosen yet: the game picks Full, and drops to Light by itself if fights stutter."}</p>
+    <p><b>Sound</b></p>
+    <div class="sndrow"><button class="ghostbtn" data-act="mute">${SFX.mute ? "Sound is off: turn on" : "Mute"}</button>
+    <label class="vol"><span>Volume</span><input id="vol" type="range" min="0" max="100" value="${Math.round(SFX.vol * 100)}"></label></div>
+    <p class="hint">In a game, the speaker button at the top or the M key mutes it too.</p></div>`);
+  const v = $("#vol"); if (v) { v.addEventListener("input", () => sfxSetVol(v.value / 100)); v.addEventListener("change", () => { sfxInit(); sfx("buy"); }); }
 }
 
 /* ── profile ── */
@@ -2948,6 +3003,10 @@ function metaAct(act, a) {
     case "achs": return achScreen(), true;
     case "achcat": achCat = a.dataset.k; return achScreen(), true;
     case "settings": return settingsModal(), true;
+    case "layouts": return layoutsModal(), true;
+    case "laysave": return saveLayout(+a.dataset.i), true;
+    case "layuse": return useLayout(+a.dataset.i), true;
+    case "mute": sfxToggleMute(); if (document.body.dataset.screen === "game") sndIcon(); else settingsModal(); return true;
     case "fxset": fxChoose(+a.dataset.i); return settingsModal(), true;
     case "pfface": return faceModal(), true;
     case "pfsetface": { const p = getProfile(); p.cap = a.dataset.k; LS.set("profile", p); closeModal(); return profileScreen(), true; }
@@ -2955,6 +3014,152 @@ function metaAct(act, a) {
     case "pfsettitle": { const p = getProfile(); p.title = a.dataset.k; LS.set("profile", p); closeModal(); return (document.body.dataset.screen === "ach" ? achScreen() : profileScreen()), true; }
   }
   return false;
+}
+
+/* ── saved field layouts: three slots, kept on this device ── */
+const getLayouts = () => { const l = LS.get("layouts", []); return [0, 1, 2].map((i) => l[i] || null); };
+function layoutsModal() {
+  const L = getLayouts(), h = human();
+  const mini = (slots) => `<div class="lay-grid">${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((j) => { const k = slots[j]; return `<i>${k && U[k] ? `<img src="${art(k)}" alt="" title="${esc(UD(k).name)}">` : ""}</i>`; }).join("")}</div>`;
+  modal(`<div class="help"><h2>Field layouts</h2><p class="hint">Save where your units stand, then put them back in one go after you've shuffled things around. Units you don't own stay empty.</p>
+    <div class="lays">${L.map((l, i) => `<div class="lay"><div class="lay-h"><b>Layout ${i + 1}</b><small>${l ? esc(fmtDate(l.when)) : "empty"}</small></div>
+      ${l ? mini(l.slots) : `<div class="lay-empty">Nothing saved here yet.</div>`}
+      <div class="lay-b"><button class="ghostbtn" data-act="laysave" data-i="${i}">${l ? "Save over" : "Save current field"}</button>${l ? `<button class="big" data-act="layuse" data-i="${i}">Use</button>` : ""}</div></div>`).join("")}</div></div>`);
+}
+function saveLayout(i) {
+  const L = getLayouts();
+  L[i] = { slots: human().board.map((u) => (u ? u.key : null)), when: new Date().toISOString().slice(0, 10) };
+  LS.set("layouts", L); SFXN("click"); layoutsModal();
+}
+function useLayout(i) {
+  const lay = getLayouts()[i], h = human(); if (!lay) return;
+  const cap = maxUnits(h), pool = [...h.board, ...h.bench].filter(Boolean).sort((a, b) => b.star - a.star);
+  const nb = Array(10).fill(null), used = new Set(), count = () => nb.filter(Boolean).length;
+  lay.slots.forEach((k, j) => { if (!k || count() >= cap) return; const u = pool.find((x) => x.key === k && !used.has(x)); if (u) { nb[j] = u; used.add(u); } });
+  // units already on the field that the layout doesn't name stay on it while there's room
+  for (const u of h.board) if (u && !used.has(u) && count() < cap) { const order = UD(u.key).range === "m" ? [2, 1, 3, 0, 4, 7, 6, 8, 5, 9] : [7, 6, 8, 5, 9, 2, 1, 3, 0, 4]; const j = order.find((x) => !nb[x]); nb[j] = u; used.add(u); }
+  const rest = pool.filter((u) => !used.has(u));
+  h.board = nb; h.bench = rest.concat(Array(9).fill(null)).slice(0, 9);
+  closeModal(); SFXN("buy"); save(); render();
+}
+
+/* ── the end-of-game recap: everyone's Health round by round ── */
+function recapHTML(h) {
+  const T = G.track || [];
+  if (T.length < 2) return "";
+  const W = 640, H = 190, px = (i) => 34 + (i / (T.length - 1)) * (W - 74), py = (hp) => 12 + (1 - Math.max(0, hp) / 100) * (H - 34);
+  const lines = G.players.map((p, pi) => {
+    let pts = [], end = T.length - 1;
+    for (let i = 0; i < T.length; i++) { pts.push(`${px(i).toFixed(1)},${py(T[i].hp[pi]).toFixed(1)}`); if (T[i].hp[pi] <= 0) { end = i; break; } }
+    return { p, pts: pts.join(" "), x: px(end), y: py(T[end].hp[pi]), me: p.human };
+  }).sort((a, b) => a.me - b.me);
+  const wins = h.hist.filter((x) => x === "W").length, fights = h.hist.length;
+  let best = 0, run = 0; h.hist.forEach((x) => { run = x === "W" ? run + 1 : 0; best = Math.max(best, run); });
+  return `<div class="recap"><small>How the road went</small>
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Health of every captain, round by round">
+      ${[0, 50, 100].map((v) => `<line x1="34" x2="${W - 40}" y1="${py(v)}" y2="${py(v)}" class="rc-grid"/><text x="28" y="${py(v) + 4}" class="rc-ax">${v}</text>`).join("")}
+      ${lines.map((l) => `<polyline points="${l.pts}" class="${l.me ? "rc-me" : "rc-foe"}"/>`).join("")}
+      ${lines.map((l) => `<image href="${art("cap_" + l.p.cap)}" x="${(l.x - 9).toFixed(1)}" y="${(l.y - 9).toFixed(1)}" width="18" height="18" style="clip-path: circle(50%)" class="${l.me ? "" : "rc-face"}"/>`).join("")}
+    </svg>
+    <div class="rc-nums"><span><b>${wins}</b> of ${fights} fights won</span><span><b>${best}</b> longest win streak</span><span><b>${G.goldMax || 0}</b> most gold held</span><span><b>${G.rolls || 0}</b> rerolls</span></div></div>`;
+}
+
+/* ── 17. sound: every sound is made here with Web Audio, no files ──── */
+const SFX = { ctx: null, out: null, noise: null, last: {}, live: 0, vol: LS.get("vol", 0.6), mute: LS.get("mute", false) };
+function sfxInit() {
+  if (SFX.ctx) { if (SFX.ctx.state === "suspended") SFX.ctx.resume(); return; }
+  try {
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+    const c = (SFX.ctx = new C());
+    const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 6;
+    SFX.out = c.createGain(); SFX.out.gain.value = SFX.mute ? 0 : SFX.vol;
+    SFX.out.connect(comp); comp.connect(c.destination);
+    const len = c.sampleRate; const b = c.createBuffer(1, len, c.sampleRate); const d = b.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    SFX.noise = b;
+  } catch (e) { SFX.ctx = null; }
+}
+// browsers only allow sound after the player has touched the page
+["pointerdown", "keydown"].forEach((ev) => document.addEventListener(ev, sfxInit, { capture: true, passive: true }));
+function sfxSetVol(v) { SFX.vol = v; LS.set("vol", v); if (SFX.out && !SFX.mute) SFX.out.gain.value = v; }
+function sfxToggleMute() { SFX.mute = !SFX.mute; LS.set("mute", SFX.mute); if (SFX.out) SFX.out.gain.value = SFX.mute ? 0 : SFX.vol; return SFX.mute; }
+
+/* building blocks */
+function env(g, t, a, peak, dur) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); }
+function tone(t, f, dur, o = {}) {
+  const c = SFX.ctx, osc = c.createOscillator(), g = c.createGain();
+  osc.type = o.type || "sine"; osc.frequency.setValueAtTime(f, t);
+  if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, t + (o.slide || dur));
+  if (o.detune) osc.detune.value = o.detune;
+  env(g, t, o.a || 0.005, o.v || 0.2, dur);
+  let node = osc;
+  if (o.lp) { const f2 = c.createBiquadFilter(); f2.type = "lowpass"; f2.frequency.setValueAtTime(o.lp, t); if (o.lpTo) f2.frequency.exponentialRampToValueAtTime(o.lpTo, t + dur); osc.connect(f2); node = f2; }
+  node.connect(g); g.connect(SFX.bus || SFX.out);
+  osc.start(t); osc.stop(t + dur + 0.05);
+}
+function noise(t, dur, o = {}) {
+  const c = SFX.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = SFX.noise; s.loop = true;
+  f.type = o.type || "bandpass"; f.frequency.setValueAtTime(o.f || 1500, t); f.Q.value = o.q || 1;
+  if (o.to) f.frequency.exponentialRampToValueAtTime(o.to, t + dur);
+  env(g, t, o.a || 0.003, o.v || 0.2, dur);
+  s.connect(f); f.connect(g); g.connect(SFX.bus || SFX.out);
+  s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05);
+}
+// a struck bell: a few out-of-tune partials that die away at different speeds
+function bell(t, f, dur, v = 0.15) {
+  [[1, 1], [2.0, 0.5], [2.76, 0.35], [5.4, 0.18], [8.93, 0.08]].forEach(([m, a], i) => tone(t, f * m, dur * (1 - i * 0.15), { v: v * a, a: 0.002 }));
+}
+const COSND = { wings: 660, plague: 415, forsaken: 311, beasts: 247 };
+
+const SOUNDS = {
+  hit: (t, o) => { noise(t, 0.06, { f: 1700 + Math.random() * 600, q: 0.9, v: 0.16 }); tone(t, 130, 0.08, { to: 60, v: 0.18 }); },
+  crit: (t) => { noise(t, 0.1, { f: 1100, q: 0.8, v: 0.24 }); tone(t, 110, 0.14, { to: 45, v: 0.26 }); bell(t + 0.01, 1900, 0.25, 0.06); },
+  heavy: (t) => { noise(t, 0.16, { type: "lowpass", f: 900, v: 0.24 }); tone(t, 90, 0.22, { to: 40, v: 0.28 }); },
+  arrow: (t) => { noise(t, 0.13, { type: "highpass", f: 2600, to: 5200, v: 0.06, a: 0.03 }); noise(t + 0.13, 0.03, { f: 900, v: 0.1 }); },
+  bolt: (t, o) => { tone(t, (o.f || 880) * 1.2, 0.2, { to: (o.f || 880) * 0.45, v: 0.08, type: "triangle" }); noise(t, 0.15, { type: "highpass", f: 3000, v: 0.025 }); },
+  flask: (t) => { tone(t, 300, 0.12, { to: 900, v: 0.05, type: "triangle" }); noise(t + 0.2, 0.25, { type: "lowpass", f: 700, v: 0.2 }); noise(t + 0.22, 0.2, { f: 2500, q: 2, v: 0.05 }); },
+  crow: (t) => { for (let i = 0; i < 2; i++) tone(t + i * 0.07, 1500 + Math.random() * 300, 0.06, { to: 1000, v: 0.04, type: "square", lp: 2400 }); },
+  cast: (t, o) => { const f = COSND[o.co] || 523; bell(t, f, 0.9, 0.1); tone(t, f * 2, 0.5, { v: 0.03, type: "triangle", a: 0.05 }); if (o.co === "beasts") tone(t, 90, 0.4, { type: "sawtooth", lp: 500, v: 0.08 }); },
+  ult: (t) => { bell(t, 98, 2.6, 0.22); tone(t, 55, 1.6, { v: 0.2, a: 0.08 }); [196, 247, 294].forEach((f, i) => tone(t + 0.05 * i, f, 1.4, { type: "triangle", v: 0.05, a: 0.2 })); },
+  bells: (t) => { bell(t, 392, 2.2, 0.18); bell(t + 0.45, 330, 2.2, 0.15); },
+  die: (t) => { noise(t, 0.4, { type: "lowpass", f: 600, to: 150, v: 0.2 }); tone(t, 180, 0.35, { to: 45, v: 0.14 }); },
+  rise: (t) => { [262, 330, 392, 523].forEach((f, i) => tone(t + i * 0.06, f, 0.7, { type: "triangle", v: 0.06, a: 0.04 })); },
+  shield: (t) => { [1320, 1980].forEach((f, i) => tone(t + i * 0.03, f, 0.35, { v: 0.035, a: 0.02 })); },
+  heal: (t) => { tone(t, 660, 0.35, { to: 990, v: 0.05, type: "triangle", a: 0.03 }); },
+  buy: (t) => { bell(t, 2350, 0.18, 0.05); bell(t + 0.06, 3100, 0.2, 0.045); },
+  sell: (t) => { [2900, 2500, 2100].forEach((f, i) => bell(t + i * 0.055, f, 0.16, 0.04)); },
+  reroll: (t) => { for (let i = 0; i < 4; i++) noise(t + i * 0.035, 0.03, { f: 2600 + i * 300, q: 1.5, v: 0.07 }); },
+  xp: (t) => { tone(t, 440, 0.12, { to: 660, type: "triangle", v: 0.05 }); },
+  levelup: (t) => { [523, 659, 784, 1046].forEach((f, i) => tone(t + i * 0.07, f, 0.35, { type: "triangle", v: 0.07 })); },
+  merge2: (t) => { [523, 659, 784].forEach((f) => bell(t, f, 1.0, 0.06)); },
+  merge3: (t) => { [523, 659, 784, 1046].forEach((f, i) => bell(t + i * 0.08, f, 1.6, 0.08)); tone(t, 131, 1.2, { v: 0.1, a: 0.05 }); },
+  horn: (t) => { tone(t, 147, 0.9, { type: "sawtooth", lp: 380, lpTo: 1300, v: 0.09, a: 0.12 }); tone(t, 220, 0.9, { type: "sawtooth", lp: 380, lpTo: 1100, v: 0.05, a: 0.15 }); },
+  win: (t) => { [523, 659, 784].forEach((f, i) => tone(t + i * 0.09, f, 0.3, { type: "triangle", v: 0.08 })); tone(t + 0.27, 1046, 0.7, { type: "triangle", v: 0.08 }); },
+  lose: (t) => { tone(t, 82, 0.5, { to: 46, v: 0.3 }); noise(t, 0.3, { type: "lowpass", f: 300, v: 0.12 }); tone(t + 0.28, 73, 0.5, { to: 41, v: 0.22 }); },
+  anvil: (t) => { bell(t, 1760, 0.5, 0.09); noise(t, 0.04, { f: 4000, v: 0.08 }); },
+  pact: (t) => { bell(t, 392, 1.2, 0.1); bell(t + 0.12, 587, 1.2, 0.08); },
+  ach: (t) => { [1046, 1318, 1568].forEach((f, i) => bell(t + i * 0.1, f, 1.1, 0.06)); },
+  click: (t) => { tone(t, 1300, 0.03, { v: 0.03 }); },
+};
+// how often each sound may repeat (seconds); fights at 4× would otherwise be a wall of noise
+// loudness per sound, so quiet ones (arrows, coins) sit level with the hits
+const BOOST = { arrow: 2.2, reroll: 2.6, flask: 2.2, crow: 1.7, shield: 1.6, heal: 1.6, horn: 1.9, win: 1.8, buy: 1.5, levelup: 1.5, rise: 1.5, lose: 0.7, ult: 0.8, click: 1.4, xp: 1.4 };
+const GAP = { hit: 0.05, crit: 0.08, arrow: 0.06, bolt: 0.07, flask: 0.12, crow: 0.1, cast: 0.08, die: 0.1, shield: 0.12, heal: 0.15, buy: 0.03, reroll: 0.05 };
+function sfx(name, o = {}) {
+  const c = SFX.ctx;
+  if (!c || SFX.mute || !SOUNDS[name] || c.state !== "running") return;
+  const now = c.currentTime, speed = G && G.phase === "fight" ? G.ui.speed || 1 : 1;
+  const gap = (GAP[name] || 0.03) * (speed > 1 ? 1.6 : 1);
+  if (now - (SFX.last[name] || 0) < gap) return;
+  if (SFX.live > 14 && !["ult", "horn", "win", "lose", "ach", "merge3", "bells"].includes(name)) return;
+  SFX.last[name] = now;
+  SFX.live++; setTimeout(() => SFX.live--, 400);
+  try {
+    const bus = c.createGain(); bus.gain.value = BOOST[name] || 1; bus.connect(SFX.out);
+    SFX.bus = bus; SOUNDS[name](now + 0.01, o);
+  } catch (e) {}
+  SFX.bus = null;
 }
 
 /* ── 15. effects: a particle layer over the board ─────────────────── */
