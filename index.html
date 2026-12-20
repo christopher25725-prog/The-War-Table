@@ -217,6 +217,12 @@ h2 { font-size: 26px; } h3 { font-size: 21px; padding-right: 30px; }
 .is-art { width: 72px; height: 72px; border-radius: 10px; object-fit: cover; border: 1px solid #6b5a3c; float: left; margin: 0 12px 6px 0; }
 .is p { font: 16px/1.35 var(--body); } .is em { color: var(--label); font: 13px var(--sans); }
 .recipes { clear: both; } .recipes div { display: flex; align-items: center; gap: 8px; margin: 7px 0; font-size: 12px; }
+.recipes div.can { background: linear-gradient(90deg, rgba(232,190,90,.22), rgba(232,190,90,.04)); border-radius: 8px; padding: 3px 6px; margin-left: -6px; box-shadow: inset 0 0 0 1px rgba(232,190,90,.55), 0 0 12px rgba(232,190,90,.25); }
+.recipes div.can img { box-shadow: 0 0 0 2px #e8be5a, 0 0 10px rgba(232,190,90,.7); animation: recipeGlow 1.6s ease-in-out infinite alternate; }
+.recipes .ready { font-style: normal; font-size: 10px; letter-spacing: .04em; text-transform: uppercase; color: #e8be5a; margin-left: 4px; }
+.pan.insp .recipes .ready { color: #b07d16; }
+@keyframes recipeGlow { from { box-shadow: 0 0 0 2px #e8be5a, 0 0 4px rgba(232,190,90,.4); } to { box-shadow: 0 0 0 2px #f3d27e, 0 0 14px rgba(232,190,90,.9); } }
+@media (prefers-reduced-motion: reduce) { .recipes div.can img { animation: none; } }
 .recipes img { width: 40px; height: 40px; border-radius: 6px; flex: none; object-fit: cover; } .recipes span { flex: 1; }
 .toast { position: fixed; left: 50%; bottom: 40%; transform: translateX(-50%); background: #241d15; border: 1px solid #8a6d3b; padding: 10px 16px; border-radius: 10px; z-index: 99; font: 16px var(--body); max-width: 90vw; text-align: center; animation: toast 1.8s forwards; pointer-events: none; }
 @keyframes toast { 0% { opacity: 0; } 10%, 80% { opacity: 1; } 100% { opacity: 0; } }
@@ -826,6 +832,8 @@ button.lg-r:hover { background: rgba(195, 154, 69, .07); }
 @media (max-width: 999px) { #hovercard { display: none; } }
 #hovercard button, #hovercard .acts, #hovercard .sheet-acts { display: none !important; }
 .mrow .m2 { display: block; margin-top: 2px; font-size: 11px; color: #8a7a62; } .mrow .m2 b { color: #c9b48a; font-weight: 600; }
+
+.item.pairglow { box-shadow: 0 0 0 2px #e8be5a, 0 0 12px rgba(232,190,90,.8); animation: recipeGlow 1.6s ease-in-out infinite alternate; }
 </style>
 </head>
 <body>
@@ -2545,7 +2553,7 @@ function itemSheet(i) {
   const it = human().items[i], inf = itemInfo(it);
   if (inf.tool || !inf.comp) return sheet(itemDetail(it));
   let extra = "";
-  if (inf.comp) extra = `<p class="sub">Give two components to one unit and they become a trinket:</p><div class="recipes">${CKEYS.map((c) => { const r = itemInfo(pairKey(it, c)); return `<div><img src="${art("i_" + c)}" alt=""> → <img src="${art(r.art)}" alt=""><span><b>${esc(r.n)}</b> ${esc(r.d)}</span></div>`; }).join("")}</div>`;
+  if (inf.comp) extra = `<p class="sub">Give two components to one unit and they become a trinket:</p><div class="recipes">${CKEYS.map((c) => recipeRow(it, c)).join("")}</div>`;
   sheet(`<div class="is"><img class="is-art" src="${art(inf.art)}" alt=""><h3>${esc(inf.n)}</h3><p>${esc(inf.d)}${inf.stats ? `<br><em>${inf.stats}</em>` : ""}</p>${extra}<p class="hint">Tap a unit to give it this.</p></div>`);
 }
 function creepSheet(kind) { const c = CREEPS[kind]; sheet(`<div class="us"><div class="us-art creep"><img src="${art(c[0])}" alt=""></div><h3>${esc(c[1])}</h3><div class="us-stats"><span>♥ ${c[2]}</span><span>⚔ ${c[3]}</span><span>⛨ ${c[4]}</span></div>${c[6] ? `<div class="abil"><b>${esc(ABIL[c[6]].n)}</b><p>${{ lunge: "Lunges at the weakest of your units.", swallow: "Swallows your weakest unit whole, near enough, and heals.", slam: "Slams every one of your units.", toll: "Tolls: every unit of yours is Snared and takes damage." }[c[6]]}</p></div>` : ""}</div>`); }
@@ -2640,9 +2648,17 @@ function traitDetail(k) {
     <ol class="tiers">${t.bp.map((b, i) => `<li class="${i === tier ? "on" : ""}"><b>(${b})</b> ${esc(t.v[i])}</li>`).join("")}</ol>
     <div class="ts-units">${units.map((x) => `<div class="mini-u ${COSTCOL[UD(x).cost]} ${have.has(x) ? "have" : own.has(x) ? "benched" : ""}"><img src="${art(x)}" alt=""><span>${esc(UD(x).name)} ● ${UD(x).cost}</span></div>`).join("")}</div></div>`;
 }
+// can you build it now? the other half is on your bench, or alone on one of your units
+function canPair(it, c) {
+  const p = human(); let n = p.items.filter((x) => x === c).length;
+  if (c === it) n--;
+  n += allUnits(p).filter((u) => u.items.length === 1 && u.items[0] === c).length;
+  return n > 0;
+}
+const recipeRow = (it, c) => { const r = itemInfo(pairKey(it, c)), ok = canPair(it, c); return `<div class="${ok ? "can" : ""}"><img src="${art("i_" + c)}" alt=""> → <img src="${art(r.art)}" alt=""><span><b>${esc(r.n)}</b>${ok ? ` <em class="ready">you can build this</em>` : ""} <i class="jobt">${esc(r.job)}</i> ${esc(r.d)}</span></div>`; };
 function itemDetail(it) {
   const inf = itemInfo(it);
-  const rec = inf.tool ? "" : inf.comp ? `<p class="sub">Combines with:</p><div class="recipes">${CKEYS.map((c) => { const r = itemInfo(pairKey(it, c)); return `<div><img src="${art("i_" + c)}" alt=""> → <img src="${art(r.art)}" alt=""><span><b>${esc(r.n)}</b> <i class="jobt">${esc(r.job)}</i> ${esc(r.d)}</span></div>`; }).join("")}</div>` : `<p class="sub">Made from ${inf.from.map((c) => esc(COMP[c].n)).join(" + ")}.</p>`;
+  const rec = inf.tool ? "" : inf.comp ? `<p class="sub">Combines with:</p><div class="recipes">${CKEYS.map((c) => recipeRow(it, c)).join("")}</div>` : `<p class="sub">Made from ${inf.from.map((c) => esc(COMP[c].n)).join(" + ")}.</p>`;
   if (inf.tool) return `<div class="is"><img class="is-art" src="${art(inf.art)}" alt=""><h3>${esc(inf.n)}</h3><p>${esc(inf.d)}</p><p class="tip">A tool, not a trinket: drop it on a unit to use it.</p></div>`;
   return `<div class="is"><img class="is-art" src="${art(inf.art)}" alt=""><h3>${esc(inf.n)}</h3>${inf.job ? `<p class="job">${esc(inf.job)}</p>` : ""}<p>${esc(inf.d)}${inf.stats ? `<br><em>${inf.stats}</em>` : ""}</p>${rec}</div>`;
 }
@@ -2717,6 +2733,9 @@ document.addEventListener("mouseover", (e) => {
   if (h === G.ui?.hover || !G.ui) return;
   G.ui.hover = h;
   G.ui.hoverEl = el;
+  // hovering a component: light up the other components on the bench it can be built with
+  document.querySelectorAll(".item.pairglow").forEach((x) => x.classList.remove("pairglow"));
+  if (h && h.startsWith("i:")) { const i = +h.slice(2), it = human().items[i]; if (it && isComp(it)) document.querySelectorAll(".item[data-i]").forEach((x) => { const j = +x.dataset.i; if (j !== i && isComp(human().items[j])) x.classList.add("pairglow"); }); }
   cancelAnimationFrame(hoverRaf);
   hoverRaf = requestAnimationFrame(showHoverCard);
 });
