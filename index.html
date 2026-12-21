@@ -843,18 +843,20 @@ button.lg-r:hover { background: rgba(195, 154, 69, .07); }
 .tile .mercflag { position: absolute; left: 4px; bottom: 16px; font-size: 12px; color: #ff9a7a; text-shadow: 0 1px 2px #000; pointer-events: none; }
 .rites { margin: 10px 0 4px; display: grid; gap: 6px; }
 .rites > b { font: 13px var(--serif); color: var(--gold); letter-spacing: .04em; }
-.rite { display: flex; flex-direction: column; gap: 1px; padding: 7px 10px; border-radius: 8px; border: 1px solid #4a3c2a; background: rgba(27,22,17,.7); text-align: left; }
+.rite { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 8px; border: 1px solid #4a3c2a; background: rgba(27,22,17,.7); text-align: left; }
+.rite img { width: 64px; height: 43px; object-fit: cover; border-radius: 6px; border: 1px solid #000; flex: none; }
+.rite div { display: flex; flex-direction: column; gap: 1px; }
 .rite em { font: italic 600 14px var(--serif); color: #f3e7cc; } .rite span { font-size: 12px; color: #d9cbab; }
 .rite.on { border-color: #e8be5a; box-shadow: inset 0 0 0 1px rgba(232,190,90,.5); } .rite.off { opacity: .5; }
 button.rite:hover { border-color: var(--gold); filter: brightness(1.12); }
 .pan.insp .rite, .us .rite { background: rgba(0,0,0,.06); }
-.ritecards { display: grid; grid-template-columns: 120px 1fr 1fr; gap: 10px; align-items: stretch; margin-top: 10px; }
-.ritepic { width: 120px; height: 100%; min-height: 150px; object-fit: cover; object-position: 50% 20%; border-radius: 10px; border: 1px solid #6d5a3c; }
+.ritecards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: stretch; margin-top: 10px; }
+.ritecard .ritepic { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; object-position: 50% 30%; border-radius: 8px; border: 1px solid #000; margin-bottom: 4px; }
 .ritecard { display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 12px; border: 1px solid #6d5a3c; background: linear-gradient(#2a2118, #1a140f); text-align: left; }
 .ritecard:hover { border-color: #e8be5a; box-shadow: 0 0 16px rgba(232,190,90,.3); }
 .ritecard small { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .ritecard b { font: 19px var(--serif); color: #f3e7cc; } .ritecard span { font-size: 14px; color: #e3d5b4; }
-@media (max-width: 600px) { .ritecards { grid-template-columns: 1fr; } .ritepic { display: none; } }
+@media (max-width: 600px) { .ritecards { grid-template-columns: 1fr 1fr; gap: 8px; } .ritecard { padding: 10px; } .ritecard b { font-size: 16px; } .ritecard span { font-size: 12px; } }
 .spoilrow { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 10px; }
 .spoil { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 10px; border-radius: 12px; border: 1px solid #5a4a33; background: var(--panel2); text-align: center; }
 .spoil img { width: 64px; height: 64px; object-fit: cover; object-position: 50% 20%; border-radius: 10px; border: 1px solid #6b5a3c; }
@@ -993,6 +995,10 @@ const RITE_BY_STYLE = { arms: ["power", "quick"], levy: ["bulwark", "mend"], dri
 const riteFx = (k, i) => RITE_FX[RITE_BY_STYLE[UD(k).st][i]];
 function riteName(k, i) { const m = META[k]; return m && m.paths ? m.paths[i] : UD(k).name + [", Ascendant", ", Unbowed"][i]; }
 const needsRite = (u) => u && u.star >= 2 && u.path == null;
+// the card game's paintings of each rite path (art/r_<unit>_<path>.webp); bosses keep their own
+const RITE_ART = new Set(["garran_0", "garran_1", "maela_0", "maela_1", "orric_0", "orric_1", "rusk_0", "rusk_1", "hessa_0", "hessa_1", "bram_0", "bram_1", "ysolda_0", "ysolda_1", "corven_0", "corven_1", "sereth_0", "sereth_1", "dorran_0", "dorran_1", "kestrel_0", "kestrel_1", "mirelle_0", "mirelle_1", "varric_0", "varric_1", "tamsin_0", "tamsin_1", "grond_0", "grond_1", "edris_0", "edris_1", "veska_0", "veska_1", "motherwax_0", "motherwax_1", "othren_0", "othren_1", "sistervale_0", "sistervale_1", "pale_0", "pale_1", "rhett_0", "rhett_1", "alwen_0", "alwen_1", "penitent_0", "penitent_1", "mara_0", "mara_1", "isel_0", "isel_1", "torren_0", "torren_1", "nara_0", "nara_1"]);
+const riteArt = (k, i) => (RITE_ART.has(k + "_" + i) ? "r_" + k + "_" + i : k);
+const unitArt = (u) => (u && u.star >= 2 && u.path != null ? riteArt(u.key, u.path) : u.key);
 // a rival picks the path that suits the unit best (or the one the bots found stronger)
 function aiRite(p, u) {
   const fx = RITE_BY_STYLE[UD(u.key).st], ranged = UD(u.key).range === "r";
@@ -1424,7 +1430,7 @@ function mkFighter(src, side, slot, p, S) {
   const b = baseStats(src.key, src.star);
   const f = { fid: ++S.fidc, side, key: src.key, star: src.star, name: d.name, cost: d.cost, co: d.co, st: d.st, range: d.range, row: slot >= 5 ? 1 : 0, col: slot % 5,
     maxHp: b.hp, atk: b.atk, armor: b.armor, as: b.as, mana: d.mana0, maxMana: d.mana, ap: 0, atkP: 0, asP: 0, dmgRed: 0, alive: true, cd: 0.25 + R() * 0.3, stun: 0, shields: [], buffs: [], rot: null,
-    sp: new Set(), items: src.items.slice(), hitN: 0, art: src.key, rise: 0, risen: false, summon: false, moveT: 0, tgt: null, hunt: false, silence: 0, beast: d.co === "beasts", owner: p,
+    sp: new Set(), items: src.items.slice(), hitN: 0, art: unitArt(src), rise: 0, risen: false, summon: false, moveT: 0, tgt: null, hunt: false, silence: 0, beast: d.co === "beasts", owner: p,
     crit: 0.2, critDmg: 1.4, wound: 0, sunder: 0, lock: 0, omni: 0, stackAS: 0 };
   for (const it of src.items) {
     const info = itemInfo(it);
@@ -2463,7 +2469,7 @@ function traitChips(tc) {
 }
 function tileInner(u, star, opts = {}) {
   const d = U[u.key] ? UD(u.key) : null;
-  return `<img src="${art(opts.art || u.key)}" alt="" draggable="false">${u.marks ? `<span class="marks" title="${u.marks} veteran mark${u.marks > 1 ? "s" : ""}: +${u.marks * 3}% Attack and Health">${"<i></i>".repeat(u.marks)}</span>` : ""}${!opts.name && needsRite(u) ? `<span class="ritebadge" title="Choose its rite">✦</span>` : ""}${opts.reach ? `<span class="reach" title="Melee: waits in the back row until a front slot frees">⇡</span>` : ""}<span class="st s${star}">${STARS[star]}</span>${opts.name ? `<span class="nm">${esc(opts.name)}</span>` : ""}${u.items && u.items.length ? `<span class="its">${u.items.map((it) => `<img src="${art(itemInfo(it).art)}" alt="">`).join("")}</span>` : ""}`;
+  return `<img src="${art(opts.art || unitArt(u))}" alt="" draggable="false">${u.marks ? `<span class="marks" title="${u.marks} veteran mark${u.marks > 1 ? "s" : ""}: +${u.marks * 3}% Attack and Health">${"<i></i>".repeat(u.marks)}</span>` : ""}${!opts.name && needsRite(u) ? `<span class="ritebadge" title="Choose its rite">✦</span>` : ""}${opts.reach ? `<span class="reach" title="Melee: waits in the back row until a front slot frees">⇡</span>` : ""}<span class="st s${star}">${STARS[star]}</span>${opts.name ? `<span class="nm">${esc(opts.name)}</span>` : ""}${u.items && u.items.length ? `<span class="its">${u.items.map((it) => `<img src="${art(itemInfo(it).art)}" alt="">`).join("")}</span>` : ""}`;
 }
 function benchTile(u, i) {
   return `<div class="tile u ${COSTCOL[UD(u.key).cost]} ${G.ui?.sel === "bench:" + i ? "sel" : ""} ${G.ui?.flash === u.uid ? "flash" : ""}" data-loc="bench:${i}" data-h="u:${u.key}:${u.star}:bench:${i}">${tileInner(u, u.star)}</div>`;
@@ -2725,7 +2731,7 @@ function riteBlock(key, star, u, loc, owner) {
   const open = mine && needsRite(u) && G.phase === "plan";
   return `<div class="rites"><b>${star >= 2 ? (u && u.path != null ? "Its rite" : "Choose its rite") : "At ★★ it takes one of two rites"}</b>${[0, 1].map((i) => {
     const on = u && u.path === i, fx = riteFx(key, i);
-    const inner = `<em>${esc(riteName(key, i))}</em><span>${esc(fx.d)}</span>`;
+    const inner = `<img src="${art(riteArt(key, i))}" alt=""><div><em>${esc(riteName(key, i))}</em><span>${esc(fx.d)}</span></div>`;
     return open ? `<button class="rite" data-act="rite" data-loc="${loc}" data-i="${i}">${inner}</button>` : `<div class="rite ${on ? "on" : u && u.path != null ? "off" : ""}">${inner}</div>`;
   }).join("")}</div>`;
 }
@@ -2734,7 +2740,7 @@ function riteModal(loc) {
   if (!u || !needsRite(u)) return;
   const d = UD(u.key);
   modal(`<div class="choose ritepick"><small>${rlabel()} · a rite at ★★</small><h2>${esc(d.name)} reaches ★★</h2><p class="lede">Every elite of Tsaragor walks one of two roads. Choose which one ${esc(d.name)} takes. It stays with them at ★★★.</p>
-    <div class="ritecards"><img class="ritepic" src="${art(u.key)}" alt="">${[0, 1].map((i) => `<button class="ritecard" data-act="rite" data-loc="${loc}" data-i="${i}"><small>${["The first road", "The second road"][i]}</small><b>${esc(riteName(u.key, i))}</b><span>${esc(riteFx(u.key, i).d)}</span></button>`).join("")}</div>
+    <div class="ritecards">${[0, 1].map((i) => `<button class="ritecard" data-act="rite" data-loc="${loc}" data-i="${i}"><img class="ritepic" src="${art(riteArt(u.key, i))}" alt=""><small>${["The first road", "The second road"][i]}</small><b>${esc(riteName(u.key, i))}</b><span>${esc(riteFx(u.key, i).d)}</span></button>`).join("")}</div>
     <p class="tip">Its ability stays: ${esc(ABIL[u.key].n)}. The rite adds to it.</p></div>`, true);
 }
 function chooseRite(loc, i) {
@@ -2832,7 +2838,7 @@ function unitDetail(key, star, loc, owner, extra = "") {
   const d = UD(key), m = META[key], b = baseStats(key, star), a = ABIL[key], ab3 = abilByStar(key, star);
   const u = loc ? getLoc(owner || human(), loc) : null;
   return `<div class="us">
-    <div class="us-art ${COSTCOL[d.cost]}"><img src="${art(key)}" alt=""><span class="st s${star}">${STARS[star]}</span></div>
+    <div class="us-art ${COSTCOL[d.cost]}"><img src="${art(u ? unitArt(u) : key)}" alt=""><span class="st s${star}">${STARS[star]}</span></div>
     <h3>${esc(starName(key, star))}</h3>
     <p class="sub">${m.sub ? esc(m.sub) + " · " : ""}● ${d.cost} · ${d.range === "m" ? "melee, fights from the front row" : "ranged"}</p>
     <div class="us-tr"><button class="trait on co ${d.co}" data-act="trait" data-k="${d.co}"><i>${ti(d.co)}</i><span>${TR[d.co].n}</span></button><button class="trait on" data-act="trait" data-k="${d.st}"><i>${ti(d.st)}</i><span>${TR[d.st].n}</span></button></div>
@@ -2981,7 +2987,7 @@ function captainDetail(p) {
     ${CAPPOW[p.cap] ? `<div class="cd-pow"><b>${esc(CAPPOW[p.cap].n)}</b> ${esc(CAPPOW[p.cap].d)}</div>` : ""}
     ${p.ai ? `<p class="tip">Plays ${esc(TR[p.ai.co].full)}, leaning on ${esc(TR[p.ai.st].n)}. ${esc(CAPAI[p.cap].how[0].toUpperCase() + CAPAI[p.cap].how.slice(1))}.</p>` : ""}
     <div class="cd-tr">${act.map((k) => `<span class="tt ${TR[k].co ? k : ""}">${ti(k)} ${esc(TR[k].n)} ${tc[k]}</span>`).join("") || `<span class="tip">No traits active.</span>`}</div>
-    <div class="cd-b">${p.board.filter(Boolean).map((u) => `<div class="mini-u ${COSTCOL[UD(u.key).cost]} have"><img src="${art(u.key)}" alt=""><span>${STARS[u.star]} ${esc(UD(u.key).name)}${u.items.length ? " · " + u.items.length + "✦" : ""}</span></div>`).join("")}</div>
+    <div class="cd-b">${p.board.filter(Boolean).map((u) => `<div class="mini-u ${COSTCOL[UD(u.key).cost]} have"><img src="${art(unitArt(u))}" alt=""><span>${STARS[u.star]} ${esc(UD(u.key).name)}${u.items.length ? " · " + u.items.length + "✦" : ""}</span></div>`).join("")}</div>
     <p class="tip">Last fights: ${p.hist.slice(-8).map((r) => `<i class="r${r}">${r}</i>`).join("") || "none yet"}</p></div>`;
 }
 function fighterDetail(u, S) {
@@ -3313,7 +3319,7 @@ function showEnd() {
   const s = getStats(), L = xpLevel(s.xp), newA = (G.achNew || []).map((id) => ACHI[id]).filter(Boolean);
   const extra = `<p class="end-xp">+${G.xpGain || 0} XP · level ${L.lv} <i class="pf-bar"><s style="width:${L.cur / 10}%"></s></i></p>${leagueLine(G.league)}${recapHTML(h)}${newA.length ? `<div class="end-ach"><small>Unlocked this game</small>${newA.map((a) => `<span>${achSeal(a, true)}<b>${esc(a.n)}</b></span>`).join("")}</div>` : ""}`;
   app().innerHTML = `<section class="end"><small>${rlabel()} · the table is cleared</small><h1>${ordinal(h.place)}</h1><p class="lede">${lines[h.place] || "Reiner draws a line through your company's name. “Again,” he says. “It always goes again.”"}</p>
-    ${extra}<div class="endboard">${h.board.filter(Boolean).map((u) => `<div class="mini-u ${COSTCOL[UD(u.key).cost]} have"><img src="${art(u.key)}" alt=""><span>${STARS[u.star]} ${esc(UD(u.key).name)}</span></div>`).join("")}</div>
+    ${extra}<div class="endboard">${h.board.filter(Boolean).map((u) => `<div class="mini-u ${COSTCOL[UD(u.key).cost]} have"><img src="${art(unitArt(u))}" alt=""><span>${STARS[u.star]} ${esc(UD(u.key).name)}</span></div>`).join("")}</div>
     <ol class="standings">${G.players.slice().sort((a, b) => a.place - b.place).map((p) => `<li class="${p.human ? "me" : ""}"><b>${ordinal(p.place)}</b><img src="${art("cap_" + p.cap)}" alt=""><span>${esc(p.name)}${p.ai ? ` <small>${TR[p.ai.co].n} · ${TR[p.ai.st].n}</small>` : ""}</span></li>`).join("")}</ol>
     <div class="menu"><button class="big" data-act="again">Play again</button><button class="ghostbtn" data-act="title">Main menu</button></div></section>`;
 }
