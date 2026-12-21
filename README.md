@@ -6,6 +6,11 @@ My own autobattler in the world of Tales of Tsaragor, for one player. Reiner kee
 
 ## Install as an app
 
+- **Rites** – when a unit reaches ★★ you choose one of its two rite paths from Tsaragor, and each one changes how it fights.
+- **Veterans** – units that keep winning earn marks: a little more Attack and Health each, kept when they merge, lost when sold.
+- **Battlefields** – the road, the burning field and the abbey each have a rule, and some rounds bring fog, a blood moon or a long night.
+- **Spoils** – after the big creep rounds you pick one of three rewards; the captain who is furthest behind picks from four.
+- **Hirelings** – pay a sell-sword to fight against another captain in their next fight, Legion TD style. Each send raises your income.
 - **Chrome or Edge (computer):** open the live link, then click the install icon at the right of the address bar.
 - **Android:** open the live link in Chrome, tap ⋮, then *Add to Home screen* / *Install app*.
 - **iPhone:** open the live link in Safari, tap the Share button, then *Add to Home Screen*.

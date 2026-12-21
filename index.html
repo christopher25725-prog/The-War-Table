@@ -835,6 +835,47 @@ button.lg-r:hover { background: rgba(195, 154, 69, .07); }
 .mrow .m2 { display: block; margin-top: 2px; font-size: 11px; color: #8a7a62; } .mrow .m2 b { color: #c9b48a; font-weight: 600; }
 
 .item.pairglow { box-shadow: 0 0 0 2px #e8be5a, 0 0 12px rgba(232,190,90,.8); animation: recipeGlow 1.6s ease-in-out infinite alternate; }
+
+/* ── veterans, rites, spoils, hirelings, battlefields ── */
+.tile .marks { position: absolute; left: 5px; top: 14px; display: flex; flex-direction: column; gap: 2px; pointer-events: none; }
+.tile .marks i { display: block; width: 9px; height: 3px; background: #e8c478; box-shadow: 0 0 0 1px #000; transform: skewX(-20deg); }
+.tile .ritebadge { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; background: #3a2410; color: #ffd36b; border: 1px solid #e8be5a; box-shadow: 0 0 10px rgba(232,190,90,.8); animation: recipeGlow 1.4s ease-in-out infinite alternate; pointer-events: none; }
+.tile .mercflag { position: absolute; left: 4px; bottom: 16px; font-size: 12px; color: #ff9a7a; text-shadow: 0 1px 2px #000; pointer-events: none; }
+.rites { margin: 10px 0 4px; display: grid; gap: 6px; }
+.rites > b { font: 13px var(--serif); color: var(--gold); letter-spacing: .04em; }
+.rite { display: flex; flex-direction: column; gap: 1px; padding: 7px 10px; border-radius: 8px; border: 1px solid #4a3c2a; background: rgba(27,22,17,.7); text-align: left; }
+.rite em { font: italic 600 14px var(--serif); color: #f3e7cc; } .rite span { font-size: 12px; color: #d9cbab; }
+.rite.on { border-color: #e8be5a; box-shadow: inset 0 0 0 1px rgba(232,190,90,.5); } .rite.off { opacity: .5; }
+button.rite:hover { border-color: var(--gold); filter: brightness(1.12); }
+.pan.insp .rite, .us .rite { background: rgba(0,0,0,.06); }
+.ritecards { display: grid; grid-template-columns: 120px 1fr 1fr; gap: 10px; align-items: stretch; margin-top: 10px; }
+.ritepic { width: 120px; height: 100%; min-height: 150px; object-fit: cover; object-position: 50% 20%; border-radius: 10px; border: 1px solid #6d5a3c; }
+.ritecard { display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 12px; border: 1px solid #6d5a3c; background: linear-gradient(#2a2118, #1a140f); text-align: left; }
+.ritecard:hover { border-color: #e8be5a; box-shadow: 0 0 16px rgba(232,190,90,.3); }
+.ritecard small { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.ritecard b { font: 19px var(--serif); color: #f3e7cc; } .ritecard span { font-size: 14px; color: #e3d5b4; }
+@media (max-width: 600px) { .ritecards { grid-template-columns: 1fr; } .ritepic { display: none; } }
+.spoilrow { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 10px; }
+.spoil { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 10px; border-radius: 12px; border: 1px solid #5a4a33; background: var(--panel2); text-align: center; }
+.spoil img { width: 64px; height: 64px; object-fit: cover; object-position: 50% 20%; border-radius: 10px; border: 1px solid #6b5a3c; }
+.spoil b { font: 16px var(--serif); } .spoil span { font-size: 12px; color: #d9cbab; }
+.spoil:hover { border-color: var(--gold); filter: brightness(1.12); }
+.spoil.done { border-color: #a3322a; }
+.mercs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+.merc { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px; border-radius: 10px; border: 1px solid #4a3c2a; background: rgba(27,22,17,.85); text-align: left; }
+.merc img { width: 100%; height: 70px; object-fit: cover; object-position: 50% 25%; border-radius: 6px; }
+.merc b { font: 14px var(--serif); } .merc span { font-size: 12px; color: var(--gold); } .merc small { font-size: 11px; color: #b9ab8c; }
+.merc.on { border-color: #e8be5a; box-shadow: 0 0 12px rgba(232,190,90,.35); } .merc:disabled { opacity: .45; }
+.targets { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px; }
+.tgt { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 10px; border: 1px solid #4a3c2a; background: rgba(27,22,17,.85); text-align: left; min-height: 44px; }
+.tgt img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; } .tgt b { display: block; font-size: 13px; } .tgt small { font-size: 11px; color: #b9ab8c; }
+.tgt.opp { border-color: #8a6d3b; } .tgt:hover:not(:disabled) { border-color: var(--gold); } .tgt:disabled { opacity: .45; }
+.sendfoot, .incline { font-size: 12px; color: #c9b48a; margin: 8px 0 0; } .incline { color: #ffb9a8; }
+.act.send span { color: #ffb9a8; }
+.fieldtag { font-style: normal; color: #f0b27a; } .fieldtag.fog { color: #b9c6d0; } .fieldtag.moon { color: #ff8a7a; } .fieldtag.night { color: #9fb2ff; }
+.mercwarn { margin-left: 6px; font-size: 12px; color: #ffb9a8; }
+.fieldline { font-size: 13px; line-height: 1.35; margin: 0 0 6px; } .fieldline .tw { color: #8a3a2a; }
+.markline { color: var(--gold); margin: 4px 0; }
 </style>
 </head>
 <body>
@@ -931,7 +972,46 @@ function baseStats(k, star) {
   const atk = [0, 44, 52, 60, 70, 82][d.cost] * am * [1, 1.5, 2.25][star - 1];
   return { hp: Math.round(hp), atk: Math.round(atk), armor: (d.range === "m" ? 25 : 10) + (GUARD.has(k) ? 25 : 0), as: FAST[k] || (d.range === "m" ? 0.7 : 0.75) };
 }
-const starName = (k, star) => star >= 2 && META[k].paths ? META[k].paths[star - 2] : META[k].full;
+const starName = (k, star, path) => star >= 2 ? riteName(k, path != null ? path : star - 2) : META[k].full;
+/* ── rites: at ★★ a unit takes one of its two rite paths, and each path changes how it fights ── */
+const RITE_FX = {
+  power: { d: "Ability power +35%", f: (f) => (f.ap += 0.35) },
+  quick: { d: "Casts sooner: max mana −25%, starts with 15 more", f: (f) => { f.maxMana = Math.max(20, Math.round(f.maxMana * 0.75)); f.mana += 15; } },
+  bulwark: { d: "+25% max Health and +25 Armor", f: (f) => { f.maxHp *= 1.25; f.armor += 25; } },
+  fury: { d: "+25% attack speed and +10% crit chance", f: (f) => { f.asP += 0.25; f.crit += 0.1; } },
+  breaker: { d: "Attacks deal extra magic damage and Sunder (Armor −30%)", f: (f) => f.sp.add("onhit") },
+  blight: { d: "Its ability leaves 3 Rot and Wounds what it hits", f: (f) => f.sp.add("abilrot") },
+  ward: { d: "Each cast shields it for 15% of its max Health; +10 Armor", f: (f) => { f.sp.add("castshield"); f.armor += 10; } },
+  mend: { d: "Each cast heals the ally with the least Health", f: (f) => f.sp.add("castheal") },
+  hunger: { d: "Heals for 20% of all the damage it deals", f: (f) => (f.omni += 0.2) },
+  frenzy: { d: "Each kill: +20% attack speed and heals 15%", f: (f) => f.sp.add("frenzy") },
+  spikes: { d: "Spiked: melee attackers take damage; +15 Armor", f: (f) => { f.sp.add("spiked"); f.armor += 15; } },
+  echo: { d: "Each attack gives 5 more mana", f: (f) => f.sp.add("manahit") },
+};
+const RITE_BY_STYLE = { arms: ["power", "quick"], levy: ["bulwark", "mend"], drill: ["fury", "breaker"], blood: ["hunger", "power"], martyr: ["ward", "mend"], rot: ["blight", "quick"],
+  iron: ["bulwark", "spikes"], lone: ["frenzy", "breaker"], undying: ["hunger", "ward"], pack: ["echo", "fury"], bear: ["bulwark", "frenzy"], untamed: ["fury", "blight"] };
+const riteFx = (k, i) => RITE_FX[RITE_BY_STYLE[UD(k).st][i]];
+function riteName(k, i) { const m = META[k]; return m && m.paths ? m.paths[i] : UD(k).name + [", Ascendant", ", Unbowed"][i]; }
+const needsRite = (u) => u && u.star >= 2 && u.path == null;
+// a rival picks the path that suits the unit best (or the one the bots found stronger)
+function aiRite(p, u) {
+  const fx = RITE_BY_STYLE[UD(u.key).st], ranged = UD(u.key).range === "r";
+  const lean = { power: 1, quick: 1, bulwark: ranged ? -1 : 1.2, fury: ranged ? 1.2 : 0.8, breaker: 1, blight: 1, ward: ranged ? 0 : 1, mend: 0.9, hunger: 1, frenzy: 1, spikes: ranged ? -1 : 0.9, echo: 1 };
+  u.path = FEAT.randRite ? (R() < 0.5 ? 0 : 1) : lean[fx[0]] + (R() - 0.5) * 0.6 >= lean[fx[1]] + (R() - 0.5) * 0.6 ? 0 : 1;
+}
+
+/* ── battlefields: each stage's ground has a rule, and some rounds bring a twist ── */
+const FIELDS = {
+  road: { n: "The road", d: "Open ground: no tricks." },
+  burning: { n: "The burning field", d: "The front rows stand in the fire and lose 1% of their max Health every second." },
+  abbey: { n: "The abbey", d: "The bells answer every cast: the caster's row gains 8 mana." },
+};
+const TWISTS = {
+  fog: { n: "Fog", d: "Ranged units deal 25% less damage." },
+  moon: { n: "Blood moon", d: "Everyone attacks 20% faster, and healing is 30% weaker." },
+  night: { n: "Long night", d: "The bells ring at 14 seconds, not 20." },
+};
+const fieldOf = (st) => (st <= 2 ? "road" : st <= 4 ? "burning" : "abbey");
 const COSTS = [0, 1, 2, 3, 4, 5];
 const POOLSIZE = { 1: 22, 2: 18, 3: 14, 4: 10, 5: 8 };
 const ODDS = [null, [100, 0, 0, 0, 0], [100, 0, 0, 0, 0], [75, 25, 0, 0, 0], [55, 30, 15, 0, 0], [45, 33, 20, 2, 0], [30, 40, 25, 5, 0], [19, 30, 40, 10, 1], [18, 25, 32, 22, 3], [10, 20, 25, 35, 10]];
@@ -1103,6 +1183,11 @@ const PVE = {
   "7-7": { name: "The Bell-Eater, woken", units: [[0, 2, "belleater2"], [0, 1, "golem"], [0, 3, "golem"]], loot: { done: 2 } },
 };
 function buildSchedule() {
+  const s0 = buildSchedule0();
+  s0.forEach((r) => { if (r.st >= 3 && !r.pve && R() < 0.3) r.twist = pick(Object.keys(TWISTS)); });
+  return s0;
+}
+function buildSchedule0() {
   const s = [{ st: 1, n: 1, pve: "1-1" }, { st: 1, n: 2, pve: "1-2" }, { st: 1, n: 3, pve: "1-3" }];
   for (let st = 2; st <= 7; st++) for (let n = 1; n <= 7; n++) s.push({ st, n, pve: n === 7 ? st + "-7" : null, pact: st === 2 && n === 1 ? 1 : st === 3 && n === 2 ? 2 : st === 4 && n === 2 ? 3 : 0, wagon: n === 4, road: st >= 3 && st <= 6 && n === 1 });
   return s;
@@ -1240,9 +1325,13 @@ function merge(p, key) {
     p.bench.forEach((u, i) => u && u.key === key && u.star === star && locs.push(["bench", i]));
     if (locs.length < 3) continue;
     const three = locs.slice(0, 3);
+    const src3 = three.map(([w, i]) => p[w][i]);
     const items = [];
     three.forEach(([w, i]) => { items.push(...p[w][i].items); p[w][i] = null; });
     const nu = newUnit(key, star + 1);
+    nu.marks = Math.max(0, ...src3.map((u) => u.marks || 0));
+    if (star + 1 === 3) { const pathed = src3.find((u) => u.path != null); nu.path = pathed ? pathed.path : null; }
+    if (needsRite(nu) && !p.human) aiRite(p, nu);
     const keep = [];
     for (const it of items) { if (keep.length < 3) giveItemTo(keep, it, p); else p.items.push(it); }
     nu.items = keep;
@@ -1297,7 +1386,7 @@ function streakGold(p) { const s = Math.abs(p.streak); return s >= 5 ? 3 : s >= 
 function income(p) {
   const r = G.sched[G.ri];
   if (r.st === 1) return [0, 2, 2, 3][r.n] || 2;
-  return 5 + interest(p) + streakGold(p) + p.mods.goldRound + (p.mods.vetGold && r.st >= 3 ? 1 : 0);
+  return 5 + interest(p) + streakGold(p) + p.mods.goldRound + (p.mods.vetGold && r.st >= 3 ? 1 : 0) + sendIncome(p);
 }
 function capStart(p) {
   if (hasCap(p, "veteran")) p.mods.vetGold = 1;
@@ -1352,6 +1441,9 @@ function mkFighter(src, side, slot, p, S) {
   if (f.sp.has("abilcrit")) f.crit += 0.15;
   if (f.sp.has("brokenseal")) f.armor += 20;
   if (f.sp.has("taunt")) f.sp.add("titan");
+  f.src = src;
+  if (src.star >= 2 && src.path != null) riteFx(src.key, src.path).f(f);
+  if (src.marks) { f.atkP += 0.03 * src.marks; f.maxHp *= 1 + 0.03 * src.marks; }
   if (p) {
     const m = p.mods;
     f.atkP += m.atkP; f.maxHp += m.hp; f.asP += m.asP; f.mana += m.mana; f.omni += m.omni || 0;
@@ -1445,7 +1537,19 @@ class Sim {
       else sd.p.board.forEach((u, slot) => { if (u) this.f.push(mkFighter(u, side, slot, sd.p, this)); });
       if (sd.p) this.traits[side] = countTraits(sd.p);
     });
+    this.field = opts.field || "road"; this.twist = opts.twist || null; this.ot = this.twist === "night" ? 14 : 20;
+    // mercenaries sent against a captain join the other side of that captain's fight
+    sides.forEach((sd, side) => { if (sd.p && opts.mercs !== false && !(opts.ghost && side === 1)) (G.incoming?.[sd.p.id] || []).forEach((m) => this.addMerc(1 - side, m.kind, m.from)); });
     this.applyTraits();
+    if (this.twist === "moon") this.f.forEach((f) => (f.asP += 0.2));
+  }
+  addMerc(side, kind, fromName) {
+    const M = MERCS[kind]; if (!M) return;
+    const front = M.row === 0 ? [2, 1, 3, 0, 4] : [7, 6, 8, 5, 9];
+    for (const s of front.concat([2, 1, 3, 0, 4, 7, 6, 8, 5, 9])) {
+      const row = s >= 5 ? 1 : 0, col = s % 5;
+      if (!this.at(side, row, col)) { const f = mkCreep(this, M.creep, row, col); f.side = side; f.merc = fromName || true; f.maxHp = f.hp = Math.round(f.maxHp * (0.55 + this.stage * 0.22)); f.atk = Math.round(f.atk * (0.6 + this.stage * 0.2)); this.f.push(f); return; }
+    }
   }
   tier(side, t) { const n = this.traits[side][t] || 0; return tierOf(t, n); }
   applyTraits() {
@@ -1550,13 +1654,14 @@ class Sim {
   heal(u, n, src) {
     if (!u.alive || n <= 0) return;
     if (u.wound > 0) n *= 0.67;
-    if (this.t >= 20) n *= 0.5;
+    if (this.twist === "moon") n *= 0.7;
+    if (this.t >= this.ot) n *= 0.5;
     const h = Math.min(u.maxHp - u.hp, n);
     u.hp += h;
     if (src) src.healed = (src.healed || 0) + h;
     if (h >= 1) this.emit({ k: "heal", id: u.fid, n: Math.round(h), src: src ? src.fid : 0 });
   }
-  shield(u, n, dur) { if (this.t >= 20) n *= 0.5; if (u.alive && n > 0) { u.shields.push({ n, t: dur }); this.emit({ k: "shield", id: u.fid }); } }
+  shield(u, n, dur) { if (this.t >= this.ot) n *= 0.5; if (u.alive && n > 0) { u.shields.push({ n, t: dur }); this.emit({ k: "shield", id: u.fid }); } }
   buff(u, b, dur) { if (u.alive) { u.buffs.push({ ...b, t: dur }); this.emit({ k: "buff", id: u.fid, bad: (b.taken || 0) > 0 }); } }
   stun(u, s) { if (u.alive && !u.creepBig) { u.stun = Math.max(u.stun, s * (u.creep && u.maxHp > 3000 ? 0.4 : 1)); this.emit({ k: "stun", id: u.fid }); } }
   wound(u, s) { if (u.alive) { if (!(u.wound > 0)) this.emit({ k: "status", id: u.fid, text: "Wounded", cls: "wound" }); u.wound = Math.max(u.wound, s); } }
@@ -1596,7 +1701,9 @@ class Sim {
     // critical strikes: attacks always can, abilities only with the Lantern
     if (src && !o.noCrit && (o.attack || (o.abil && src.sp.has("abilcrit"))) && R() < src.crit) { a *= src.critDmg; crit = true; }
     // overtime: from 20 s the bells ring and every blow lands harder
-    if (this.t >= 20) a *= 1 + (this.t - 20) * 0.15;
+    if (this.t >= this.ot) a *= 1 + (this.t - this.ot) * 0.15;
+    // fog: ranged units hit 25% less
+    if (this.twist === "fog" && src && src.range === "r") a *= 0.75;
     if (kind === "phys") a *= 100 / (100 + Math.max(-50, this.armorOf(t)));
     if (src) {
       if (src.st === "blood") { const k = this.tier(src.side, "blood"); if (k >= 0) a *= [1.6, 2.1][k]; }
@@ -1629,7 +1736,7 @@ class Sim {
     const p = this.owner[t.side];
     if (p && p.mods.spade && !this.spadeUsed[t.side] && !t.summon) { this.spadeUsed[t.side] = true; t.hp = t.maxHp * 0.5; this.emit({ k: "rise", id: t.fid }); return; }
     t.alive = false; t.hp = 0; this.dead++;
-    if (this.martyrSide != null) this.live(this.martyrSide).forEach((f) => this.heal(f, f.maxHp * 0.08, f));
+    if (this.martyrSide != null && !t.merc) this.live(this.martyrSide).forEach((f) => this.heal(f, f.maxHp * 0.08, f));
     this.emit({ k: "die", id: t.fid });
     if (src && src.alive && src.sp.has("frenzy")) { src.frenzy = (src.frenzy || 0) + 0.2; this.heal(src, src.maxHp * 0.15, src); }
     if (src && src.alive && src.owner && src.owner.mods && src.owner.mods.thrill) this.heal(src, 250 + this.stage * 50, src);
@@ -1657,6 +1764,7 @@ class Sim {
     if (u.sp.has("castheal")) { const l = this.lowestAlly(u); if (l) this.heal(l, 180 + this.stage * 40, u); }
     if (u.sp.has("casthaste")) this.buff(u, { asP: 0.4 }, 4);
     if (u.sp.has("bluebuff")) { u.lock = 0; u.mana = 10; }
+    if (this.field === "abbey") this.live(u.side).forEach((a) => { if (a !== u && a.row === u.row && a.maxMana) a.mana = Math.min(a.maxMana, a.mana + 8); });
   }
   attack(u, t) {
     u.hitN++;
@@ -1684,7 +1792,7 @@ class Sim {
     this.secT += dt; this.drillT += dt;
     const tick = this.secT >= 1; if (tick) this.secT -= 1;
     const drill = this.drillT >= 2.5; if (drill) this.drillT -= 2.5;
-    if (!this.otSaid && this.t >= 20) { this.otSaid = true; this.ring = 1; this.emit({ k: "banner", text: "The bells ring: every blow lands harder" }); }
+    if (!this.otSaid && this.t >= this.ot) { this.otSaid = true; this.ring = 1; this.emit({ k: "banner", text: "The bells ring: every blow lands harder" }); }
     for (const side of [0, 1]) {
       const p = this.owner[side];
       if (p && p.mods.secondWind && !this.swDone?.[side] && this.t >= 10) {
@@ -1707,6 +1815,7 @@ class Sim {
       if (tick) {
         if (u.rot && u.rot.n > 0) { this.dmg(null, u, u.rot.n * (6.5 + 0.0065 * u.maxHp), "true", { fx: "rot" }); if (u.rot) { u.rot.t -= 1; if (u.rot.t <= 0) u.rot = null; } if (!u.alive) continue; }
         if (u.sp.has("regen")) this.heal(u, u.maxHp * 0.03, u);
+        if (this.field === "burning" && u.row === 0 && this.t >= 2) { this.dmg(null, u, u.maxHp * 0.01, "true", { fx: "burn" }); if (!u.alive) continue; }
 
       }
       if (drill && u.st === "drill") { const k = this.tier(u.side, "drill"); if (k >= 0) { u.armor += [8, 15][k]; u.atkP += [0.07, 0.14][k]; this.emit({ k: "hold", id: u.fid }); } }
@@ -1769,6 +1878,7 @@ function aiBaseLevel(p) {
   return 9;
 }
 function aiPlan(p) {
+  allUnits(p).forEach((u) => needsRite(u) && aiRite(p, u));
   const st = stage();
   // level up
   let guard = 0;
@@ -1934,6 +2044,93 @@ function aiRoad(p) {
   if (best) takeRoad(p, best[0], best[1]);
 }
 
+
+/* ── mercenaries: pay to send a hireling against another captain. It joins the other side of their next fight,
+   and every send raises your income a little (half a gold each, up to +4) ── */
+const MERCS = {
+  cutthroat: { n: "Draghul's cutthroat", d: "A quick knife. Cheap, and gone in a few blows.", creep: "cutpurse", art: "m_cutpurse", cost: 2, inc: 0.5, st: 2, hp: 420, atk: 38, armor: 10 },
+  hound: { n: "A starved war hound", d: "Bites hard and fast, but has little Health.", creep: "warhound", art: "m_warhound", cost: 4, inc: 0.5, st: 3, hp: 620, atk: 72, armor: 15 },
+  toll: { n: "A tollhouse guard", d: "A wall of iron in the front row. Slow, but very hard to move.", creep: "tollguard", art: "m_tollguard", cost: 6, inc: 1, st: 4, hp: 1500, atk: 48, armor: 45 },
+};
+const SEND_MAX = 2, INCOMING_MAX = 3;
+const sendIncome = (p) => Math.min(4, Math.floor(p.sendInc || 0));
+const incomingOf = (p) => (G.incoming && G.incoming[p.id]) || [];
+function canSend(p, kind, target) {
+  const M = MERCS[kind], r = G.sched[G.ri];
+  if (!M || !target || !target.alive || target === p || r.pve || r.st < M.st) return false;
+  return p.gold >= M.cost && (p.sendsRound || 0) < SEND_MAX && incomingOf(target).length < INCOMING_MAX;
+}
+function sendMerc(p, kind, target) {
+  if (!canSend(p, kind, target)) return false;
+  const M = MERCS[kind];
+  p.gold -= M.cost; p.sendsRound = (p.sendsRound || 0) + 1; p.sendInc = (p.sendInc || 0) + M.inc; p.sent = (p.sent || 0) + 1;
+  G.incoming = G.incoming || {}; (G.incoming[target.id] = G.incoming[target.id] || []).push({ kind, from: p.name, fromId: p.id });
+  if (p.human) { SFXN("buy"); ACHN("send", kind); }
+  return true;
+}
+function oppOf(p) { const pr = (G.pairs || []).find((x) => (x[0] === p || x[1] === p) && !(x[2] && x[1] === p)); return pr ? (pr[0] === p ? pr[1] : pr[0]) : null; }
+function aiSend(p) {
+  const r = G.sched[G.ri]; if (r.pve || r.st < 2 || !p.ai || !FEAT.sends) return;
+  const keep = r.st >= 5 ? 6 : p.hp < 40 ? 4 : 22;
+  for (let n = 0; n < SEND_MAX; n++) {
+    const kinds = Object.keys(MERCS).filter((k) => r.st >= MERCS[k].st && p.gold - MERCS[k].cost >= keep).sort((a, b) => MERCS[b].cost - MERCS[a].cost);
+    if (!kinds.length || R() > (p.ai.smart ? 0.55 : 0.3)) return;
+    // hurting: send against your own opponent, so the hireling fights for you; else at the strongest rival
+    const opp = oppOf(p);
+    const lead = alivePlayers().filter((x) => x !== p && x !== opp).sort((a, b) => b.hp - a.hp)[0];
+    const target = p.hp < 50 && opp && !opp.ghost ? opp : lead;
+    if (!target || !sendMerc(p, kinds[0], target)) return;
+  }
+}
+
+/* ── veterans: every second won fight a unit comes through earns it a mark. Each mark: +3% Attack and +3% max Health, up to 5.
+   Merging keeps the best marks; selling throws them away ── */
+const MARK_MAX = 5;
+const FEAT = { marks: true, sends: true, fields: true }; // switches for the bot tests
+function awardMarks(sim, side, p) {
+  if (sim.winner !== side || !p || !FEAT.marks) return 0;
+  let n = 0;
+  for (const f of sim.survivors(side)) { const u = f.src; if (!u || f.merc || f.creep) continue; if (allUnits(p).includes(u) && (u.marks || 0) < MARK_MAX) { u.scars = (u.scars || 0) + 1; if (u.scars >= 2) { u.scars = 0; u.marks = (u.marks || 0) + 1; n++; } } }
+  return n;
+}
+
+/* ── spoils: after the big creep rounds (2-7 on) you pick one of three; the captain with the least Health picks from four ── */
+function spoilsOffer(p, L) {
+  const st = stage();
+  const hoard = [];
+  for (let i = 0; i < (L.comp || 0); i++) hoard.push(randComp());
+  for (let i = 0; i < (L.done || 0); i++) hoard.push(randDone());
+  const o = [{ k: "hoard", items: hoard, gold: L.gold || 0 }, { k: "gold", gold: 4 + st * 2 }];
+  const cost = Math.max(2, Math.min(5, st - 1)), keys = KEYS.filter((k) => UD(k).cost === cost && G.pool[k] > 0);
+  if (keys.length) o.push({ k: "unit", key: pick(keys) }); else o.push({ k: "gold", gold: 6 + st * 2 });
+  o.push(pick([{ k: "boost", b: "atk", v: 0.04 }, { k: "boost", b: "hp", v: 70 + st * 10 }, { k: "boost", b: "mana", v: 12 }]));
+  const lowest = alivePlayers().slice().sort((a, b) => a.hp - b.hp)[0];
+  // three of them, a fourth for the captain who is losing
+  const out = [o[0], o[2], o[3]];
+  if (lowest === p) out.push({ k: "done", item: randDone() }); else if (R() < 0.5) out[1] = o[1];
+  return out;
+}
+function spoilsText(o) {
+  if (o.k === "hoard") return { n: "The hoard", d: o.items.map((it) => itemInfo(it).n).join(", ") + (o.gold ? ` and ${o.gold} gold` : "") };
+  if (o.k === "gold") return { n: "A purse", d: `${o.gold} gold` };
+  if (o.k === "unit") return { n: UD(o.key).name, d: `Joins your bench (● ${UD(o.key).cost})` };
+  if (o.k === "done") return { n: itemInfo(o.item).n, d: "A finished trinket, for the captain who is behind" };
+  return { n: "A war chest", d: o.b === "atk" ? "Your units gain +4% Attack for the rest of the game" : o.b === "hp" ? `Your units gain +${o.v} max Health for the rest of the game` : `Your units start each fight with ${o.v} more mana` };
+}
+function takeSpoils(p, o) {
+  if (o.k === "hoard") { p.items.push(...o.items); p.gold += o.gold || 0; }
+  else if (o.k === "gold") p.gold += o.gold;
+  else if (o.k === "unit") { const i = p.bench.findIndex((x) => !x); if (i >= 0 && G.pool[o.key] > 0) { G.pool[o.key]--; p.bench[i] = newUnit(o.key); merge(p, o.key); } else p.gold += UD(o.key).cost; }
+  else if (o.k === "done") p.items.push(o.item);
+  else if (o.k === "boost") { if (o.b === "atk") p.mods.atkP += o.v; else if (o.b === "hp") p.mods.hp += o.v; else p.mods.mana += o.v; }
+  p.spoils = null;
+}
+function aiSpoils(p, offer) {
+  const st = stage();
+  const val = (o) => o.k === "hoard" ? o.items.reduce((a, it) => a + (isComp(it) ? 3.5 : 9), 0) + (o.gold || 0) : o.k === "gold" ? o.gold : o.k === "unit" ? UD(o.key).cost * 2.2 + (allUnits(p).some((u) => u.key === o.key) ? 4 : 0) : o.k === "done" ? 10 : st >= 5 ? 9 : 6;
+  takeSpoils(p, offer.slice().sort((a, b) => val(b) + R() - val(a) - R())[0]);
+}
+
 /* ── the sharper rivals: they read traits, pick pacts that pay and build a board, not a pile ── */
 const PACT_RANK = { spade: 3.8, feather: 3.9, phoenix: 3.9, ranks: 4, unbanded: 4, bells: 4, thrill: 4, road: 4.1, newrecruit: 4.1, draghul: 4.1, advance: 4.1, secondwind: 4.15, loan: 4.15, rations: 4.15, treasury: 4.2, frontline: 4.3, drive: 4.3, cache: 4.3, list: 4.35, banner: 4.35, crown: 4.35, bounty: 4.4, ledger: 4.4, wagon: 4.4, plenty: 4.45, purse: 4.5, tab: 4.55, bargain: 4.55, tankard: 4.55, scoped: 4.7, pitch: 4.75 };
 let STARM = [0, 1, 2.4, 5];
@@ -2003,11 +2200,13 @@ function startRound(first) {
   for (const p of alivePlayers()) {
     if (!first) { p.gold += income(p); if (r.st > 1 || r.n > 1) addXp(p, 2); p.paidDebt = payInterest(p); }
     else p.gold += 2;
-    p.rolled = 0; p.freeUsed = 0; p.discUsed = false; p.hpRolls = 0;
+    p.rolled = 0; p.freeUsed = 0; p.discUsed = false; p.hpRolls = 0; p.sendsRound = 0;
     if (!p.locked) rollShop(p); p.locked = false;
   }
   // events: pacts and the wagon, then the rivals plan
   G.pending = [];
+  G.incoming = G.incoming || {};
+  if (human().spoils) G.pending.push("spoils");
   if (r.pact) G.pending.push("pact");
   if (r.wagon) G.pending.push("wagon");
   if (r.road) G.pending.push("road");
@@ -2019,8 +2218,9 @@ function startRound(first) {
   }
   if (r.n === 1 && r.st >= 2) putOnList();
   ACHN("round");
-  // pairings
+  // pairings, then the rivals hire their mercenaries
   pairUp();
+  for (const p of alivePlayers()) if (!p.human) aiSend(p);
   save();
   render();
   if (G.pending.length) nextEvent();
@@ -2072,8 +2272,9 @@ function pairUp() {
   if (ps.length === 1) { const a = ps[0]; const others = G.players.filter((x) => x !== a && x.alive); G.pairs.push([a, pick(others), true]); } // b is only a ghost
   G.opp = G.pairs[0] && G.pairs[0][0] === h ? { p: G.pairs[0][1] } : null;
 }
-function runFight(a, b, render) { return new Sim([{ p: a }, { p: b }], { stage: stage(), render }); }
-function pveSim(p, key, render) { return new Sim([{ p }, { creeps: PVE[key].units, p: null }], { stage: stage(), render }); }
+const fieldOpts = () => (FEAT.fields ? { field: fieldOf(stage()), twist: G.sched[G.ri].twist || null } : {});
+function runFight(a, b, render, o = {}) { return new Sim([{ p: a }, { p: b }], { stage: stage(), render, ...fieldOpts(), ...o }); }
+function pveSim(p, key, render) { return new Sim([{ p }, { creeps: PVE[key].units, p: null }], { stage: stage(), render, ...fieldOpts() }); }
 function lossDamage(sim, side) {
   return STAGEDMG[stage()] + sim.survivors(1 - side).reduce((a, f) => a + (f.creep ? 2 : f.star === 3 ? 2 : 1), 0);
 }
@@ -2092,7 +2293,7 @@ function resolveRound(humanSim) {
     for (const p of alivePlayers()) {
       if (hasCap(p, "keeper") && r.st >= 2) p.items.push(randComp());
       const key = pveKey(p);
-      const sim = p.human && humanSim ? humanSim : key === "collect" ? runFight(p, collectors(p), false).runAll() : pveSim(p, key, false).runAll();
+      const sim = p.human && humanSim ? humanSim : key === "collect" ? runFight(p, collectors(p), false, { ghost: true }).runAll() : pveSim(p, key, false).runAll();
       const won = sim.winner === 0;
       const dmg = won ? 0 : lossDamage(sim, 0) * (key === "collect" ? 2 : 1);
       apply(p, won, dmg);
@@ -2100,17 +2301,28 @@ function resolveRound(humanSim) {
       if (key === "collect") { if (won) { p.debt = 0; if (p.human) ACHN("debtpaid"); } else p.debt = 6; }
       const L = PVE[key].loot;
       const got = [];
+      if (key !== "collect" && r.st >= 2) {
+        const offer = spoilsOffer(p, L);
+        if (p.human) p.spoils = offer; else aiSpoils(p, offer);
+        if (L.tool) { p.items.push(L.tool); got.push(L.tool); }
+        p.gold += sim.goldEarned[0] || 0;
+        const mk = awardMarks(sim, 0, p);
+        if (p.human) results.push({ won, dmg, loot: got, gold: 0, spoils: true, marks: mk });
+        if (!p.human && p.ai) aiItems(p);
+        continue;
+      }
       for (let i = 0; i < (L.comp || 0); i++) { const c = randComp(); p.items.push(c); got.push(c); }
       for (let i = 0; i < (L.done || 0); i++) { const c = randDone(); p.items.push(c); got.push(c); }
       if (L.tool) { p.items.push(L.tool); got.push(L.tool); }
       p.gold += L.gold || 0;
       p.gold += sim.goldEarned[0] || 0;
-      if (p.human) results.push({ won, dmg, loot: got, gold: L.gold || 0, collect: key === "collect" });
+      const mk = key === "collect" ? 0 : awardMarks(sim, 0, p);
+      if (p.human) results.push({ won, dmg, loot: got, gold: L.gold || 0, collect: key === "collect", marks: mk });
       if (!p.human && p.ai) aiItems(p);
     }
   } else {
     G.pairs.forEach(([A, B, ghost], i) => {
-      const sim = i === 0 && A.human && humanSim ? humanSim : runFight(A, B, false).runAll();
+      const sim = i === 0 && A.human && humanSim ? humanSim : runFight(A, B, false, { ghost }).runAll();
       const w = sim.winner;
       let dA = w === 0 ? 0 : lossDamage(sim, 0), dB = w === 1 ? 0 : lossDamage(sim, 1), paid = 0, price = 0;
       if (A.human && !ghost) {
@@ -2120,11 +2332,13 @@ function resolveRound(humanSim) {
         if (w === 1 && (B.grudge || 0) >= 3) { price = 4; dA += price; B.grudge = 0; }
       }
       apply(A, w === 0 ? true : w === 1 ? false : null, dA, B);
+      const mkA = awardMarks(sim, 0, A); if (!ghost) awardMarks(sim, 1, B);
       A.gold += sim.goldEarned[0] || 0;
       if (!ghost) { apply(B, w === 1 ? true : w === 0 ? false : null, dB, A); B.gold += sim.goldEarned[1] || 0; }
-      if (A.human) results.push({ won: w === 0 ? true : w === -1 ? null : false, dmg: dA, opp: B, bounty: paid, price });
+      if (A.human) results.push({ won: w === 0 ? true : w === -1 ? null : false, dmg: dA, opp: B, bounty: paid, price, marks: mkA, mercs: incomingOf(A).length });
     });
   }
+  G.incoming = {};
   // eliminations
   const dying = alivePlayers().filter((p) => p.hp <= 0).sort((a, b) => a.hp - b.hp);
   for (const p of dying) {
@@ -2205,7 +2419,7 @@ function render() {
   <header id="top">
     <button class="ico" data-act="menu" aria-label="Menu">☰</button>
     <img class="wide-only mecap" src="${art("cap_" + h.cap)}" alt="">
-    <div class="round"><b>${rlabel()}</b><span>${G.opp?.pve === "collect" ? "Draghul collects" : r.pve ? "Creep round" : "Against a rival"}</span></div>
+    <div class="round"><b>${rlabel()}</b><span>${G.opp?.pve === "collect" ? "Draghul collects" : r.pve ? "Creep round" : "Against a rival"}${r.st >= 3 || r.twist ? ` · <em class="fieldtag ${r.twist || ""}" title="${esc(fieldLine(r).f.d + (r.twist ? " " + TWISTS[r.twist].d : ""))}">${esc(fieldLine(r).text)}</em>` : ""}</span></div>
     <div class="wide-only vsbar">${G.opp?.pve ? `<span class="vs">versus</span><b>${esc(PVE[G.opp.pve].name)}</b>` : vsP ? `<span class="vs">versus</span><b>${esc(vsP.name)}</b><span class="vshp"><i><em style="width:${Math.max(0, vsP.hp)}%"></em></i>${vsP.hp}</span><img src="${art("cap_" + vsP.cap)}" alt="">` : ""}</div>
     <div class="stat hp" title="Health">♥ <b>${h.hp}</b></div>
     ${h.debt ? `<button class="stat debt d${h.debt >= 10 ? 3 : h.debt >= 6 ? 2 : h.debt >= 3 ? 1 : 0}" data-act="debt" title="Draghul's debt: ${esc(debtNow(h))}">☩ <b>${h.debt}</b></button>` : ""}
@@ -2218,7 +2432,7 @@ function render() {
   </nav>
   <div id="traits">${traitChips(tc)}</div>
   <section id="fieldwrap">
-    <div class="foe-label">${esc(oppName)}${opp?.scout ? ` <button class="mini" data-act="unscout">×</button>` : ""}</div>
+    <div class="foe-label">${esc(oppName)}${!fighting && incomingOf(h).length && !opp?.scout ? ` <span class="mercwarn">+ ${incomingOf(h).length} hired against you</span>` : ""}${opp?.scout ? ` <button class="mini" data-act="unscout">×</button>` : ""}</div>
     <div id="field" class="${fighting ? "fighting" : ""}"></div>
     <div class="me-label">${boardCount(h)}/${maxUnits(h)} on the field${fighting ? "" : ` · <button class="lay-btn" data-act="layouts">Layouts</button>`}</div>
   </section>
@@ -2229,12 +2443,14 @@ function render() {
     <button class="act" data-act="xp" ${h.gold < 4 || h.level >= MAXLV ? "disabled" : ""}><b>Level up</b><span>● 4</span></button>
     <button class="act" data-act="roll" ${h.gold < 2 && !bloodRoll(h) && !(h.mods.freeRoll && (h.freeUsed || 0) < h.mods.freeRoll) ? "disabled" : ""}><b>Reroll</b><span>${bloodRoll(h) ? "♥ 2" : h.mods.freeRoll && (h.freeUsed || 0) < h.mods.freeRoll ? "free" : "● 2"}</span></button>
     <button class="act lock ${h.locked ? "on" : ""}" data-act="lock" title="Keep this shop for next round">${h.locked ? "🔒" : "🔓"}</button>
+    ${!r.pve && r.st >= 2 ? `<button class="act send" data-act="send" title="Send a hireling against another captain"><b>Hire</b><span>${incomingOf(h).length ? `⚔ ${incomingOf(h).length} at you` : "⚔"}</span></button>` : ""}
     <button class="act fight" data-act="fight"><b>Fight</b><span>⚔</span></button>`}
   </div>
   <div id="shop" class="${fighting ? "dim" : ""}" data-drop="shop">${h.shop.map((k, i) => (k ? shopCard(k, i, h) : `<div class="card empty"></div>`)).join("")}</div>
   <div id="sell" data-drop="shop">Drop here to sell</div></div>
   <aside id="right">${rightPanel(h)}</aside></div>`;
   drawField();
+  setTimeout(askRites, 60);
 }
 function traitChips(tc) {
   const ks = Object.keys(tc).filter((k) => tc[k] > 0);
@@ -2247,7 +2463,7 @@ function traitChips(tc) {
 }
 function tileInner(u, star, opts = {}) {
   const d = U[u.key] ? UD(u.key) : null;
-  return `<img src="${art(opts.art || u.key)}" alt="" draggable="false">${opts.reach ? `<span class="reach" title="Melee: waits in the back row until a front slot frees">⇡</span>` : ""}<span class="st s${star}">${STARS[star]}</span>${opts.name ? `<span class="nm">${esc(opts.name)}</span>` : ""}${u.items && u.items.length ? `<span class="its">${u.items.map((it) => `<img src="${art(itemInfo(it).art)}" alt="">`).join("")}</span>` : ""}`;
+  return `<img src="${art(opts.art || u.key)}" alt="" draggable="false">${u.marks ? `<span class="marks" title="${u.marks} veteran mark${u.marks > 1 ? "s" : ""}: +${u.marks * 3}% Attack and Health">${"<i></i>".repeat(u.marks)}</span>` : ""}${!opts.name && needsRite(u) ? `<span class="ritebadge" title="Choose its rite">✦</span>` : ""}${opts.reach ? `<span class="reach" title="Melee: waits in the back row until a front slot frees">⇡</span>` : ""}<span class="st s${star}">${STARS[star]}</span>${opts.name ? `<span class="nm">${esc(opts.name)}</span>` : ""}${u.items && u.items.length ? `<span class="its">${u.items.map((it) => `<img src="${art(itemInfo(it).art)}" alt="">`).join("")}</span>` : ""}`;
 }
 function benchTile(u, i) {
   return `<div class="tile u ${COSTCOL[UD(u.key).cost]} ${G.ui?.sel === "bench:" + i ? "sel" : ""} ${G.ui?.flash === u.uid ? "flash" : ""}" data-loc="bench:${i}" data-h="u:${u.key}:${u.star}:bench:${i}">${tileInner(u, u.star)}</div>`;
@@ -2320,7 +2536,7 @@ function addFighterTile(u, L) {
   el.dataset.fid = u.fid;
   el.dataset.h = "f:" + u.fid;
   el.style.cssText = boxStyle(L.box(u.side, u.row, u.col));
-  el.innerHTML = `<img src="${art(u.art)}" alt="">${u.cost ? `<span class="st s${u.star}">${STARS[u.star]}</span>` : ""}<span class="nm2">${esc(u.cost ? UD(u.key).name : u.name)}</span><span class="bars"><i class="hpb"><em></em><s></s></i>${u.maxMana ? `<i class="mpb"><em></em></i>` : ""}</span><span class="fx"></span>`;
+  el.innerHTML = `<img src="${art(u.art)}" alt="">${u.merc ? `<span class="mercflag" title="Hired by ${esc(u.merc === true ? "a rival" : u.merc)}">⚔</span>` : ""}${u.src?.marks ? `<span class="marks">${"<i></i>".repeat(u.src.marks)}</span>` : ""}${u.cost ? `<span class="st s${u.star}">${STARS[u.star]}</span>` : ""}<span class="nm2">${esc(u.cost ? UD(u.key).name : u.name)}</span><span class="bars"><i class="hpb"><em></em><s></s></i>${u.maxMana ? `<i class="mpb"><em></em></i>` : ""}</span><span class="fx"></span>`;
   $("#field").appendChild(el);
   updTile(u, el);
   return el;
@@ -2439,8 +2655,9 @@ function startFight() {
   save();
   G.phase = "fight";
   G.ui.sel = null; G.ui.item = null; G.ui.scout = null; closeSheet();
-  G.sim = G.opp?.pve === "collect" ? runFight(h, collectors(h), true) : G.opp?.pve ? pveSim(h, G.opp.pve, true) : runFight(h, G.opp.p, true);
+  G.sim = G.opp?.pve === "collect" ? runFight(h, collectors(h), true, { ghost: true }) : G.opp?.pve ? pveSim(h, G.opp.pve, true) : runFight(h, G.opp.p, true);
   render();
+  if (r.st >= 3 || r.twist) setTimeout(() => banner(fieldLine(r).text), 250);
   let last = performance.now(), acc = 0;
   const loop = (now) => {
     if (G.phase !== "fight" || !G.sim) return;
@@ -2484,6 +2701,8 @@ function showResult() {
     <small>${rlabel()} · ${G.opp?.pve ? esc(PVE[G.opp.pve].name) : "against " + esc(res.opp?.name || "")}</small>
     <h2>${title}</h2>
     ${res.dmg ? `<p class="dmg">You lose <b>${res.dmg}</b> Health · ♥ ${Math.max(0, h.hp)}${res.price ? ` (${res.price} of it the price on your head)` : ""}</p>` : ""}
+    ${res.marks ? `<p class="markline">Your veterans earn <b>${res.marks}</b> new mark${res.marks > 1 ? "s" : ""}.</p>` : ""}
+    ${res.spoils ? `<p class="markline">Spoils are waiting: you choose them at the start of the next round.</p>` : ""}
     ${res.bounty ? `<p class="bountyline">☠ Reiner pays the bounty: <b>+${res.bounty} gold</b></p>` : ""}
     ${loot || res.gold ? `<div class="loot">${loot}${res.gold ? `<span class="lootit gold">● ${res.gold}</span>` : ""}</div>` : ""}
     <p class="reiner">${line}</p>
@@ -2497,6 +2716,77 @@ function nextRound() {
   startRound();
   const h = human(); if (h.paidDebt) toast(`Draghul's interest: −${h.paidDebt} Health`);
   if (G.wantedNew) { G.wantedNew = false; const wp = G.players[G.wanted]; if (wp) setTimeout(() => toast(`Reiner adds ${wp.name} to his list: ${bounty()} gold if you beat them this stage`), h.paidDebt ? 1900 : 0); }
+}
+
+
+/* ── rites ── */
+function riteBlock(key, star, u, loc, owner) {
+  const mine = u && !owner && loc;
+  const open = mine && needsRite(u) && G.phase === "plan";
+  return `<div class="rites"><b>${star >= 2 ? (u && u.path != null ? "Its rite" : "Choose its rite") : "At ★★ it takes one of two rites"}</b>${[0, 1].map((i) => {
+    const on = u && u.path === i, fx = riteFx(key, i);
+    const inner = `<em>${esc(riteName(key, i))}</em><span>${esc(fx.d)}</span>`;
+    return open ? `<button class="rite" data-act="rite" data-loc="${loc}" data-i="${i}">${inner}</button>` : `<div class="rite ${on ? "on" : u && u.path != null ? "off" : ""}">${inner}</div>`;
+  }).join("")}</div>`;
+}
+function riteModal(loc) {
+  const h = human(), u = getLoc(h, loc);
+  if (!u || !needsRite(u)) return;
+  const d = UD(u.key);
+  modal(`<div class="choose ritepick"><small>${rlabel()} · a rite at ★★</small><h2>${esc(d.name)} reaches ★★</h2><p class="lede">Every elite of Tsaragor walks one of two roads. Choose which one ${esc(d.name)} takes. It stays with them at ★★★.</p>
+    <div class="ritecards"><img class="ritepic" src="${art(u.key)}" alt="">${[0, 1].map((i) => `<button class="ritecard" data-act="rite" data-loc="${loc}" data-i="${i}"><small>${["The first road", "The second road"][i]}</small><b>${esc(riteName(u.key, i))}</b><span>${esc(riteFx(u.key, i).d)}</span></button>`).join("")}</div>
+    <p class="tip">Its ability stays: ${esc(ABIL[u.key].n)}. The rite adds to it.</p></div>`, true);
+}
+function chooseRite(loc, i) {
+  const h = human(), u = getLoc(h, loc);
+  if (!u || !needsRite(u)) return;
+  u.path = i; SFXN("merge2"); ACHN("rite", u);
+  closeModal(); closeSheet(); toast(riteName(u.key, i));
+  save(); render();
+}
+// any unit of yours at ★★ with no rite yet asks for one, once nothing else is open
+function askRites() {
+  if (!G || G.phase !== "plan" || G.done || (G.pending && G.pending.length) || $("#modal").classList.contains("open")) return;
+  const h = human();
+  for (const w of ["board", "bench"]) { const i = h[w].findIndex((u) => needsRite(u)); if (i >= 0) return riteModal(w + ":" + i); }
+}
+
+/* ── spoils ── */
+function spoilsModal() {
+  const h = human(), o = h.spoils || [];
+  modal(`<div class="choose spoils"><small>${rlabel()} · spoils</small><h2>Spoils of the hunt</h2><p class="lede">${o.length > 3 ? "You are the furthest behind, so you pick from four." : "Take one, the rest stay in the mud."}</p>
+    <div class="spoilrow">${o.map((x, i) => { const t = spoilsText(x); const img = x.k === "hoard" ? (x.items[0] ? art(itemInfo(x.items[0]).art) : art("i_satchel")) : x.k === "unit" ? art(x.key) : x.k === "done" ? art(itemInfo(x.item).art) : x.k === "gold" ? art("i_blackcoin") : art("i_drum");
+      return `<button class="spoil ${x.k}" data-act="spoils" data-i="${i}"><img src="${img}" alt=""><b>${esc(t.n)}</b><span>${esc(t.d)}</span></button>`; }).join("")}</div></div>`, true);
+}
+function chooseSpoils(i) {
+  const h = human(), o = h.spoils && h.spoils[i];
+  if (!o) return;
+  const t = spoilsText(o);
+  takeSpoils(h, o); SFXN("pact");
+  G.pending.shift(); closeModal(); toast(t.n);
+  save(); render(); if (G.pending.length) nextEvent();
+}
+
+/* ── mercenaries ── */
+function sendModal() {
+  const h = human(), r = G.sched[G.ri];
+  const sel = G.ui.merc && MERCS[G.ui.merc] && r.st >= MERCS[G.ui.merc].st ? G.ui.merc : Object.keys(MERCS).filter((k) => r.st >= MERCS[k].st).pop();
+  G.ui.merc = sel;
+  const inc = incomingOf(h);
+  const opp = G.opp?.p;
+  modal(`<div class="choose sendm"><small>${rlabel()} · hire a sell-sword</small><h2>Send a hireling</h2>
+    <p class="lede">Pay a hireling to fight against a captain in their next fight. Sent against your own opponent, it fights for you. Every send also raises your income: half a gold each, up to +4.</p>
+    <div class="mercs">${Object.entries(MERCS).map(([k, M]) => { const locked = r.st < M.st; return `<button class="merc ${k === sel ? "on" : ""}" data-act="mercpick" data-k="${k}" ${locked ? "disabled" : ""}><img src="${art(M.art)}" alt=""><b>${esc(M.n)}</b><span>${locked ? `From stage ${M.st}` : `● ${M.cost} · +${M.inc} income`}</span><small>${esc(M.d)}</small></button>`; }).join("")}</div>
+    <div class="targets">${alivePlayers().filter((p) => !p.human).sort((a, b) => b.hp - a.hp).map((p) => { const n = incomingOf(p).length, ok = canSend(h, sel, p);
+      return `<button class="tgt ${p === opp ? "opp" : ""}" data-act="sendto" data-id="${p.id}" ${ok ? "" : "disabled"}><img src="${art("cap_" + p.cap)}" alt=""><span><b>${esc(p.name)}</b><small>♥ ${p.hp}${p === opp ? " · your opponent: it fights for you" : ""}${n ? ` · ${n} already sent` : ""}</small></span></button>`; }).join("")}</div>
+    <p class="sendfoot">Sent this round: ${h.sendsRound || 0}/${SEND_MAX} · your send income: +${sendIncome(h)} a round · gold ● ${h.gold}</p>
+    ${inc.length ? `<p class="incline">⚔ Sent against you: ${inc.map((m) => `${esc(MERCS[m.kind].n)} (from ${esc(m.from)})`).join(", ")}</p>` : ""}
+    <button class="ghostbtn" data-act="closemodal">Done</button></div>`);
+}
+function fieldLine(r) {
+  r = r || G.sched[G.ri];
+  const f = FIELDS[fieldOf(r.st)], t = r.twist ? TWISTS[r.twist] : null;
+  return { f, t, text: `${f.n}${t ? " · " + t.n : ""}` };
 }
 
 /* ── sheets and modals ── */
@@ -2551,7 +2841,8 @@ function unitDetail(key, star, loc, owner, extra = "") {
     <div class="abil"><b>${esc(a.n)}</b><p>${ab3}</p><small class="abil-k">${ab3.includes("\"sv\"") ? "Numbers show ★ / ★★ / ★★★. Yours is the bright one." : ab3.includes("svl") ? "Each level, with yours bright." : "It grows with Attack, which rises with each level."}</small></div>${extra}
     ${u && u.items.length ? `<div class="us-items">${u.items.map((it) => { const i = itemInfo(it); return `<div><img src="${art(i.art)}" alt=""><span><b>${esc(i.n)}</b> ${esc(i.d)}${i.stats ? ` <em>${i.stats}</em>` : ""}</span></div>`; }).join("")}</div>` : ""}
     <p class="bio">${esc(m.bio)}</p>
-    ${star < 3 && m.paths ? `<p class="next">Three of them make ${esc(m.paths[star - 1])}${star === 1 ? "" : ""}.</p>` : ""}
+    ${riteBlock(key, star, u, loc, owner)}
+    ${u && u.marks ? `<p class="next">Veteran: ${u.marks} mark${u.marks > 1 ? "s" : ""}, +${u.marks * 3}% Attack and max Health. Merging keeps them; selling throws them away.</p>` : ""}
     ${u && !owner && G.phase === "plan" ? `<button class="big sellbtn" data-act="sell" data-loc="${loc}">Sell for ● ${sellValue(u)}</button>` : ""}
   </div>`;
 }
@@ -2648,9 +2939,10 @@ function hoverHTML() {
 function roundOverview() {
   const h = human(), r = G.sched[G.ri];
   const coll = (x) => x.pve && x.st >= 2 && h.debt >= DEBT_COLLECT;
-  const up = G.sched.slice(G.ri, G.ri + 8).map((x) => `<li class="${x === r ? "now" : ""} ${coll(x) ? "debtr" : ""}"><b>${x.st}-${x.n}</b><span>${x.pve ? "☠ " + esc(PVE[coll(x) ? "collect" : x.pve].name) : "⚔ a rival"}${x.pact ? " · ✦ pact" : ""}${x.wagon ? " · 🛒 Black Wagon" : ""}${x.road ? " · ⚑ the road" : ""}</span></li>`).join("");
+  const up = G.sched.slice(G.ri, G.ri + 8).map((x) => `<li class="${x === r ? "now" : ""} ${coll(x) ? "debtr" : ""}"><b>${x.st}-${x.n}</b><span>${x.pve ? "☠ " + esc(PVE[coll(x) ? "collect" : x.pve].name) : "⚔ a rival"}${x.pact ? " · ✦ pact" : ""}${x.wagon ? " · 🛒 Black Wagon" : ""}${x.twist ? " · " + esc(TWISTS[x.twist].n) : ""}${x.road ? " · ⚑ the road" : ""}</span></li>`).join("");
   const wp = G.players.find((p) => p.id === G.wanted && p.alive);
-  return `<h4>Round ${rlabel()}</h4>${wp ? `<p class="wantline">☠ Reiner's list: <b>${esc(wp.name)}</b>. Beat them this stage for ${bounty()} gold.</p>` : ""}${h.debt ? `<p class="debtline">☩ You owe Draghul <b>${h.debt}</b>. ${esc(debtNow(h))}</p>` : ""}<p class="lede small">${G.opp?.pve ? `${G.opp.pve === "collect" ? `Draghul has hired ${esc(collectors(h).hired)}'s company to collect, harder hitting and tougher. Beat them and the debt is gone.` : `Creeps: <b>${esc(PVE[G.opp.pve].name)}</b>. Win to take their loot.`}` : G.opp?.p ? `Next you fight <b>${esc(G.opp.p.name)}</b>, who has ${G.opp.p.hp} Health.` : ""}</p>
+  const fl = fieldLine(r);
+  return `<h4>Round ${rlabel()}</h4><p class="fieldline"><b>${esc(fl.f.n)}.</b> ${esc(fl.f.d)}${fl.t ? `<br><b class="tw">${esc(fl.t.n)}.</b> ${esc(fl.t.d)}` : ""}</p>${wp ? `<p class="wantline">☠ Reiner's list: <b>${esc(wp.name)}</b>. Beat them this stage for ${bounty()} gold.</p>` : ""}${h.debt ? `<p class="debtline">☩ You owe Draghul <b>${h.debt}</b>. ${esc(debtNow(h))}</p>` : ""}<p class="lede small">${G.opp?.pve ? `${G.opp.pve === "collect" ? `Draghul has hired ${esc(collectors(h).hired)}'s company to collect, harder hitting and tougher. Beat them and the debt is gone.` : `Creeps: <b>${esc(PVE[G.opp.pve].name)}</b>. Win to take their loot.`}` : G.opp?.p ? `Next you fight <b>${esc(G.opp.p.name)}</b>, who has ${G.opp.p.hp} Health.` : ""}</p>
     <ol class="sched">${up}</ol>
     <p class="tip">Point at anything to see what it does here.<br>Keys: <kbd>D</kbd> reroll · <kbd>F</kbd> level up · <kbd>E</kbd> sell the unit under the mouse · <kbd>W</kbd> move it between field and bench · <kbd>1</kbd>–<kbd>5</kbd> buy · <kbd>Space</kbd> fight</p>`;
 }
@@ -2887,6 +3179,8 @@ function onClick(e) {
     case "road": return chooseRoad(+a.dataset.s, +a.dataset.i);
     case "roadskip": return chooseRoad(null);
     case "debt": return debtModal();
+    case "spoils": return chooseSpoils(+a.dataset.i);
+    case "rite": return chooseRite(a.dataset.loc, +a.dataset.i);
     case "next": return nextRound();
     case "title": closeModal(); return titleScreen();
     case "again": closeModal(); return captainPick();
@@ -2907,6 +3201,9 @@ function onClick(e) {
     case "xp": buyXp(h); break;
     case "roll": reroll(h); break;
     case "lock": h.locked = !h.locked; break;
+    case "send": return sendModal();
+    case "mercpick": G.ui.merc = a.dataset.k; return sendModal();
+    case "sendto": { const t = G.players[+a.dataset.id]; if (sendMerc(h, G.ui.merc, t)) { toast(`${MERCS[G.ui.merc].n} sent against ${t.name}`); save(); render(); } return sendModal(); }
     case "fight": return startFight();
     case "info": e.stopPropagation(); return unitSheet(a.dataset.k, 1);
     case "foeinfo": return unitSheet(a.dataset.k, +a.dataset.s);
@@ -2954,6 +3251,7 @@ function nextEvent() {
   const ev = G.pending[0];
   if (!ev) return;
   const h = human();
+  if (ev === "spoils") { if (!h.spoils) { G.pending.shift(); return nextEvent(); } return spoilsModal(); }
   if (ev === "pact") {
     G.pactOffer = G.pactOffer || pactChoices(h).map((p) => p.id);
     const tier = G.sched[G.ri].pact || 1;
@@ -3022,7 +3320,7 @@ function showEnd() {
 function helpModal() {
   modal(`<div class="help"><h2>How to play</h2>
     <p><b>The goal.</b> Eight captains, you and seven rivals. Each round your field fights another captain's field by itself. If you lose, you lose Health. The last captain with Health wins.</p>
-    <p><b>The shop.</b> Buy units with gold. Three of the same unit become a ★★ version, with its rite name from Tsaragor. Three ★★ make a ★★★. Reroll the shop for 2 gold.</p>
+    <p><b>The shop.</b> Buy units with gold. Three of the same unit become a ★★ version. Three ★★ make a ★★★. Reroll the shop for 2 gold.</p>
     <p><b>Levels.</b> Your level is how many units you can put on the field, and it decides how often expensive units turn up. You gain 2 XP each round, or buy 4 XP for 4 gold.</p>
     <p><b>Gold.</b> You get 5 gold each round, 1 for every 10 you keep (up to 5), and extra for a winning or losing streak. Winning a fight pays 1 more.</p>
     <p><b>The field.</b> Two rows. Melee units fight only from the front row; one in the back steps up when a front slot frees. Ranged units shoot from anywhere. Enemies hit your front row first.</p>
@@ -3030,6 +3328,11 @@ function helpModal() {
     <p><b>Mana.</b> Units gain mana by attacking and being hit. A full blue bar casts their ability (the portrait glows blue just before). After a cast they gain no mana for a second.</p>
     <p><b>In a fight.</b> Attacks can critically strike (yellow numbers with a “!”). Wounded units heal a third less; Sundered units lose 30% of their Armor. Each tick on a health bar is 250 Health. From 20 seconds the bells ring: every blow lands harder and healing is halved, so fights end.</p>
     <p><b>Trinkets.</b> Creep rounds (x-7) drop components. Two components on one unit, or dropped on each other in the trinket row, become a trinket with one clear job (damage, speed, anti-heal, tank and so on). Tap one to see what it makes. The Bog Wyrm drops Reiner's Pincers (take a unit's trinkets back) and the Bell-Eater the Smith's Hammer (reforge them).</p>
+    <p><b>Rites.</b> When a unit reaches ★★ you choose one of its two rite paths from Tsaragor. Each adds something to how it fights: more ability power, faster casts, Armor, attack speed, Sunder, Rot and so on. It keeps the rite at ★★★.</p>
+    <p><b>Veterans.</b> Every second won fight a unit comes through earns it a mark (the gold notches on its tile): +3% Attack and max Health each, up to five. Merging keeps the best marks; selling throws them away.</p>
+    <p><b>Battlefields.</b> The ground changes the fight. On the road nothing happens; on the burning field (stages 3 and 4) the front rows lose 1% Health a second; in the abbey (from stage 5) every cast gives the caster's row 8 mana. Some rounds bring a twist: fog, a blood moon or a long night. The round panel shows what's coming.</p>
+    <p><b>Spoils.</b> After the big creep rounds (2-7 onwards) you choose one of three spoils: the hoard, a purse, a unit or a war chest for your whole company. The captain with the least Health picks from four.</p>
+    <p><b>Hirelings.</b> In rival rounds you can pay a hireling to fight against another captain in their next fight, up to two a round. Sent against your own opponent, it fights for you. Each send raises your income by half a gold, up to +4. Rivals send them at you too.</p>
     <p><b>Reiner's list.</b> Each stage Reiner names one rival (☠). Beat them that stage and he pays a bounty. Rivals hold grudges: beat the same one three times and they put a price on your head, so their next win over you costs 4 more Health.</p>
     <p><b>Your echo.</b> From your second game, one seat is taken by "you, last time": a ghost of your last game that plays your old captain, your old traits and goes for the units you finished with.</p>
     <p><b>Draghul's debt.</b> Draghul's pacts and some road choices put you in his debt (☩ at the top). From 3 you lose 1 Health a round, from 6 you lose 2, and at 10 his collectors take your next creep round: beat them and the debt is gone.</p>
@@ -3153,6 +3456,9 @@ const ACH = [
   ["echo", "road", "Better Than Last Time", "Finish above your echo, the ghost of your last game.", "faces", "gold", "Unrepeated"],
   ["bounty3", "road", "Bounty Hunter", "Collect three of Reiner's bounties in one game.", "coin", "gold", "Reiner's Hound"],
   ["tools", "road", "Second Thoughts", "Use Reiner's Pincers or the Smith's Hammer.", "tongs", "bronze"],
+  ["rite", "build", "The Road Taken", "Choose a rite for a unit at ★★.", "pair", "bronze"],
+  ["veteran", "build", "Old Soldier", "Have a unit with five veteran marks.", "heart", "gold", "Keeper of Scars"],
+  ["sends6", "road", "Sell-Sword's Friend", "Send six hirelings in one game.", "coin", "bronze", "Paymaster"],
   ["seats12", "coll", "Twelve Seats", "Play a game with every captain.", "faces", "bronze"],
   ["everyface", "coll", "Every Face", "Finish top four with every captain.", "faces", "gold", "Keeper of the Back Table"],
   ["codex", "coll", "The Whole Codex", "Field every unit at least once.", "book", "bronze", "Loremaster"],
@@ -3248,10 +3554,13 @@ function achNote(what, x) {
     if (x === "newrecruit") achUnlock("onemore");
   } else if (what === "tool") achUnlock("tools");
   else if (what === "debtpaid") achUnlock("debtpaid");
+  else if (what === "rite") achUnlock("rite");
+  else if (what === "send") { if ((h.sent || 0) >= 6) achUnlock("sends6"); }
   else if (what === "bounty") { if ((G.bounties || 0) >= 3) achUnlock("bounty3"); }
   else if (what === "fightstart") {
     const board = h.board.filter(Boolean), s = getStats(), tc = countTraits(h);
     if (h.level >= 9) achUnlock("level9");
+    if (allUnits(h).some((u) => (u.marks || 0) >= 5)) achUnlock("veteran");
     const active = Object.entries(tc).filter(([t, n]) => TR[t] && tierOf(t, n) >= 0).length;
     if (active >= 6) achUnlock("sixtraits");
     const done = (u) => u.items.filter((it) => !isComp(it) && !isTool(it)).length;
