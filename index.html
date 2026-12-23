@@ -878,6 +878,15 @@ button.rite:hover { border-color: var(--gold); filter: brightness(1.12); }
 .mercwarn { margin-left: 6px; font-size: 12px; color: #ffb9a8; }
 .fieldline { font-size: 13px; line-height: 1.35; margin: 0 0 6px; } .fieldline .tw { color: #8a3a2a; }
 .markline { color: var(--gold); margin: 4px 0; }
+
+/* ── a fallen captain ── */
+.fallen-h { display: flex; align-items: center; gap: 14px; margin: 6px 0 4px; } .fallen-h img { width: 74px; height: 74px; border-radius: 50%; object-fit: cover; border: 2px solid #6b5a3c; filter: grayscale(.6); flex: none; }
+.fallen-h p { font: italic 17px/1.4 var(--serif); color: #e9dcc0; margin: 0; }
+.fallen .spoil i { font: italic 14px var(--serif); color: var(--gold); } .spoil:disabled { opacity: .45; }
+.koline { color: #f0cf7a; margin: 4px 0; }
+@media (max-width: 600px) { .fallen .spoilrow { grid-template-columns: 1fr; } .fallen .spoil { display: grid; grid-template-columns: 58px 1fr; text-align: left; column-gap: 10px; } .fallen .spoil img { grid-row: 1 / 4; width: 58px; height: 58px; } }
+.card .cost { white-space: nowrap; }
+@media (min-width: 1000px) { .card .cost:has(s) { width: auto !important; min-width: 24px; padding: 0 7px !important; border-radius: 12px !important; gap: 2px; } }
 </style>
 </head>
 <body>
@@ -1366,6 +1375,65 @@ const CAPAI = {
   wildcaller: { co: "beasts", st: ["untamed", "pack"], lvl: 1, roll: 4, keep: 30, how: "attacks early and keeps the pressure on" },
 };
 const hasCap = (p, k) => !!p && p.cap === k;
+/* ── knocking a captain out: whoever lands the last blow takes their banner, their best unit, or lets them walk ── */
+const capPow = (p, k) => (hasCap(p, k) ? 1 : 0) + (p && p.banners && p.banners.includes(k) ? 0.5 : 0); // a taken banner is worth half
+const BANNER = {
+  commander: "+8% Attack, and 3% more for each win in your streak (up to +15% more).",
+  recruiter: "The first unit you buy costs 1 gold less, every other round.",
+  drillmaster: "Your front row gains +15 Armor and +8% Attack.",
+  ritualist: "Your units heal 12% of the damage they deal.",
+  martyr: "Whenever any unit falls, your units heal 4% of their max Health.",
+  herald: "Every enemy starts each fight with 2 Rot.",
+  veteran: "8 gold now, and 1 more gold every other round.",
+  exile: "Units with no ally beside them gain +6% Attack and attack 4% faster.",
+  undying: "The first of your units to fall each fight rises with 25% Health.",
+  packleader: "A March Wolf joins you at the start of every fight.",
+  keeper: "Two components now.",
+  wildcaller: "Your units attack 3% faster, and 1.5% more for each Beast you field.",
+};
+// fall: as they go out · owed: next game, if you let them walk · sore: next game, if you took something
+const FALLEN = {
+  commander: { fall: "“My steward writes everything in the house book. He'll need a whole page for you.”", owed: "“You let my company march home in one piece. A Murrow doesn't forget that either.”", sore: "“That's my family's banner you flew. I've come to talk about it.”" },
+  recruiter: { fall: "“I signed every one of them myself, love, so I'll be the one to walk them home.”", owed: "“You sent my lads home, bless you. I kept something back for you.”", sore: "“I had to write to their mothers after what you did. Sit down, love. We're playing again.”" },
+  drillmaster: { fall: "“We held longer than we should have, and they did it by the book. See that they're told.”", owed: "“You let us leave in good order, and there aren't many who would. I pay my debts.”", sore: "“We've drilled for you since last time. Every single morning.”" },
+  ritualist: { fall: "“Every hymn ends, and I knew this one had a short last verse. You sang it well.”", owed: "“The blood remembers who was kind to it, and so do I.”", sore: "“I've sung your name every night since. It isn't one of the nice hymns.”" },
+  martyr: { fall: "“Then let it count for something, friend. I can't ask more of you than that.”", owed: "“You gave me a little more time, and I haven't wasted it. Take this.”", sore: "“I forgave you on the road. Then I counted who was missing and took it back.”" },
+  herald: { fall: "“Everything rots, and I did tell them we would too. They thought it was a figure of speech.”", owed: "“I've preached about endings for years, and you're the first who ever put one off for me.”", sore: "“I've written a new sermon since we met. You're in most of it.”" },
+  veteran: { fall: "“Give me a minute with the paybook. I want their names in before the ink goes cold.”", owed: "“There's a line in the book that says I owe you. I don't like leaving those open.”", sore: "“You're in the paybook. Not on the page you'd want.”" },
+  exile: { fall: "“I've walked away from worse sand than this, and I was alone then too.”", owed: "“In Basharra we'd have shared bread after that. I've brought some.”", sore: "“You took from a man who had very little. I thought about that on the way here.”" },
+  undying: { fall: "“I'd say you've killed me, but we'd both feel silly in the morning. Is that bottle anyone's?”", owed: "“You're the one who let me go! Sit, I'm buying. Well, I'm pouring.”", sore: "“I woke up in a ditch and you had my things. Funny how that sticks with you.”" },
+  packleader: { fall: "“Call them off, I'm calling mine. The strongest pack still loses one in winter.”", owed: "“The dogs know your smell. They wagged, so you get a present.”", sore: "“The dogs know your smell. Listen to them.”" },
+  keeper: { fall: "“Let me see to the wounded first. Yours too, if they'll hold still for me.”", owed: "“You let me carry them all home, and most of them lived. I made you something for it.”", sore: "“I stitched what I could after you'd gone. There was a lot of it.”" },
+  wildcaller: { fall: "“The water told me to turn back this morning, and I told the water to mind its own business.”", owed: "“The river still says your name kindly. It wanted you to have this.”", sore: "“The river's been saying your name all winter. I had to sleep further from the bank.”" },
+};
+const bestUnitOf = (p) => allUnits(p).slice().sort((a, b) => unitValue(b) - unitValue(a))[0] || null;
+const freeSpot = (p) => { const b = p.bench.indexOf(null); if (b >= 0) return ["bench", b]; if (boardCount(p) < maxUnits(p)) { const j = p.board.indexOf(null); if (j >= 0) return ["board", j]; } return null; };
+function takeBanner(p, k) {
+  p.banners = (p.banners || []).concat(k);
+  if (k === "undying") p.mods.spade = Math.max(p.mods.spade || 0, 0.5);
+  if (k === "veteran") p.gold += 8;
+  if (k === "keeper") p.items.push(randComp(), randComp());
+}
+function takeFallenUnit(p, f) {
+  const at = freeSpot(p); if (!at || !f.unit) return false;
+  const u = newUnit(f.unit.key, f.unit.star); u.marks = 0;
+  G.pool[u.key] = Math.max(0, G.pool[u.key] - copies[u.star]);
+  p[at[0]][at[1]] = u; if (!p.human && needsRite(u)) aiRite(p, u);
+  merge(p, u.key); return true;
+}
+const WALK_HP = 10;
+// how: banner | unit | walk
+function settleFallen(p, f, how) {
+  if (how === "banner") takeBanner(p, f.cap);
+  else if (how === "unit") { if (!takeFallenUnit(p, f)) return false; }
+  else p.hp = Math.min(100, p.hp + WALK_HP);
+  if (p.human && !f.echo) { G.mem = G.mem || {}; G.mem[f.cap] = how === "walk" ? "owed" : "sore"; }
+  return true;
+}
+function aiFallen(p, f) {
+  const worst = Math.min(...p.board.filter(Boolean).map(unitValue), 99), gain = f.unit && freeSpot(p) ? unitValue(f.unit) - worst : 0;
+  settleFallen(p, f, p.hp <= 15 ? "walk" : gain >= 5 ? "unit" : "banner");
+}
 function newGame(capKey, seed, diff = 1) {
   seed = seed ?? Math.floor(Math.random() * 1e9);
   seedRng(seed);
@@ -1389,6 +1457,9 @@ function newGame(capKey, seed, diff = 1) {
     p.ai = { co: echo.co, st: echo.st, lvl: 0, keep: 40, skill: D.skill[1], rollAt: 4, want: echo.keys, smart: !!D.smart };
     G.players.push(p);
   }
+  // captains remember what you did when you last knocked them out
+  const mem = typeof leagueMem === "function" ? leagueMem() : {};
+  for (const p of G.players) if (p.ai && !p.echo && mem[p.cap]) { p.mem = mem[p.cap]; if (p.mem === "owed") G.players[0].items.push(randComp()); else p.grudge = 2; }
   for (const p of G.players) capStart(p);
   // everyone starts with one random 1-cost unit on the board
   for (const p of G.players) { const k = takeFromPool(1); if (k) p.board[2] = newUnit(k); }
@@ -1429,7 +1500,7 @@ function buy(p, i) {
   const room = boardCount(p) < maxUnits(p) ? p.board.findIndex((x, j) => !x && slotOk(p, j, k)) : -1;
   if (bi < 0 && !wouldMerge(p, k) && (room < 0 || !p.human)) return false;
   p.gold -= cost; G.pool[k]--; p.shop[i] = null;
-  if (hasCap(p, "recruiter")) p.discUsed = true;
+  if (levyNow(p)) p.discUsed = true;
   const u = newUnit(k);
   // phone convenience: units go straight onto the board while it has room
   if (p.human && room >= 0 && G.sched[G.ri].st <= 9) p.board[room] = u;
@@ -1491,7 +1562,8 @@ function sell(p, where, i) {
 }
 const SFXN = (n, o) => { if (typeof sfx === "function") sfx(n, o); };
 const ACHN = (w, x) => { if (typeof achNote === "function") achNote(w, x); };
-function shopCost(p, k) { const c = UD(k).cost; return hasCap(p, "recruiter") && !p.discUsed ? Math.max(1, c - 1) : c; }
+const levyNow = (p) => hasCap(p, "recruiter") || (capPow(p, "recruiter") > 0 && G.ri % 2 === 0);
+function shopCost(p, k) { const c = UD(k).cost; return levyNow(p) && !p.discUsed ? Math.max(1, c - 1) : c; }
 function bloodRoll(p) { return hasCap(p, "ritualist") && (p.hpRolls || 0) < 1 && p.hp > 8 && G.sched[G.ri].st >= 2; }
 function reroll(p) {
   if (bloodRoll(p)) { p.hpRolls = (p.hpRolls || 0) + 1; p.hp -= 2; p.rolled++; rollShop(p); if (p.human) { ACHN("reroll"); SFXN("reroll"); } return true; }
@@ -1510,7 +1582,7 @@ function streakGold(p) { const s = Math.abs(p.streak); return s >= 5 ? 3 : s >= 
 function income(p) {
   const r = G.sched[G.ri];
   if (r.st === 1) return [0, 2, 2, 3][r.n] || 2;
-  return 5 + interest(p) + streakGold(p) + p.mods.goldRound + (p.mods.vetGold && r.st >= 3 ? 1 : 0) + sendIncome(p);
+  return 5 + interest(p) + streakGold(p) + p.mods.goldRound + (p.mods.vetGold && r.st >= 3 ? 1 : 0) + ((p.banners || []).includes("veteran") && G.ri % 2 === 0 ? 1 : 0) + sendIncome(p);
 }
 function capStart(p) {
   if (hasCap(p, "veteran")) p.mods.vetGold = 1;
@@ -1720,16 +1792,17 @@ class Sim {
     for (const side of [0, 1]) {
       const p = this.owner[side]; if (!p) continue;
       const mine = this.f.filter((f) => f.side === side);
-      if (hasCap(p, "commander")) mine.forEach((f) => (f.atkP += 0.15 + Math.min(0.3, 0.06 * Math.max(0, p.streak))));
-      if (hasCap(p, "drillmaster")) mine.filter((f) => f.row === 0).forEach((f) => { f.armor += 30; f.atkP += 0.15; });
-      if (hasCap(p, "wildcaller")) { const nb = mine.filter((f) => f.beast).length; mine.forEach((f) => (f.asP += 0.05 + 0.03 * nb)); }
-      if (hasCap(p, "packleader")) for (let i = 0; i < (this.stage >= 4 ? 2 : 1); i++) this.summon(side, "wolf", null, true);
-      if (hasCap(p, "exile")) mine.forEach((f) => (f.exile = true));
-      if (hasCap(p, "martyr")) this.martyrSide = side;
-      if (hasCap(p, "ritualist")) mine.forEach((f) => (f.omni = (f.omni || 0) + 0.25));
-      if (hasCap(p, "herald")) this.heraldSide = (this.heraldSide || []).concat(side);
+      const P = (k) => capPow(p, k); let w;
+      if ((w = P("commander"))) mine.forEach((f) => (f.atkP += w * (0.15 + Math.min(0.3, 0.06 * Math.max(0, p.streak)))));
+      if ((w = P("drillmaster"))) mine.filter((f) => f.row === 0).forEach((f) => { f.armor += 30 * w; f.atkP += 0.15 * w; });
+      if ((w = P("wildcaller"))) { const nb = mine.filter((f) => f.beast).length; mine.forEach((f) => (f.asP += w * (0.05 + 0.03 * nb))); }
+      if ((w = P("packleader"))) for (let i = 0; i < (hasCap(p, "packleader") && this.stage >= 4 ? 2 : 1) + (w > 1 ? 1 : 0); i++) this.summon(side, "wolf", null, true);
+      if ((w = P("exile"))) mine.forEach((f) => (f.exile = w));
+      if ((w = P("martyr"))) this.martyrPow = Object.assign(this.martyrPow || [0, 0], { [side]: w });
+      if ((w = P("ritualist"))) mine.forEach((f) => (f.omni = (f.omni || 0) + 0.25 * w));
+      if ((w = P("herald"))) this.heraldSide = (this.heraldSide || []).concat({ side, n: w >= 1 ? 3 : 2 });
     }
-    for (const side of this.heraldSide || []) { const src = this.f.find((f) => f.side === side); this.f.filter((f) => f.side !== side).forEach((e) => this.rotOn(e, 3, src)); }
+    for (const { side, n } of this.heraldSide || []) { const src = this.f.find((f) => f.side === side); this.f.filter((f) => f.side !== side).forEach((e) => this.rotOn(e, n, src)); }
     for (const f of this.f) {
       if (f.sp.has("brokenseal")) this.shield(f, f.maxHp * 0.25, 8);
       if (f.sp.has("zeke")) this.besideRaw(f).concat(f).forEach((a) => (a.asP += 0.15));
@@ -1755,7 +1828,7 @@ class Sim {
     let p = u.atkP + this.buffSum(u, "atkP");
     if (u.st === "lone" && this.tier(u.side, "lone") >= 0 && this.alone(u)) p += 0.7;
     if (u.beast && this.tier(u.side, "pack") >= 0) p += 0.07 * (this.allies(u).filter((a) => a.beast).length - 1);
-    if (u.exile && this.alone(u)) p += 0.12;
+    if (u.exile && this.alone(u)) p += 0.12 * u.exile;
     if (u.sworn && !this.alone(u)) p += 0.6;
     return u.atk * (1 + p);
   }
@@ -1763,7 +1836,7 @@ class Sim {
     let p = u.asP + this.buffSum(u, "asP");
     if (u.beast) { const k = this.tier(u.side, "beasts"); if (k >= 0) p += [0.2, 0.35, 0.6][k]; }
     if (u.st === "lone" && this.tier(u.side, "lone") >= 0 && this.alone(u)) p += 0.4;
-    if (u.exile && this.alone(u)) p += 0.08;
+    if (u.exile && this.alone(u)) p += 0.08 * u.exile;
     if (u.sp.has("zeke") && this.t > 5) p += 0.3;
     if (u.frenzy) p += u.frenzy;
     p += u.stackAS || 0;
@@ -1881,9 +1954,9 @@ class Sim {
     }
     if (!t.summon) { const m = this.f.find((f) => f.standard > 0 && f.alive && f !== t && f.side === t.side); if (m) { m.standard--; t.hp = t.maxHp * 0.2; this.shield(t, t.maxHp * 0.2, 4); this.say(t, "Holds on"); return; } }
     const p = this.owner[t.side];
-    if (p && p.mods.spade && !this.spadeUsed[t.side] && !t.summon) { this.spadeUsed[t.side] = true; t.hp = t.maxHp * 0.5; this.emit({ k: "rise", id: t.fid }); return; }
+    if (p && p.mods.spade && !this.spadeUsed[t.side] && !t.summon) { this.spadeUsed[t.side] = true; t.hp = t.maxHp * 0.5 * p.mods.spade; this.emit({ k: "rise", id: t.fid }); return; }
     t.alive = false; t.hp = 0; this.dead++;
-    if (this.martyrSide != null && !t.merc) this.live(this.martyrSide).forEach((f) => this.heal(f, f.maxHp * 0.08, f));
+    if (this.martyrPow && !t.merc) [0, 1].forEach((sd) => { const w = this.martyrPow[sd]; if (w) this.live(sd).forEach((f) => this.heal(f, f.maxHp * 0.08 * w, f)); });
     this.emit({ k: "die", id: t.fid });
     if (src && src.alive && src.rite && src.rite.kill && src.side !== t.side) src.rite.kill(src, this, t);
     this.tell(t.side, "allyDie", t); this.tell(1 - t.side, "enemyDie", t);
@@ -2230,7 +2303,7 @@ function aiSend(p) {
     if (!kinds.length || R() > (p.ai.smart ? 0.55 : 0.3)) return;
     // hurting: send against your own opponent, so the hireling fights for you; else at the strongest rival
     const opp = oppOf(p);
-    const lead = alivePlayers().filter((x) => x !== p && x !== opp).sort((a, b) => b.hp - a.hp)[0];
+    const lead = alivePlayers().filter((x) => x !== p && x !== opp && !(x.human && p.mem === "owed")).sort((a, b) => b.hp - a.hp)[0];
     const target = p.hp < 50 && opp && !opp.ghost ? opp : lead;
     if (!target || !sendMerc(p, kinds[0], target)) return;
   }
@@ -2239,7 +2312,7 @@ function aiSend(p) {
 /* ── veterans: every second won fight a unit comes through earns it a mark. Each mark: +3% Attack and +3% max Health, up to 5.
    Merging keeps the best marks; selling throws them away ── */
 const MARK_MAX = 5;
-const FEAT = { marks: true, sends: true, fields: true }; // switches for the bot tests
+const FEAT = { fallen: true, marks: true, sends: true, fields: true }; // switches for the bot tests
 function settleRites(sim, side, p) {
   if (!p) return;
   for (const f of sim.f) if (f.side === side && f.gate && f.src && allUnits(p).includes(f.src)) f.src.gate = (f.src.gate || 0) + f.gate;
@@ -2495,6 +2568,7 @@ function resolveRound(humanSim) {
       const mkA = awardMarks(sim, 0, A); if (!ghost) awardMarks(sim, 1, B);
       A.gold += sim.goldEarned[0] || 0;
       if (!ghost) { apply(B, w === 1 ? true : w === 0 ? false : null, dB, A); B.gold += sim.goldEarned[1] || 0; }
+      if (!ghost) { if (w === 0 && B.hp <= 0) B.koBy = A.id; if (w === 1 && A.hp <= 0) A.koBy = B.id; }
       if (A.human) results.push({ won: w === 0 ? true : w === -1 ? null : false, dmg: dA, opp: B, bounty: paid, price, marks: mkA, mercs: incomingOf(A).length });
     });
   }
@@ -2507,6 +2581,12 @@ function resolveRound(humanSim) {
     G.log.push(p.name + " is out (" + ordinal(p.place) + ").");
   }
   G.result = results[0] || null;
+  for (const p of dying) {
+    const k = p.koBy != null ? G.players[p.koBy] : null; if (!k || !k.alive || p.human || !FEAT.fallen) continue;
+    const best = bestUnitOf(p), f = { id: p.id, cap: p.cap, name: p.name, echo: !!p.echo, unit: best && { key: best.key, star: best.star, items: [] } };
+    k.kos = (k.kos || 0) + 1;
+    if (k.human) { G.fallen = f; if (G.result) G.result.ko = p.name; } else aiFallen(k, f);
+  }
   const left = alivePlayers();
   if (!human().alive || left.length === 1 || G.ri >= G.sched.length - 1) {
     if (left.length === 1) left[0].place = 1;
@@ -2861,23 +2941,44 @@ function showResult() {
     <small>${rlabel()} · ${G.opp?.pve ? esc(PVE[G.opp.pve].name) : "against " + esc(res.opp?.name || "")}</small>
     <h2>${title}</h2>
     ${res.dmg ? `<p class="dmg">You lose <b>${res.dmg}</b> Health · ♥ ${Math.max(0, h.hp)}${res.price ? ` (${res.price} of it the price on your head)` : ""}</p>` : ""}
+    ${res.ko && !G.done ? `<p class="koline">You knocked out <b>${esc(res.ko)}</b>.</p>` : ""}
     ${res.marks ? `<p class="markline">Your veterans earn <b>${res.marks}</b> new mark${res.marks > 1 ? "s" : ""}.</p>` : ""}
     ${res.spoils ? `<p class="markline">Spoils are waiting: you choose them at the start of the next round.</p>` : ""}
     ${res.bounty ? `<p class="bountyline">☠ Reiner pays the bounty: <b>+${res.bounty} gold</b></p>` : ""}
     ${loot || res.gold ? `<div class="loot">${loot}${res.gold ? `<span class="lootit gold">● ${res.gold}</span>` : ""}</div>` : ""}
     <p class="reiner">${line}</p>
     ${G.log.length ? `<p class="out">${G.log.splice(0).map(esc).join("<br>")}</p>` : ""}
-    <button class="big" data-act="next">${G.done ? "See the standings" : "Next round"}</button></div>`, true);
+    <button class="big" data-act="next">${G.done ? "See the standings" : G.fallen ? "Go to their table" : "Next round"}</button></div>`, true);
 }
 function nextRound() {
   closeModal();
   if (G.done) return showEnd();
+  if (G.fallen) return fallenModal();
   G.ri++;
   startRound();
   const h = human(); if (h.paidDebt) toast(`Draghul's interest: −${h.paidDebt} Health`);
   if (G.wantedNew) { G.wantedNew = false; const wp = G.players[G.wanted]; if (wp) setTimeout(() => toast(`Reiner adds ${wp.name} to his list: ${bounty()} gold if you beat them this stage`), h.paidDebt ? 1900 : 0); }
 }
 
+
+/* ── a captain you knocked out ── */
+function fallenModal() {
+  const f = G.fallen, h = human(), u = f.unit, room = !!freeSpot(h), sho = esc(f.name);
+  modal(`<div class="choose fallen"><small>${rlabel()} · a captain falls</small><h2>${sho} is out</h2>
+    <div class="fallen-h"><img src="${art("cap_" + f.cap)}" alt=""><p>${FALLEN[f.cap].fall}</p></div>
+    <div class="spoilrow">
+      <button class="spoil" data-act="fallen" data-k="banner"><img src="${art("cap_" + f.cap)}" alt=""><b>Take the banner</b><i>${esc(CAPPOW[f.cap].n)}</i><span>${esc(BANNER[f.cap])}</span></button>
+      ${u ? `<button class="spoil" data-act="fallen" data-k="unit" ${room ? "" : "disabled"}><img src="${art(u.key)}" alt=""><b>Take their best unit</b><i>${STARS[u.star]} ${esc(UD(u.key).name)}</i><span>${room ? "Joins you, without trinkets." : "You have no free spot on the bench or field."}</span></button>` : ""}
+      <button class="spoil walk" data-act="fallen" data-k="walk"><img src="${art("bg-road")}" alt=""><b>Let them walk</b><i>+${WALK_HP} Health now</i><span>${f.echo ? "It's only your own ghost, so nobody will remember." : "Next time you share a table they bring you a component, and send no hirelings against you."}</span></button>
+    </div>${f.echo ? "" : `<p class="tip">Take something, and next time they sit down with two grudges against you.</p>`}</div>`, true);
+}
+function chooseFallen(how) {
+  const h = human(), f = G.fallen;
+  if (!f || !settleFallen(h, f, how)) return;
+  G.fallen = null; SFXN(how === "walk" ? "xp" : "pact"); ACHN("fallen", how);
+  toast(how === "banner" ? `${CAPPOW[f.cap].n} is yours` : how === "unit" ? `${UD(f.unit.key).name} joins you` : `+${WALK_HP} Health`);
+  nextRound();
+}
 
 /* ── rites ── */
 function riteBlock(key, star, u, loc, owner) {
@@ -3060,6 +3161,7 @@ function leftPanel(h, tc) {
     <section class="pan"><h4>Shop odds · level ${h.level}</h4>
       <div class="odds">${odds.map((o, i) => `<span class="c${i + 1}"><b>${o}%</b><small>● ${i + 1}</small></span>`).join("")}</div>
       ${h.level < MAXLV ? `<p class="tip">At level ${h.level + 1}: ${nOdds.map((o, i) => `<span class="oc c${i + 1}">${o}%</span>`).join(" ")}</p><p class="tip">${h.xp}/${XPNEED[h.level]} XP. Level up buys 4 XP for 4 gold.</p>` : `<p class="tip">Highest level.</p>`}</section>
+    ${h.banners?.length ? `<section class="pan"><h4>Taken banners</h4>${h.banners.map((k) => `<div class="pactrow"><img src="${art("cap_" + k)}" alt=""><span><b>${esc(CAPPOW[k].n)}</b>${esc(BANNER[k])}</span></div>`).join("")}</section>` : ""}
     ${h.pacts.length ? `<section class="pan"><h4>Your pacts</h4>${h.pacts.map((id) => { const p = PACTS.find((x) => x.id === id); return `<div class="pactrow"><img src="${art(p.art)}" alt=""><span><b>${esc(p.n)}</b>${esc(p.d)}</span></div>`; }).join("")}</section>` : ""}`;
 }
 function topTraits(p) {
@@ -3140,6 +3242,8 @@ function captainDetail(p) {
     ${(p.grudge || 0) >= 3 ? `<p class="debtline">They've put a price on your head: if they beat you, you lose 4 more Health.</p>` : p.grudge ? `<p class="tip">Grudge against you: ${p.grudge} of 3.</p>` : ""}
     ${p.debt ? `<p class="debtline">☩ Owes Draghul ${p.debt}.</p>` : ""}
     ${CAPPOW[p.cap] ? `<div class="cd-pow"><b>${esc(CAPPOW[p.cap].n)}</b> ${esc(CAPPOW[p.cap].d)}</div>` : ""}
+    ${(p.banners || []).map((k) => `<div class="cd-pow"><b>Taken: ${esc(CAPPOW[k].n)}</b> ${esc(BANNER[k])}</div>`).join("")}
+    ${p.mem ? `<p class="tip">${FALLEN[p.cap][p.mem]}</p>` : ""}
     ${p.ai ? `<p class="tip">Plays ${esc(TR[p.ai.co].full)}, leaning on ${esc(TR[p.ai.st].n)}. ${esc(CAPAI[p.cap].how[0].toUpperCase() + CAPAI[p.cap].how.slice(1))}.</p>` : ""}
     <div class="cd-tr">${act.map((k) => `<span class="tt ${TR[k].co ? k : ""}">${ti(k)} ${esc(TR[k].n)} ${tc[k]}</span>`).join("") || `<span class="tip">No traits active.</span>`}</div>
     <div class="cd-b">${p.board.filter(Boolean).map((u) => `<div class="mini-u ${COSTCOL[UD(u.key).cost]} have"><img src="${art(unitArt(u))}" alt=""><span>${STARS[u.star]} ${esc(UD(u.key).name)}${u.items.length ? " · " + u.items.length + "✦" : ""}</span></div>`).join("")}</div>
@@ -3341,6 +3445,7 @@ function onClick(e) {
     case "roadskip": return chooseRoad(null);
     case "debt": return debtModal();
     case "spoils": return chooseSpoils(+a.dataset.i);
+    case "fallen": return chooseFallen(a.dataset.k);
     case "rite": return chooseRite(a.dataset.loc, +a.dataset.i);
     case "next": return nextRound();
     case "title": closeModal(); return titleScreen();
@@ -3495,6 +3600,7 @@ function helpModal() {
     <p><b>Spoils.</b> After the big creep rounds (2-7 onwards) you choose one of three spoils: the hoard, a purse, a unit or a war chest for your whole company. The captain with the least Health picks from four.</p>
     <p><b>Hirelings.</b> In rival rounds you can pay a hireling to fight against another captain in their next fight, up to two a round. Sent against your own opponent, it fights for you. Each send raises your income by half a gold, up to +4. Rivals send them at you too.</p>
     <p><b>Reiner's list.</b> Each stage Reiner names one rival (☠). Beat them that stage and he pays a bounty. Rivals hold grudges: beat the same one three times and they put a price on your head, so their next win over you costs 4 more Health.</p>
+    <p><b>Knocking a captain out.</b> Land the last blow on a rival and you choose: take their banner (half of their power for the rest of the game), take their best unit without its trinkets, or let them walk for ${WALK_HP} Health. They remember it. Next time you share a table, a captain you let walk brings you a component and sends no hirelings against you; one you took from starts with two grudges. Rivals do the same to each other.</p>
     <p><b>Your echo.</b> From your second game, one seat is taken by "you, last time": a ghost of your last game that plays your old captain, your old traits and goes for the units you finished with.</p>
     <p><b>Draghul's debt.</b> Draghul's pacts and some road choices put you in his debt (☩ at the top). From 3 you lose 1 Health a round, from 6 you lose 2, and at 10 his collectors take your next creep round: beat them and the debt is gone.</p>
     <p><b>The road.</b> In stages 3 to 6, just before the creep round (x-6), you pass two stops on the road and may stop at one: a surgeon, a card game, a shrine, Draghul's man and others. Each choice is a small gamble.</p>
@@ -3618,6 +3724,8 @@ const ACH = [
   ["echo", "road", "Better Than Last Time", "Finish above your echo, the ghost of your last game.", "faces", "gold", "Unrepeated"],
   ["bounty3", "road", "Bounty Hunter", "Collect three of Reiner's bounties in one game.", "coin", "gold", "Reiner's Hound"],
   ["tools", "road", "Second Thoughts", "Use Reiner's Pincers or the Smith's Hammer.", "tongs", "bronze"],
+  ["banners2", "road", "Two Banners", "Carry two banners you took in one game.", "crown", "gold", "Banner-Taker"],
+  ["mercy", "road", "Let Them Walk", "Let five captains walk, over any number of games.", "heart", "bronze", "The Merciful"],
   ["rite", "build", "The Road Taken", "Choose a rite for a unit at ★★★.", "pair", "bronze"],
   ["veteran", "build", "Old Soldier", "Have a unit with five veteran marks.", "heart", "gold", "Keeper of Scars"],
   ["sends6", "road", "Sell-Sword's Friend", "Send six hirelings in one game.", "coin", "bronze", "Paymaster"],
@@ -3717,6 +3825,10 @@ function achNote(what, x) {
   } else if (what === "tool") achUnlock("tools");
   else if (what === "debtpaid") achUnlock("debtpaid");
   else if (what === "rite") achUnlock("rite");
+  else if (what === "fallen") {
+    if ((h.banners || []).length >= 2) achUnlock("banners2");
+    if (x === "walk") { const s = getStats(); s.walked = (s.walked || 0) + 1; LS.set("stats", s); if (s.walked >= 5) achUnlock("mercy"); }
+  }
   else if (what === "send") { if ((h.sent || 0) >= 6) achUnlock("sends6"); }
   else if (what === "bounty") { if ((G.bounties || 0) >= 3) achUnlock("bounty3"); }
   else if (what === "fightstart") {
@@ -4056,6 +4168,7 @@ function saveEcho(h) {
 /* ── the league: seasons of 10 games for you and the twelve captains ── */
 const SEASON_LEN = 10;
 function getLeague() { return Object.assign({ season: 1, game: 0, table: {}, champs: [], life: {}, h2h: {} }, LS.get("league", {})); }
+function leagueMem() { return getLeague().mem || {}; }
 function leagueGames() { const L = getLeague(), o = {}; for (const [k, r] of Object.entries(L.table)) o[k] = r.g; return o; }
 function leagueRows(L) {
   const keys = ["you", ...Object.keys(CAPS)];
@@ -4080,6 +4193,8 @@ function leagueRecord() {
     const hh = (L.h2h[k] = L.h2h[k] || { above: 0, below: 0 });
     if (human().place < place) hh.above++; else hh.below++;
   }
+  // what they remember: used up by the game they sat in, then written new
+  L.mem = L.mem || {}; for (const p of G.players) if (p.mem) delete L.mem[p.cap]; Object.assign(L.mem, G.mem || {});
   L.game++;
   const rows = leagueRows(L), rank = rows.findIndex((r) => r.k === "you") + 1;
   let ended = null;
@@ -4136,6 +4251,7 @@ function capModal(k) {
     <p class="capm-style">${esc(capStyleLine(k))}</p>
     <div class="pf-stats">${[[l ? l.g : 0, "games against you"], [l ? l.w : 0, "wins", "gold"], [l && l.g ? Math.round((l.t4 / l.g) * 100) + "%" : "–", "top four"], [l && l.g ? (l.sum / l.g).toFixed(1) : "–", "average place"]].map(([v, x, c]) => `<div class="pf-stat"><b class="${c || ""}">${v}</b><span>${x}</span></div>`).join("")}</div>
     ${h ? `<p class="capm-h2h">You've finished above ${esc(CAPS[k].split(" ")[0] === "Old" || CAPS[k].split(" ")[0] === "Mother" || CAPS[k].split(" ")[0] === "Brother" || CAPS[k].split(" ")[0] === "Sergeant" ? CAPS[k] : CAPS[k].split(" ")[0])} in <b>${h.above}</b> of ${h.above + h.below} games.</p>` : ""}
+    ${L.mem && L.mem[k] ? `<p class="capm-h2h">${L.mem[k] === "owed" ? "You let them walk last time. They'll bring you a component next game." : "You took from them last time. They'll sit down with two grudges."}</p>` : ""}
     ${t ? `<p class="capm-h2h">This season: ${t.pts} points from ${t.g} game${t.g > 1 ? "s" : ""}.</p>` : ""}
     ${l && l.best ? `<div class="capm-best"><small>Best finish: ${ordinal(l.best.place)}, ${esc(fmtDate(l.best.date))}</small><div class="pf-gb">${l.best.board.map((b) => { const [u, s] = b.split(":"); return U[u] ? `<span class="${COSTCOL[UD(u).cost]}"><img src="${art(u)}" alt="" title="${esc(UD(u).name)}">${+s > 1 ? `<em>${STARS[+s]}</em>` : ""}</span>` : ""; }).join("")}</div></div>` : ""}
   </div>`);
