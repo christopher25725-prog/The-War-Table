@@ -974,37 +974,146 @@ function baseStats(k, star) {
   const atk = [0, 44, 52, 60, 70, 82][d.cost] * am * [1, 1.5, 2.25][star - 1];
   return { hp: Math.round(hp), atk: Math.round(atk), armor: (d.range === "m" ? 25 : 10) + (GUARD.has(k) ? 25 : 0), as: FAST[k] || (d.range === "m" ? 0.7 : 0.75) };
 }
-const starName = (k, star, path) => star >= 2 ? riteName(k, path != null ? path : star - 2) : META[k].full;
-/* ── rites: at ★★ a unit takes one of its two rite paths, and each path changes how it fights ── */
-const RITE_FX = {
-  power: { d: "Ability power +35%", f: (f) => (f.ap += 0.35) },
-  quick: { d: "Casts sooner: max mana −25%, starts with 15 more", f: (f) => { f.maxMana = Math.max(20, Math.round(f.maxMana * 0.75)); f.mana += 15; } },
-  bulwark: { d: "+25% max Health and +25 Armor", f: (f) => { f.maxHp *= 1.25; f.armor += 25; } },
-  fury: { d: "+25% attack speed and +10% crit chance", f: (f) => { f.asP += 0.25; f.crit += 0.1; } },
-  breaker: { d: "Attacks deal extra magic damage and Sunder (Armor −30%)", f: (f) => f.sp.add("onhit") },
-  blight: { d: "Its ability leaves 3 Rot and Wounds what it hits", f: (f) => f.sp.add("abilrot") },
-  ward: { d: "Each cast shields it for 15% of its max Health; +10 Armor", f: (f) => { f.sp.add("castshield"); f.armor += 10; } },
-  mend: { d: "Each cast heals the ally with the least Health", f: (f) => f.sp.add("castheal") },
-  hunger: { d: "Heals for 20% of all the damage it deals", f: (f) => (f.omni += 0.2) },
-  frenzy: { d: "Each kill: +20% attack speed and heals 15%", f: (f) => f.sp.add("frenzy") },
-  spikes: { d: "Spiked: melee attackers take damage; +15 Armor", f: (f) => { f.sp.add("spiked"); f.armor += 15; } },
-  echo: { d: "Each attack gives 5 more mana", f: (f) => f.sp.add("manahit") },
+const starName = (k, star, path) => star >= 3 && path != null && RITES[k] ? riteName(k, path) : META[k].full;
+/* ── rites: at ★★★ an elite takes one of its two rite paths. Each is its own change to how that one unit fights,
+   after the path's card in Tales of Tsaragor. Bosses have none.
+   start(u,S) as the fight begins · cast(u,S,base) in place of the cast, base() runs the normal ability · sec(u,S,n) every second ·
+   kill(u,S,t) · allyDie/enemyDie(u,S,t) while u stands · hit(u,S,src,t) an attack lands on ally t (or u itself) · strike(u,S,t) u's attack landed */
+const recruitsOf = (u, S) => S.allies(u).filter((a) => a.key === "recruit" && a.summon);
+const others = (u, S) => S.allies(u).filter((a) => a !== u);
+const RITES = {
+  rusk: [
+    { d: "Each cast calls one Recruit more, and your Recruits have double Attack.", start: (u, S) => S.once(u, recruitsOf, (a) => (a.atkP += 1)), sec: (u, S) => S.once(u, recruitsOf, (a) => (a.atkP += 1)),
+      cast: (u, S, base) => { base(); const r = S.summon(u.side, "recruit", u); if (r) S.buff(r, { taunt: 1 }, 2); S.once(u, recruitsOf, (a) => (a.atkP += 1)); } },
+    { d: "A Recruit joins on its own every 4 seconds, and your Recruits have +600 max Health.", sec: (u, S, n) => { if (n % 4 === 0) S.summon(u.side, "recruit", u); S.once(u, recruitsOf, (a) => { a.maxHp += 600; a.hp += 600; }); } },
+  ],
+  tamsin: [
+    { d: "Your units start with +18% Attack, and 1% more for every gold you hold, up to +50% in all.", start: (u, S) => { const g = Math.min(0.5, 0.18 + Math.max(0, (u.owner && u.owner.gold) || 0) * 0.01); S.allies(u).forEach((a) => (a.atkP += g)); } },
+    { d: "Whenever one of your units falls, the rest gain +16% Attack and you earn 1 gold, up to 3 a fight.", allyDie: (u, S) => { S.allies(u).forEach((a) => (a.atkP += 0.16)); S.earn(u, 1, 3); } },
+  ],
+  isel: [
+    { d: "Whenever an ally falls she sings at once: a free cast, at most every 2 seconds.", allyDie: (u, S) => { if (S.ready(u, "sing", 2)) { S.say(u, "Sings"); ABIL.isel.c(u, S); } } },
+    { d: "Each cast rouses your strongest ally: +100% attack speed for 4 seconds. With Sereth on the field, your two strongest.", cast: (u, S, base) => { base(); others(u, S).sort((a, b) => S.atkOf(b) - S.atkOf(a)).slice(0, S.has(u, "sereth") ? 2 : 1).forEach((a) => S.buff(a, { asP: 1 }, 4)); } },
+  ],
+  penitent: [
+    { d: "Penance reaches your whole company: allies further off gain a third as much, and everyone heals 5%.", cast: (u, S, base) => { const near = [u, ...S.beside(u)]; base(); S.allies(u).forEach((a) => { if (!near.includes(a)) S.buff(a, { atkP: 0.3, asP: 0.3 }, 5); S.heal(a, a.maxHp * 0.05, u); }); } },
+    { d: "Each lash strikes every enemy too, for 15% of his own max Health.", cast: (u, S, base) => { base(); S.enemies(u).forEach((e) => S.dmg(u, e, u.maxHp * 0.15 * (1 + u.ap), "magic", { abil: true })); } },
+  ],
+  sereth: [
+    { d: "Whenever an ally falls, the rest of your units gain +15% Attack and 15 Armor for the fight.", allyDie: (u, S) => S.allies(u).forEach((a) => { a.atkP += 0.15; a.armor += 15; }) },
+    { d: "Each cast shields all allies for 200. With Isel on the field, for 350.", cast: (u, S, base) => { base(); S.allies(u).forEach((a) => S.shield(a, S.pw(u, S.has(u, "isel") ? 350 : 200), 5)); } },
+  ],
+  orric: [
+    { d: "For every enemy that falls while he stands he gains +30 max Health and +2% Attack for the rest of the game, without limit.", start: (u) => { const n = (u.src && u.src.gate) || 0; u.maxHp += 30 * n; u.hp += 30 * n; u.atkP += 0.02 * n; }, enemyDie: (u) => { u.gate = (u.gate || 0) + 1; u.maxHp += 30; u.hp += 30; u.atkP += 0.02; } },
+    { d: "He takes half of every attack aimed at the allies beside him, and all damage to him is cut by 20%.", start: (u) => { u.dmgRed += 0.2; u.gatekeeper = true; } },
+  ],
+  nara: [
+    { d: "When one of your Beasts falls, a March Wolf takes its place, at most every 3 seconds.", allyDie: (u, S, t) => { if (t.beast && S.ready(u, "pup", 3)) S.summon(u.side, "wolf", u); } },
+    { d: "While she stands, every attack by your Beasts lands a second blow for 30% of the damage.", start: (u) => (u.oldHunt = true) },
+  ],
+  hessa: [
+    { d: "Her crows also strike the two next weakest enemies, for 80%.", cast: (u, S, base) => { const first = S.lowestEnemy(u); base(); S.enemies(u).filter((e) => e !== first).sort((a, b) => a.hp - b.hp).slice(0, 2).forEach((e) => S.dmg(u, e, S.pw(u, 344), "magic", { abil: true, fx: "crow" })); } },
+    { d: "Each cast sends your Beasts after the marked enemy, with +35% attack speed for 4 seconds.", cast: (u, S, base) => { const t = S.lowestEnemy(u); base(); S.allies(u).filter((a) => a.beast).forEach((a) => { if (t && t.alive) a.tgt = t; S.buff(a, { asP: 0.35 }, 4); }); } },
+  ],
+  corven: [
+    { d: "Each charge is a rally: all allies strike at once and gain +25% Attack for 5 seconds.", cast: (u, S, base) => { base(); S.allies(u).forEach((a) => { a.cd = 0; S.buff(a, { atkP: 0.25 }, 5); }); } },
+    { d: "Every enemy starts with 35 less Armor, and his charge also hits the rest of his target's row for half.", start: (u, S) => S.enemies(u).forEach((e) => (e.armor -= 35)), cast: (u, S, base) => { const t = S.target(u); base(); if (t) S.enemies(u).filter((e) => e !== t && e.row === t.row).forEach((e) => S.dmg(u, e, S.pw(u, 325), "magic", { abil: true })); } },
+  ],
+  edris: [
+    { d: "Pike Wall also takes a toll: melee attackers pay 110 for every hit on him or the allies beside him, and those hits are 20% weaker.", cast: (u, S, base) => { base(); [u, ...S.beside(u)].forEach((a) => S.buff(a, { toll: S.pw(u, 110), taken: -0.2 }, 5)); } },
+    { d: "Pike Wall covers your whole company, and melee attackers pay 50 for every hit.", cast: (u, S, base) => { const near = [u, ...S.beside(u)]; base(); S.allies(u).forEach((a) => S.buff(a, near.includes(a) ? { toll: S.pw(u, 50) } : { armor: 130, toll: S.pw(u, 50) }, 5)); } },
+  ],
+  kestrel: [
+    { d: "The blast takes the whole row: everyone in it takes the full 480 and 2 Rot.", cast: (u, S) => { const t = S.target(u); if (t) S.enemies(u).filter((e) => e.row === t.row).forEach((e) => { S.dmg(u, e, S.pw(u, 480), "magic", { abil: true, fx: "fire" }); S.rotOn(e, 2, u); }); } },
+    { d: "She has dug under their lines: as the fight starts, and with every cast, the enemy back row takes 480 and is Snared for a second.", start: (u, S) => { u.tunnel = true; }, sec: (u, S) => { if (u.tunnel) { u.tunnel = false; S.backRow(u, 480); } }, cast: (u, S, base) => { base(); S.backRow(u, 480); } },
+  ],
+  alwen: [
+    { d: "Your units start each fight with 35 more mana.", start: (u, S) => S.allies(u).forEach((a) => { if (a.maxMana) a.mana = Math.min(a.maxMana, a.mana + 35); }) },
+    { d: "Every shield comes with a relic: all allies gain +14% Attack and 14 Armor for the rest of the fight.", cast: (u, S, base) => { base(); S.allies(u).forEach((a) => { a.atkP += 0.14; a.armor += 14; }); } },
+  ],
+  maela: [
+    { d: "Snares the two enemies with the most Attack, and robs them: 1 gold a cast, up to 3 a fight.", cast: (u, S, base) => { const first = S.strongestEnemy(u); base(); const t = S.enemies(u).filter((e) => e !== first).sort((a, b) => S.atkOf(b) - S.atkOf(a))[0]; if (t) { S.stun(t, 2.5); S.dmg(u, t, S.pw(u, 430), "magic", { abil: true }); } S.earn(u, 1, 3); } },
+    { d: "While she stands, Snared enemies take double damage from all your units.", start: (u) => (u.snareQueen = true) },
+  ],
+  dorran: [
+    { d: "Every attack on him is dealt back: the attacker takes damage equal to his Armor.", hit: (u, S, src, t) => { if (t === u && src.alive) S.dmg(u, src, S.armorOf(u), "magic"); } },
+    { d: "Each cast gives the allies beside him half of his Armor for 6 seconds, and a shield of 300.", cast: (u, S, base) => { base(); S.beside(u).forEach((a) => { S.buff(a, { armor: S.armorOf(u) * 0.5 }, 6); S.shield(a, S.pw(u, 300), 6); }); } },
+  ],
+  varric: [
+    { d: "He leads the pack: your other Beasts have +35% Attack and attack speed.", start: (u, S) => S.once(u, packOf, packUp), sec: (u, S) => S.once(u, packOf, packUp) },
+    { d: "Two March Wolves start the fight with him, and each of his kills calls another.", start: (u, S) => { for (let i = 0; i < 2; i++) S.summon(u.side, "wolf", u, true); }, kill: (u, S) => S.summon(u.side, "wolf", u) },
+  ],
+  veska: [
+    { d: "Your Beasts all hunt her mark, with +30% Attack for 5 seconds. With Nara on the field, +50%.", cast: (u, S, base) => { const t = S.strongestEnemy(u); base(); S.allies(u).filter((a) => a.beast).forEach((a) => { if (t && t.alive) a.tgt = t; S.buff(a, { atkP: S.has(u, "nara") ? 0.5 : 0.3 }, 5); }); } },
+    { d: "When an enemy she marked falls, you earn 1 gold (up to 4 a fight) and she can cast again at once.", cast: (u, S, base) => { const t = S.strongestEnemy(u); if (t) t.coin = u.fid; base(); }, enemyDie: (u, S, t) => { if (t.coin === u.fid) { S.earn(u, 1, 4); u.lock = 0; u.mana = u.maxMana; } } },
+  ],
+  ysolda: [
+    { d: "Rations restore strength too: everyone she heals gains 35 mana.", cast: (u, S, base) => { const fed = S.allies(u).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp).slice(0, 3); base(); fed.forEach((a) => { if (a !== u && a.maxMana && !a.silence) a.mana = Math.min(a.maxMana, a.mana + 35); }); } },
+    { d: "Your units start with 20 more Armor, and 10 max Health for every gold you hold, up to 500.", start: (u, S) => { const g = Math.min(50, Math.max(0, (u.owner && u.owner.gold) || 0)); S.allies(u).forEach((a) => { a.armor += 20; a.maxHp += g * 10; a.hp += g * 10; }); } },
+  ],
+  mara: [
+    { d: "She sells out the lot: the whole enemy field takes 40% more damage for 4 seconds.", cast: (u, S, base) => { const t = S.target(u), near = t ? [t, ...S.beside(t)] : []; base(); S.enemies(u).filter((e) => !near.includes(e)).forEach((e) => S.buff(e, { taken: 0.4 }, 4)); } },
+    { d: "Her old standard flies again: every 3 seconds all allies gain 12 Armor and +7% Attack for the fight.", sec: (u, S, n) => { if (n % 3 === 0) S.allies(u).forEach((a) => { a.armor += 12; a.atkP += 0.07; }); } },
+  ],
+  pale: [
+    { d: "When he destroys an enemy, all allies heal 12% of their max Health and he keeps half his mana.", kill: (u, S) => { S.allies(u).forEach((a) => S.heal(a, a.maxHp * 0.12, u)); u.lock = 0; u.mana = Math.max(u.mana, u.maxMana * 0.5); } },
+    { d: "Whenever any enemy falls, the weakest one left takes 250.", enemyDie: (u, S) => { const t = S.lowestEnemy(u); if (t) S.dmg(u, t, S.pw(u, 250), "magic", { abil: true }); } },
+  ],
+  sistervale: [
+    { d: "She also hushes the enemy with the most Attack for 3 seconds, and every enemy has 15% less Attack.", start: (u, S) => S.enemies(u).forEach((e) => (e.atkP -= 0.15)), cast: (u, S, base) => { base(); const t = S.strongestEnemy(u); if (t) S.stun(t, 3); } },
+    { d: "Each cast steadies your line: all allies gain 12 Armor for the fight and a shield of 160.", cast: (u, S, base) => { base(); S.allies(u).forEach((a) => { a.armor += 12; S.shield(a, S.pw(u, 160), 5); }); } },
+  ],
+  bram: [
+    { d: "He fights for someone again: Redknife always strikes 8 times, and with an ally beside him he has +60% Attack.", start: (u) => (u.sworn = true) },
+    { d: "Last stand: below 60% Health, each of his attacks strikes three times.", strike: (u, S, t) => { if (u.hp < u.maxHp * 0.6) for (let i = 0; i < 2 && t.alive; i++) S.dmg(u, t, S.atkOf(u), "phys", { fx: "slash" }); } },
+  ],
+  motherwax: [
+    { d: "When an ally falls, a wax copy takes its place with 35% of its Health, at most every 4 seconds.", allyDie: (u, S, t) => { if (!t.wax && !t.summon && S.ready(u, "wax", 4)) S.waxCopy(t, 0.35); } },
+    { d: "Each cast lights a candle: all allies gain +10% Attack and +10% ability power for the rest of the fight.", cast: (u, S, base) => { base(); S.allies(u).forEach((a) => { a.atkP += 0.1; a.ap += 0.1; }); } },
+  ],
+  torren: [
+    { d: "He shields the back row as well. And with him on your field, a lost fight costs you 6 less Health.", cast: (u, S, base) => { base(); S.allies(u).filter((a) => a.row === 1).forEach((a) => S.shield(a, S.pw(u, 300), 5)); } },
+    { d: "Whenever an ally falls he gains +40% Attack and 45 Armor, and heals 20%.", allyDie: (u, S) => { u.atkP += 0.4; u.armor += 45; S.heal(u, u.maxHp * 0.2, u); } },
+  ],
+  garran: [
+    { d: "The allies beside him collect the full toll too, and gain 90 Armor with it.", cast: (u, S, base) => { base(); S.beside(u).forEach((a) => S.buff(a, { toll: S.pw(u, 180), armor: 90 }, 5)); } },
+    { d: "Every attack on your front row makes him angrier: +3% Attack for the fight, up to +240%.", hit: (u, S, src, t) => { if (t.row === 0 && (u.paid || 0) < 80) { u.paid = (u.paid || 0) + 1; u.atkP += 0.03; } } },
+  ],
+  mirelle: [
+    { d: "The first three allies who would fall don't: they stay up at 20% Health behind a shield.", start: (u) => (u.standard = 3) },
+    { d: "A second standard: each cast gives all allies 150 max Health for the fight, and every enemy loses 20% Attack for 6 seconds.", cast: (u, S, base) => { base(); S.allies(u).forEach((a) => { a.maxHp += 150; a.hp += 150; }); S.enemies(u).forEach((e) => S.buff(e, { atkP: -0.2, taken: 0.001 }, 6)); } },
+  ],
+  othren: [
+    { d: "Sewn from more men: +30% max Health, and his slam hits the whole row.", start: (u) => { u.maxHp *= 1.3; u.hp = u.maxHp; }, cast: (u, S, base) => { const t = S.target(u), near = t ? [t, ...S.beside(t)] : []; base(); if (t) S.enemies(u).filter((e) => e.row === t.row && !near.includes(e)).forEach((e) => S.dmg(u, e, S.pw(u, 900), "magic", { abil: true })); } },
+    { d: "Whenever any other unit falls, on either side, he gains +20% Attack and heals 12%.", allyDie: feast, enemyDie: feast },
+  ],
+  rhett: [
+    { d: "He has made his peace and shares it: your other units Rise once with 25% Health.", start: (u, S) => others(u, S).forEach((a) => { if (!a.summon) a.rise = Math.max(a.rise, 0.25); }) },
+    { d: "He Rises with 60% Health, and two Gravebound climb out with him.", start: (u) => (u.rise = Math.max(u.rise, 0.6)), rise: (u, S) => { for (let i = 0; i < 2; i++) S.summon(u.side, "gravebound", u); } },
+  ],
+  grond: [
+    { d: "Awake at last: he heals 3% every second, and every attack on him gives +4% Attack, without limit.", sec: (u, S) => S.heal(u, u.maxHp * 0.03, u), hit: (u, S, src, t) => { if (t === u) u.atkP += 0.04; } },
+    { d: "Beasts beside him take half damage, and he takes 30% less.", start: (u) => { u.den = true; u.dmgRed += 0.3; } },
+  ],
 };
-const RITE_BY_STYLE = { arms: ["power", "quick"], levy: ["bulwark", "mend"], drill: ["fury", "breaker"], blood: ["hunger", "power"], martyr: ["ward", "mend"], rot: ["blight", "quick"],
-  iron: ["bulwark", "spikes"], lone: ["frenzy", "breaker"], undying: ["hunger", "ward"], pack: ["echo", "fury"], bear: ["bulwark", "frenzy"], untamed: ["fury", "blight"] };
-const riteFx = (k, i) => RITE_FX[RITE_BY_STYLE[UD(k).st][i]];
-function riteName(k, i) { const m = META[k]; return m && m.paths ? m.paths[i] : UD(k).name + [", Ascendant", ", Unbowed"][i]; }
-const needsRite = (u) => u && u.star >= 2 && u.path == null;
+function packOf(u, S) { return S.allies(u).filter((a) => a.beast && a !== u); }
+function packUp(a) { a.atkP += 0.35; a.asP += 0.35; }
+function feast(u, S) { u.atkP += 0.2; S.heal(u, u.maxHp * 0.12, u); }
+const riteFx = (k, i) => RITES[k][i];
+function riteName(k, i) { return META[k].paths[i]; }
+const needsRite = (u) => !!u && u.star >= 3 && u.path == null && !!RITES[u.key];
 // the card game's paintings of each rite path (art/r_<unit>_<path>.webp); bosses keep their own
 const RITE_ART = new Set(["garran_0", "garran_1", "maela_0", "maela_1", "orric_0", "orric_1", "rusk_0", "rusk_1", "hessa_0", "hessa_1", "bram_0", "bram_1", "ysolda_0", "ysolda_1", "corven_0", "corven_1", "sereth_0", "sereth_1", "dorran_0", "dorran_1", "kestrel_0", "kestrel_1", "mirelle_0", "mirelle_1", "varric_0", "varric_1", "tamsin_0", "tamsin_1", "grond_0", "grond_1", "edris_0", "edris_1", "veska_0", "veska_1", "motherwax_0", "motherwax_1", "othren_0", "othren_1", "sistervale_0", "sistervale_1", "pale_0", "pale_1", "rhett_0", "rhett_1", "alwen_0", "alwen_1", "penitent_0", "penitent_1", "mara_0", "mara_1", "isel_0", "isel_1", "torren_0", "torren_1", "nara_0", "nara_1"]);
 const riteArt = (k, i) => (RITE_ART.has(k + "_" + i) ? "r_" + k + "_" + i : k);
-const unitArt = (u) => (u && u.star >= 2 && u.path != null ? riteArt(u.key, u.path) : u.key);
-// a rival picks the path that suits the unit best (or the one the bots found stronger)
+const unitArt = (u) => (u && u.star >= 3 && u.path != null ? riteArt(u.key, u.path) : u.key);
+// a rival takes the path that did better in the bot tests most of the time (RITE_LEAN), or the other one
+const RITE_LEAN = { rusk: 0, penitent: 0, hessa: 1, alwen: 0, maela: 0, veska: 0, bram: 0, mirelle: 1, othren: 0, tamsin: 1, sistervale: 1, motherwax: 1 };
 function aiRite(p, u) {
-  const fx = RITE_BY_STYLE[UD(u.key).st], ranged = UD(u.key).range === "r";
-  const lean = { power: 1, quick: 1, bulwark: ranged ? -1 : 1.2, fury: ranged ? 1.2 : 0.8, breaker: 1, blight: 1, ward: ranged ? 0 : 1, mend: 0.9, hunger: 1, frenzy: 1, spikes: ranged ? -1 : 0.9, echo: 1 };
-  u.path = FEAT.randRite ? (R() < 0.5 ? 0 : 1) : lean[fx[0]] + (R() - 0.5) * 0.6 >= lean[fx[1]] + (R() - 0.5) * 0.6 ? 0 : 1;
+  const l = RITE_LEAN[u.key];
+  u.path = FEAT.randRite || l == null ? (R() < 0.5 ? 0 : 1) : R() < 0.7 ? l : 1 - l;
 }
+// saves from before 2026-12-23 had rites at ★★
+function fixRites(g) { for (const p of g.players) for (const u of allUnits(p)) if (u.path != null && (u.star < 3 || !RITES[u.key])) u.path = null; }
 
 /* ── battlefields: each stage's ground has a rule, and some rounds bring a twist ── */
 const FIELDS = {
@@ -1195,7 +1304,7 @@ function buildSchedule() {
 }
 function buildSchedule0() {
   const s = [{ st: 1, n: 1, pve: "1-1" }, { st: 1, n: 2, pve: "1-2" }, { st: 1, n: 3, pve: "1-3" }];
-  for (let st = 2; st <= 7; st++) for (let n = 1; n <= 7; n++) s.push({ st, n, pve: n === 7 ? st + "-7" : null, pact: st === 2 && n === 1 ? 1 : st === 3 && n === 2 ? 2 : st === 4 && n === 2 ? 3 : 0, wagon: n === 4, road: st >= 3 && st <= 6 && n === 1 });
+  for (let st = 2; st <= 7; st++) for (let n = 1; n <= 7; n++) s.push({ st, n, pve: n === 7 ? st + "-7" : null, pact: st === 2 && n === 1 ? 1 : st === 3 && n === 2 ? 2 : st === 4 && n === 2 ? 3 : 0, wagon: n === 4, road: st >= 3 && st <= 6 && n === 6 });
   return s;
 }
 const STAGEDMG = [0, 0, 1, 2, 4, 6, 8, 11, 16];
@@ -1336,7 +1445,6 @@ function merge(p, key) {
     three.forEach(([w, i]) => { items.push(...p[w][i].items); p[w][i] = null; });
     const nu = newUnit(key, star + 1);
     nu.marks = Math.max(0, ...src3.map((u) => u.marks || 0));
-    if (star + 1 === 3) { const pathed = src3.find((u) => u.path != null); nu.path = pathed ? pathed.path : null; }
     if (needsRite(nu) && !p.human) aiRite(p, nu);
     const keep = [];
     for (const it of items) { if (keep.length < 3) giveItemTo(keep, it, p); else p.items.push(it); }
@@ -1448,7 +1556,7 @@ function mkFighter(src, side, slot, p, S) {
   if (f.sp.has("brokenseal")) f.armor += 20;
   if (f.sp.has("taunt")) f.sp.add("titan");
   f.src = src;
-  if (src.star >= 2 && src.path != null) riteFx(src.key, src.path).f(f);
+  if (src.star >= 3 && src.path != null && RITES[src.key]) f.rite = RITES[src.key][src.path];
   if (src.marks) { f.atkP += 0.03 * src.marks; f.maxHp *= 1 + 0.03 * src.marks; }
   if (p) {
     const m = p.mods;
@@ -1468,6 +1576,7 @@ function mkSummon(S, side, kind, owner) {
     recruit: { name: "Recruit", art: "m_recruit", hp: 400 + st * 110, atk: 34 + st * 10, armor: 25, co: "wings" },
     wolf: { name: "March Wolf", art: "m_wolf", hp: 250 + st * 60, atk: 28 + st * 7, armor: 10, co: "beasts" },
     blackmaw: { name: "Black-Maw Wolf", art: "m_wolf", hp: 600 + st * 200, atk: 60 + st * 18, armor: 30, co: "beasts" },
+    gravebound: { name: "Gravebound", art: "r_rhett_1", hp: 500 + st * 130, atk: 45 + st * 12, armor: 30, co: "forsaken" },
     bear: { name: "Great Bear", art: "m_bear", hp: 480 + st * 140, atk: 38 + st * 10, armor: 30, co: "beasts" },
   }[kind];
   const sc = owner ? [1, 1.5, 2.3][owner.star - 1] : 1;
@@ -1509,7 +1618,7 @@ const ABIL = {
   mara: { n: "Mark the Line", t: (s) => `Her target and the units beside it take 40% more damage for 4 seconds, and take ${[200, 300, 480][s]}.`, c: (u, S) => { const t = S.target(u); if (!t) return; [t, ...S.beside(t)].forEach((x) => { S.buff(x, { taken: 0.4 }, 4); S.dmg(u, x, S.pw(u, ABV(u, [200, 300, 480])), "magic", { abil: true }); }); } },
   pale: { n: "Last Confession", t: (s) => `Destroys the enemy with the least Health if it is below ${[30, 35, 50][s]}%. Otherwise deals ${[260, 390, 650][s]}. Heals himself for 30% of it.`, c: (u, S) => { const t = S.lowestEnemy(u); if (!t) return; const pct = t.hp / t.maxHp; const amt = pct < ABV(u, [0.3, 0.35, 0.5]) ? t.hp + 1 : S.pw(u, ABV(u, [260, 390, 650])); const dealt = S.dmg(u, t, amt, "true", { abil: true, fx: "exec" }); S.heal(u, Math.min(dealt, 600) * 0.3, u); } },
   sistervale: { n: "Silent Hymn", t: (s) => `Hushes her target and the units beside it: Snared for ${[1.5, 1.75, 3][s]} seconds, and 2 Rot.`, c: (u, S) => { const t = S.target(u); if (!t) return; [t, ...S.beside(t)].forEach((x) => { S.stun(x, ABV(u, [1.5, 1.75, 3])); S.rotOn(x, 2, u); }); } },
-  bram: { n: "Redknife", t: (s) => `Strikes his target 4 times for 70% of his Attack each (8 times if Alone).`, c: (u, S) => { const t = S.target(u); if (!t) return; const n = S.alone(u) ? 8 : 4; for (let i = 0; i < n && t.alive; i++) S.dmg(u, t, S.atkOf(u) * 0.7 * (1 + u.ap * 0.5), "phys", { fx: "slash" }); } },
+  bram: { n: "Redknife", t: (s) => `Strikes his target 4 times for 70% of his Attack each (8 times if Alone).`, c: (u, S) => { const t = S.target(u); if (!t) return; const n = u.sworn || S.alone(u) ? 8 : 4; for (let i = 0; i < n && t.alive; i++) S.dmg(u, t, S.atkOf(u) * 0.7 * (1 + u.ap * 0.5), "phys", { fx: "slash" }); } },
   motherwax: { n: "Candlekeeper", t: (s) => `All allies gain ${[100, 150, 250][s]} max Health and heal that much.`, c: (u, S) => S.allies(u).forEach((a) => { const n = S.pw(u, ABV(u, [100, 150, 250])); a.maxHp += n; S.heal(a, n, u); }) },
   torren: { n: "The Last Shield", t: (s) => `Shields your front row for ${[200, 300, 500][s]} for 5 seconds, and draws the enemy's attacks for 3 seconds.`, c: (u, S) => { S.allies(u).filter((a) => a.row === 0).forEach((a) => S.shield(a, S.pw(u, ABV(u, [200, 300, 500])), 5)); S.buff(u, { taunt: 1 }, 3); } },
   garran: { n: "The Living Toll", t: (s) => `For 5 seconds he gains ${[60, 80, 150][s]} Armor and whoever hits him pays ${[50, 75, 180][s]}.`, c: (u, S) => S.buff(u, { armor: ABV(u, [60, 80, 150]), toll: S.pw(u, ABV(u, [50, 75, 180])) }, 5) },
@@ -1548,6 +1657,20 @@ class Sim {
     sides.forEach((sd, side) => { if (sd.p && opts.mercs !== false && !(opts.ghost && side === 1)) (G.incoming?.[sd.p.id] || []).forEach((m) => this.addMerc(1 - side, m.kind, m.from)); });
     this.applyTraits();
     if (this.twist === "moon") this.f.forEach((f) => (f.asP += 0.2));
+    this.f.slice().forEach((f) => f.rite && f.rite.start && f.rite.start(f, this));
+  }
+  // ─ helpers for the rites
+  has(u, key) { return this.live(u.side).some((f) => f.key === key); }
+  ready(u, k, s) { u.cds = u.cds || {}; if (this.t < (u.cds[k] || 0)) return false; u.cds[k] = this.t + s; return true; }
+  say(u, text) { this.emit({ k: "status", id: u.fid, text, cls: "buff" }); }
+  once(u, who, fx) { u.did = u.did || new Set(); who(u, this).forEach((a) => { if (!u.did.has(a.fid)) { u.did.add(a.fid); fx(a); } }); }
+  earn(u, n, max) { if (!u.owner || (u.earned || 0) >= max) return; u.earned = (u.earned || 0) + n; this.goldEarned[u.side] = (this.goldEarned[u.side] || 0) + n; this.float(u, "+" + n + " gold", "gold"); }
+  backRow(u, n) { this.enemies(u).filter((e) => e.row === 1).forEach((e) => { this.stun(e, 1); this.dmg(u, e, this.pw(u, n), "magic", { abil: true, fx: "fire" }); }); }
+  tell(side, hook, ...x) { for (const f of this.f.slice()) if (f.alive && f.side === side && f.rite && f.rite[hook]) f.rite[hook](f, this, ...x); }
+  waxCopy(t, share) {
+    if (this.at(t.side, t.row, t.col)) return;
+    const c = { ...t, fid: ++this.fidc, alive: true, hp: t.maxHp * share, maxHp: t.maxHp * share, shields: [], buffs: [], rot: null, sp: new Set(t.sp), items: [], rite: null, src: null, summon: true, wax: true, name: "Wax " + t.name, tgt: null, stun: 0, silence: 0, wound: 0, sunder: 0, mana: 0, dealt: 0, taken: 0, healed: 0, rise: 0, cd: 0.4, moveT: 0, sworn: false, oldHunt: false };
+    this.f.push(c); this.emit({ k: "summon", id: c.fid });
   }
   addMerc(side, kind, fromName) {
     const M = MERCS[kind]; if (!M) return;
@@ -1623,6 +1746,7 @@ class Sim {
     if (u.st === "lone" && this.tier(u.side, "lone") >= 0 && this.alone(u)) p += 0.7;
     if (u.beast && this.tier(u.side, "pack") >= 0) p += 0.07 * (this.allies(u).filter((a) => a.beast).length - 1);
     if (u.exile && this.alone(u)) p += 0.12;
+    if (u.sworn && !this.alone(u)) p += 0.6;
     return u.atk * (1 + p);
   }
   asOf(u) {
@@ -1703,6 +1827,8 @@ class Sim {
   }
   dmg(src, t, raw, kind, o = {}) {
     if (!t || !t.alive || raw <= 0) return 0;
+    // Orric at the gate: half of an attack aimed at a neighbour lands on him
+    if (o.attack && !o.passed && t.row != null) { const g = this.f.find((f) => f.gatekeeper && f.alive && f !== t && f.side === t.side && f.row === t.row && Math.abs(f.col - t.col) === 1); if (g) { raw *= 0.5; this.dmg(src, g, raw, kind, { fx: o.fx, noCrit: true, passed: true }); if (!t.alive) return 0; } }
     let a = raw, crit = false;
     // critical strikes: attacks always can, abilities only with the Lantern
     if (src && !o.noCrit && (o.attack || (o.abil && src.sp.has("abilcrit"))) && R() < src.crit) { a *= src.critDmg; crit = true; }
@@ -1715,6 +1841,8 @@ class Sim {
       if (src.st === "blood") { const k = this.tier(src.side, "blood"); if (k >= 0) a *= [1.6, 2.1][k]; }
     }
     a *= 1 + this.buffSum(t, "taken");
+    if (t.stun > 0 && src && this.f.some((f) => f.snareQueen && f.alive && f.side !== t.side)) a *= 2;
+    if (t.beast && this.f.some((f) => f.den && f.alive && f !== t && f.side === t.side && f.row === t.row && Math.abs(f.col - t.col) === 1)) a *= 0.5;
     a *= 1 - Math.min(0.6, t.dmgRed);
     // shields soak first
     for (const s of t.shields) { if (a <= 0) break; const x = Math.min(s.n, a); s.n -= x; a -= x; }
@@ -1737,13 +1865,18 @@ class Sim {
   }
   die(t, src) {
     if (t.rise && !t.risen) {
-      t.risen = true; t.hp = t.maxHp * t.rise; t.rot = null; t.stun = 0; t.buffs = []; this.emit({ k: "rise", id: t.fid }); return;
+      t.risen = true; t.hp = t.maxHp * t.rise; t.rot = null; t.stun = 0; t.buffs = []; this.emit({ k: "rise", id: t.fid });
+      if (t.rite && t.rite.rise) t.rite.rise(t, this);
+      return;
     }
+    if (!t.summon) { const m = this.f.find((f) => f.standard > 0 && f.alive && f !== t && f.side === t.side); if (m) { m.standard--; t.hp = t.maxHp * 0.2; this.shield(t, t.maxHp * 0.2, 4); this.say(t, "Holds on"); return; } }
     const p = this.owner[t.side];
     if (p && p.mods.spade && !this.spadeUsed[t.side] && !t.summon) { this.spadeUsed[t.side] = true; t.hp = t.maxHp * 0.5; this.emit({ k: "rise", id: t.fid }); return; }
     t.alive = false; t.hp = 0; this.dead++;
     if (this.martyrSide != null && !t.merc) this.live(this.martyrSide).forEach((f) => this.heal(f, f.maxHp * 0.08, f));
     this.emit({ k: "die", id: t.fid });
+    if (src && src.alive && src.rite && src.rite.kill && src.side !== t.side) src.rite.kill(src, this, t);
+    this.tell(t.side, "allyDie", t); this.tell(1 - t.side, "enemyDie", t);
     if (src && src.alive && src.sp.has("frenzy")) { src.frenzy = (src.frenzy || 0) + 0.2; this.heal(src, src.maxHp * 0.15, src); }
     if (src && src.alive && src.owner && src.owner.mods && src.owner.mods.thrill) this.heal(src, 250 + this.stage * 50, src);
     for (const side of [0, 1]) {
@@ -1764,7 +1897,7 @@ class Sim {
     u.lock = 1; // TFT's mana lock: no mana for a second after casting
     if (!a) return;
     this.emit({ k: "cast", id: u.fid, n: a.n });
-    a.c(u, this);
+    if (u.rite && u.rite.cast) u.rite.cast(u, this, () => a.c(u, this)); else a.c(u, this);
     this.emit({ k: "castend", id: u.fid });
     if (u.sp.has("castshield")) this.shield(u, u.maxHp * 0.15, 4);
     if (u.sp.has("castheal")) { const l = this.lowestAlly(u); if (l) this.heal(l, 180 + this.stage * 40, u); }
@@ -1779,6 +1912,9 @@ class Sim {
     if (u.sp.has("rageblade")) u.stackAS += 0.06;
     for (let i = 0; i < 1 && t.alive; i++) {
       this.dmg(u, t, this.atkOf(u), "phys", { attack: true });
+      if (t.alive && u.beast && this.f.some((f) => f.oldHunt && f.alive && f.side === u.side)) this.dmg(u, t, this.atkOf(u) * 0.3, "phys", { fx: "claw" });
+      if (u.alive && u.rite && u.rite.strike) u.rite.strike(u, this, t);
+      if (t.alive) this.tell(t.side, "hit", u, t);
       if (u.sp.has("onhit")) { this.dmg(u, t, 25 + this.stage * 6, "magic"); this.sunder(t, 3); }
       // rot from the Rot trait
       const rk = this.tier(u.side, "rot");
@@ -1820,6 +1956,7 @@ class Sim {
       if (u.lock > 0) u.lock -= dt;
       if (tick) {
         if (u.rot && u.rot.n > 0) { this.dmg(null, u, u.rot.n * (6.5 + 0.0065 * u.maxHp), "true", { fx: "rot" }); if (u.rot) { u.rot.t -= 1; if (u.rot.t <= 0) u.rot = null; } if (!u.alive) continue; }
+        if (u.rite && u.rite.sec) { u.secN = (u.secN || 0) + 1; u.rite.sec(u, this, u.secN); if (!u.alive) continue; }
         if (u.sp.has("regen")) this.heal(u, u.maxHp * 0.03, u);
         if (this.field === "burning" && u.row === 0 && this.t >= 2) { this.dmg(null, u, u.maxHp * 0.01, "true", { fx: "burn" }); if (!u.alive) continue; }
 
@@ -2093,7 +2230,14 @@ function aiSend(p) {
    Merging keeps the best marks; selling throws them away ── */
 const MARK_MAX = 5;
 const FEAT = { marks: true, sends: true, fields: true }; // switches for the bot tests
+function settleRites(sim, side, p) {
+  if (!p) return;
+  for (const f of sim.f) if (f.side === side && f.gate && f.src && allUnits(p).includes(f.src)) f.src.gate = (f.src.gate || 0) + f.gate;
+}
+const soften = (p, n) => Math.max(1, n - torrenSaves(p));
+const torrenSaves = (p) => (p.board.some((u) => u && u.key === "torren" && u.star === 3 && u.path === 0) ? 6 : 0);
 function awardMarks(sim, side, p) {
+  settleRites(sim, side, p);
   if (sim.winner !== side || !p || !FEAT.marks) return 0;
   let n = 0;
   for (const f of sim.survivors(side)) { const u = f.src; if (!u || f.merc || f.creep) continue; if (allUnits(p).includes(u) && (u.marks || 0) < MARK_MAX) { u.scars = (u.scars || 0) + 1; if (u.scars >= 2) { u.scars = 0; u.marks = (u.marks || 0) + 1; n++; } } }
@@ -2301,7 +2445,7 @@ function resolveRound(humanSim) {
       const key = pveKey(p);
       const sim = p.human && humanSim ? humanSim : key === "collect" ? runFight(p, collectors(p), false, { ghost: true }).runAll() : pveSim(p, key, false).runAll();
       const won = sim.winner === 0;
-      const dmg = won ? 0 : lossDamage(sim, 0) * (key === "collect" ? 2 : 1);
+      const dmg = won ? 0 : soften(p, lossDamage(sim, 0)) * (key === "collect" ? 2 : 1);
       apply(p, won, dmg);
       // Draghul's collectors: beat them and the debt is gone; lose and they take their due and leave some of it
       if (key === "collect") { if (won) { p.debt = 0; if (p.human) ACHN("debtpaid"); } else p.debt = 6; }
@@ -2330,7 +2474,7 @@ function resolveRound(humanSim) {
     G.pairs.forEach(([A, B, ghost], i) => {
       const sim = i === 0 && A.human && humanSim ? humanSim : runFight(A, B, false, { ghost }).runAll();
       const w = sim.winner;
-      let dA = w === 0 ? 0 : lossDamage(sim, 0), dB = w === 1 ? 0 : lossDamage(sim, 1), paid = 0, price = 0;
+      let dA = w === 0 ? 0 : soften(A, lossDamage(sim, 0)), dB = w === 1 ? 0 : soften(B, lossDamage(sim, 1)), paid = 0, price = 0;
       if (A.human && !ghost) {
         // the bounty for Reiner's wanted rival; a grudge for everyone you beat
         if (w === 0 && B.id === G.wanted) { paid = bounty(); A.gold += paid; G.bounties = (G.bounties || 0) + 1; ACHN("bounty"); }
@@ -2729,7 +2873,8 @@ function nextRound() {
 function riteBlock(key, star, u, loc, owner) {
   const mine = u && !owner && loc;
   const open = mine && needsRite(u) && G.phase === "plan";
-  return `<div class="rites"><b>${star >= 2 ? (u && u.path != null ? "Its rite" : "Choose its rite") : "At ★★ it takes one of two rites"}</b>${[0, 1].map((i) => {
+  if (!RITES[key]) return "";
+  return `<div class="rites"><b>${u && star >= 3 && u.path != null ? "Its rite" : open ? "Choose its rite" : "At ★★★ it takes one of two rites"}</b>${[0, 1].map((i) => {
     const on = u && u.path === i, fx = riteFx(key, i);
     const inner = `<img src="${art(riteArt(key, i))}" alt=""><div><em>${esc(riteName(key, i))}</em><span>${esc(fx.d)}</span></div>`;
     return open ? `<button class="rite" data-act="rite" data-loc="${loc}" data-i="${i}">${inner}</button>` : `<div class="rite ${on ? "on" : u && u.path != null ? "off" : ""}">${inner}</div>`;
@@ -2739,9 +2884,9 @@ function riteModal(loc) {
   const h = human(), u = getLoc(h, loc);
   if (!u || !needsRite(u)) return;
   const d = UD(u.key);
-  modal(`<div class="choose ritepick"><small>${rlabel()} · a rite at ★★</small><h2>${esc(d.name)} reaches ★★</h2><p class="lede">Every elite of Tsaragor walks one of two roads. Choose which one ${esc(d.name)} takes. It stays with them at ★★★.</p>
+  modal(`<div class="choose ritepick"><small>${rlabel()} · a rite at ★★★</small><h2>${esc(d.name)} reaches ★★★</h2><p class="lede">Every elite of Tsaragor walks one of two roads. Choose which one ${esc(d.name)} takes.</p>
     <div class="ritecards">${[0, 1].map((i) => `<button class="ritecard" data-act="rite" data-loc="${loc}" data-i="${i}"><img class="ritepic" src="${art(riteArt(u.key, i))}" alt=""><small>${["The first road", "The second road"][i]}</small><b>${esc(riteName(u.key, i))}</b><span>${esc(riteFx(u.key, i).d)}</span></button>`).join("")}</div>
-    <p class="tip">Its ability stays: ${esc(ABIL[u.key].n)}. The rite adds to it.</p></div>`, true);
+    <p class="tip">Its ability, ${esc(ABIL[u.key].n)}: ${esc(ABIL[u.key].t(2))}</p></div>`, true);
 }
 function chooseRite(loc, i) {
   const h = human(), u = getLoc(h, loc);
@@ -2750,7 +2895,7 @@ function chooseRite(loc, i) {
   closeModal(); closeSheet(); toast(riteName(u.key, i));
   save(); render();
 }
-// any unit of yours at ★★ with no rite yet asks for one, once nothing else is open
+// any unit of yours at ★★★ with no rite yet asks for one, once nothing else is open
 function askRites() {
   if (!G || G.phase !== "plan" || G.done || (G.pending && G.pending.length) || $("#modal").classList.contains("open")) return;
   const h = human();
@@ -2839,7 +2984,7 @@ function unitDetail(key, star, loc, owner, extra = "") {
   const u = loc ? getLoc(owner || human(), loc) : null;
   return `<div class="us">
     <div class="us-art ${COSTCOL[d.cost]}"><img src="${art(u ? unitArt(u) : key)}" alt=""><span class="st s${star}">${STARS[star]}</span></div>
-    <h3>${esc(starName(key, star))}</h3>
+    <h3>${esc(starName(key, star, u && u.path))}</h3>
     <p class="sub">${m.sub ? esc(m.sub) + " · " : ""}● ${d.cost} · ${d.range === "m" ? "melee, fights from the front row" : "ranged"}</p>
     <div class="us-tr"><button class="trait on co ${d.co}" data-act="trait" data-k="${d.co}"><i>${ti(d.co)}</i><span>${TR[d.co].n}</span></button><button class="trait on" data-act="trait" data-k="${d.st}"><i>${ti(d.st)}</i><span>${TR[d.st].n}</span></button></div>
     <div class="us-stats"><span>♥ ${b.hp}</span><span>⚔ ${b.atk}</span><span>⛨ ${b.armor}</span><span>⏱ ${b.as.toFixed(2)}/s</span><span>✦ ${d.mana0}/${d.mana}</span></div>
@@ -2995,7 +3140,7 @@ function fighterDetail(u, S) {
   const sh = u.shields.reduce((a, x) => a + x.n, 0);
   const st = [u.stun > 0 && "Snared", u.rot?.n && "Rot " + u.rot.n, u.silence > 0 && "Silenced", sh > 0 && "Shield " + Math.round(sh), u.risen && "Risen"].filter(Boolean);
   return `<div class="us"><div class="us-art ${COSTCOL[u.cost] || ""}"><img src="${art(u.art)}" alt="">${u.cost ? `<span class="st s${u.star}">${STARS[u.star]}</span>` : ""}</div>
-    <h3>${esc(u.cost ? starName(u.key, u.star) : u.name)}</h3><p class="sub">${u.side ? "Enemy" : "Yours"}${u.summon ? " · summoned" : ""}</p>
+    <h3>${esc(u.cost && !u.wax ? starName(u.key, u.star, u.src && u.src.path) : u.name)}</h3><p class="sub">${u.side ? "Enemy" : "Yours"}${u.summon ? " · summoned" : ""}</p>
     <div class="us-stats"><span>♥ ${Math.max(0, Math.round(u.hp))}/${Math.round(u.maxHp)}</span><span>⚔ ${Math.round(S.atkOf(u))}</span><span>⛨ ${Math.round(S.armorOf(u))}</span><span>⏱ ${S.asOf(u).toFixed(2)}/s</span>${u.maxMana ? `<span>✦ ${Math.round(u.mana)}/${u.maxMana}</span>` : ""}</div>
     ${st.length ? `<p class="tip">${st.join(" · ")}</p>` : ""}
     ${ab && u.cost ? `<div class="abil"><b>${esc(ab.n)}</b><p>${abilByStar(u.key, u.star)}</p></div>` : ""}
@@ -3265,7 +3410,7 @@ function nextEvent() {
       <div class="pacts">${G.pactOffer.map((id, i) => { const p = PACTS.find((x) => x.id === id); return `<button class="pact" data-act="pact" data-i="${i}"><img src="${art(p.art)}" alt=""><b>${esc(p.n)}</b><span>${esc(p.d)}</span></button>`; }).join("")}</div></div>`, true);
   } else if (ev === "road") {
     G.roadOffer = G.roadOffer || roadOffer();
-    modal(`<div class="choose road"><small>${rlabel()} · the road between</small><h2>Two stops on the road</h2><p class="lede">The company marches on to stage ${stage()}. Stop at one, or keep walking.</p>
+    modal(`<div class="choose road"><small>${rlabel()} · the road between</small><h2>Two stops on the road</h2><p class="lede">The company marches on before the creeps come. Stop at one, or keep walking.</p>
       <div class="stops">${G.roadOffer.map((k, s) => { const st = ROAD[k]; return `<div class="stop ${k === "draghul" ? "drag" : ""}"><div class="stop-h"><img src="${art(st.art)}" alt=""><div><b>${esc(st.n)}</b><p>${esc(st.t)}</p></div></div>
         ${st.o.map((o, i) => `<button class="stop-o" data-act="road" data-s="${s}" data-i="${i}" ${o.can && !o.can(h) ? "disabled" : ""}><b>${esc(o.l)}</b><span>${esc(o.d(h))}</span></button>`).join("")}</div>`; }).join("")}</div>
       <button class="ghostbtn" data-act="roadskip">Keep walking</button>${h.debt ? `<p class="debtline">☩ You owe Draghul ${h.debt}. ${esc(debtNow(h))}</p>` : ""}</div>`, true);
@@ -3334,7 +3479,7 @@ function helpModal() {
     <p><b>Mana.</b> Units gain mana by attacking and being hit. A full blue bar casts their ability (the portrait glows blue just before). After a cast they gain no mana for a second.</p>
     <p><b>In a fight.</b> Attacks can critically strike (yellow numbers with a “!”). Wounded units heal a third less; Sundered units lose 30% of their Armor. Each tick on a health bar is 250 Health. From 20 seconds the bells ring: every blow lands harder and healing is halved, so fights end.</p>
     <p><b>Trinkets.</b> Creep rounds (x-7) drop components. Two components on one unit, or dropped on each other in the trinket row, become a trinket with one clear job (damage, speed, anti-heal, tank and so on). Tap one to see what it makes. The Bog Wyrm drops Reiner's Pincers (take a unit's trinkets back) and the Bell-Eater the Smith's Hammer (reforge them).</p>
-    <p><b>Rites.</b> When a unit reaches ★★ you choose one of its two rite paths from Tsaragor. Each adds something to how it fights: more ability power, faster casts, Armor, attack speed, Sunder, Rot and so on. It keeps the rite at ★★★.</p>
+    <p><b>Rites.</b> When an elite reaches ★★★ you choose one of its two rite paths from Tsaragor. Every path is its own change to how that unit fights, and it takes that path's painting. Both are shown on the unit's card from the start, so you can plan for them. Bosses have none.</p>
     <p><b>Veterans.</b> Every second won fight a unit comes through earns it a mark (the gold notches on its tile): +3% Attack and max Health each, up to five. Merging keeps the best marks; selling throws them away.</p>
     <p><b>Battlefields.</b> The ground changes the fight. On the road nothing happens; on the burning field (stages 3 and 4) the front rows lose 1% Health a second; in the abbey (from stage 5) every cast gives the caster's row 8 mana. Some rounds bring a twist: fog, a blood moon or a long night. The round panel shows what's coming.</p>
     <p><b>Spoils.</b> After the big creep rounds (2-7 onwards) you choose one of three spoils: the hoard, a purse, a unit or a war chest for your whole company. The captain with the least Health picks from four.</p>
@@ -3342,7 +3487,7 @@ function helpModal() {
     <p><b>Reiner's list.</b> Each stage Reiner names one rival (☠). Beat them that stage and he pays a bounty. Rivals hold grudges: beat the same one three times and they put a price on your head, so their next win over you costs 4 more Health.</p>
     <p><b>Your echo.</b> From your second game, one seat is taken by "you, last time": a ghost of your last game that plays your old captain, your old traits and goes for the units you finished with.</p>
     <p><b>Draghul's debt.</b> Draghul's pacts and some road choices put you in his debt (☩ at the top). From 3 you lose 1 Health a round, from 6 you lose 2, and at 10 his collectors take your next creep round: beat them and the debt is gone.</p>
-    <p><b>The road.</b> At the start of stages 3 to 6 you pass two stops on the road and may stop at one: a surgeon, a card game, a shrine, Draghul's man and others. Each choice is a small gamble.</p>
+    <p><b>The road.</b> In stages 3 to 6, just before the creep round (x-6), you pass two stops on the road and may stop at one: a surgeon, a card game, a shrine, Draghul's man and others. Each choice is a small gamble.</p>
     <p><b>Pacts and the Black Wagon.</b> At 2-1 you choose a silver pact, at 3-2 a gold one, at 4-2 a prismatic one that can turn the game. At every x-4 the Black Wagon offers a free unit carrying a component.</p>
     <p><b>Captains.</b> Each of the twelve captains has a power from their story: yours, and every rival's. Rivals also play their own way: Hettie rolls early for cheap units, Greta plays the economy, Tariq spreads out. Point at a captain to see theirs.</p>
     <p><b>The rivals.</b> Choose how sharp they play when you pick your captain: green recruits, seasoned captains or hardened veterans.</p>
@@ -3374,6 +3519,7 @@ function loadGame() {
   if (!o) return titleScreen();
   G = o;
   RS = o.rs;
+  fixRites(G);
   G.pairs = (o.pairs || []).map(([a, b, g]) => [G.players[a], G.players[b], g]);
   G.opp = o.opp?.pid != null ? { p: G.players[o.opp.pid] } : o.opp;
   G.ui = { speed: LS.get("speed", 1) };
@@ -3462,7 +3608,7 @@ const ACH = [
   ["echo", "road", "Better Than Last Time", "Finish above your echo, the ghost of your last game.", "faces", "gold", "Unrepeated"],
   ["bounty3", "road", "Bounty Hunter", "Collect three of Reiner's bounties in one game.", "coin", "gold", "Reiner's Hound"],
   ["tools", "road", "Second Thoughts", "Use Reiner's Pincers or the Smith's Hammer.", "tongs", "bronze"],
-  ["rite", "build", "The Road Taken", "Choose a rite for a unit at ★★.", "pair", "bronze"],
+  ["rite", "build", "The Road Taken", "Choose a rite for a unit at ★★★.", "pair", "bronze"],
   ["veteran", "build", "Old Soldier", "Have a unit with five veteran marks.", "heart", "gold", "Keeper of Scars"],
   ["sends6", "road", "Sell-Sword's Friend", "Send six hirelings in one game.", "coin", "bronze", "Paymaster"],
   ["seats12", "coll", "Twelve Seats", "Play a game with every captain.", "faces", "bronze"],

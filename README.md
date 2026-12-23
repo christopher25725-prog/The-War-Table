@@ -6,7 +6,7 @@ My own autobattler in the world of Tales of Tsaragor, for one player. Reiner kee
 
 ## Install as an app
 
-- **Rites** – when a unit reaches ★★ you choose one of its two rite paths from Tsaragor, and each one changes how it fights.
+- **Rites** – when an elite reaches ★★★ you choose one of its two rite paths from Tsaragor. All 56 paths are different: Maela the Snare Queen makes Snared enemies take double damage, the Queen of the Black Road robs them.
 - **Veterans** – units that keep winning earn marks: a little more Attack and Health each, kept when they merge, lost when sold.
 - **Battlefields** – the road, the burning field and the abbey each have a rule, and some rounds bring fog, a blood moon or a long night.
 - **Spoils** – after the big creep rounds you pick one of three rewards; the captain who is furthest behind picks from four.
@@ -31,7 +31,7 @@ It works offline once it has been opened, and updates itself the next time you o
 - **Your echo**: from your second game, one seat goes to "you, last time", a ghost that plays your last captain and traits and chases the units you finished with.
 - **Reiner's list**: each stage one rival is wanted, with a bounty if you beat them. Rivals hold grudges: beat one three times and they put a price on your head.
 - **Draghul's debt**: Draghul's pacts and some road choices put you in his debt. From 3 you lose Health every round, and at 10 his collectors (a hired rival's company, stronger) take your next creep round. Beat them and the debt is gone.
-- **The road between stages**: at the start of stages 3 to 6 you pass two stops and may stop at one: a surgeon, the hanged man's cart, a card game, the fortune-teller, a recruiting sergeant, a shrine, or Draghul's man.
+- **The road between stages**: in stages 3 to 6, just before the creep round, you pass two stops and may stop at one: a surgeon, the hanged man's cart, a card game, the fortune-teller, a recruiting sergeant, a shrine, or Draghul's man.
 - **The league**: every game counts for the eight captains at the table. Ten games make a season; the champion's name goes above the fire. Every captain keeps a record against you.
 - **Sound**: swords, arrows, crows and fire pots, a bell for every spell in its company's pitch, a gong for the bosses, coins in the shop and a war horn before each fight. All made in code, no sound files. Mute with the speaker button or M; volume in Settings.
 - **Field layouts**: save up to three layouts and put your units back in one go.
