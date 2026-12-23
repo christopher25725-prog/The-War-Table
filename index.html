@@ -913,8 +913,18 @@ const art = (k) => "art/" + k + ".webp";
 const STARS = ["", "★", "★★", "★★★"];
 const LS = {
   get(k, d) { try { const v = localStorage.getItem("wt-" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem("wt-" + k, JSON.stringify(v)); } catch (e) {} },
-  del(k) { try { localStorage.removeItem("wt-" + k); } catch (e) {} },
+  locked: false, warned: 0, // locked: a backup was just restored, so the game in memory must not write over it
+  set(k, v) {
+    if (LS.locked) return true;
+    try { localStorage.setItem("wt-" + k, JSON.stringify(v)); LS.warned = 0; return true; }
+    catch (e) {
+      console.warn("Save failed", k, e);
+      if (Date.now() - LS.warned > 60000) { LS.warned = Date.now(); toast("Couldn't save: this browser's storage is full or blocked", 6000); }
+      return false;
+    }
+  },
+  keys() { const o = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith("wt-")) o.push(k); } return o; },
+  del(k) { if (LS.locked) return; try { localStorage.removeItem("wt-" + k); } catch (e) {} },
 };
 
 /* ── 2. units ───────────────────────────────────────────────────── */
@@ -2945,7 +2955,7 @@ function sheet(html) { const s = $("#sheet"); s.innerHTML = `<div class="sheet-i
 function closeSheet() { const s = $("#sheet"); if (s) s.classList.remove("open"); }
 function modal(html, locked) { const m = $("#modal"); m.innerHTML = `<div class="modal-in">${locked ? "" : `<button class="x" data-act="closemodal">×</button>`}${html}</div>`; m.classList.add("open"); m.dataset.locked = locked ? 1 : ""; }
 function closeModal() { $("#modal").classList.remove("open"); }
-function toast(t) { const el = document.createElement("div"); el.className = "toast"; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 1800); }
+function toast(t, ms = 1800) { const el = document.createElement("div"); el.className = "toast"; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), ms); }
 function unitSheet(key, star, loc) { sheet(unitDetail(key, star, loc, null, !loc || loc.startsWith("bench") ? traitPreview(key) : "")); }
 function traitPreview(key) {
   const h = human();
@@ -3835,6 +3845,39 @@ function titleScreen() {
   </section>`;
 }
 function leagueStartTag() { const L = getLeague(), r = leagueRows(L).findIndex((x) => x.k === "you") + 1; return `season ${L.season} · ${L.game ? ordinal(r) + " · " : ""}game ${L.game} of ${SEASON_LEN}`; }
+/* ── backup: all "wt-" saves to one file and back ── */
+let wtRestore = null;
+function backupSaves() {
+  const saves = {}; for (const k of LS.keys()) saves[k] = localStorage.getItem(k);
+  const n = new Date(), p = (v) => String(v).padStart(2, "0"), a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: "the-war-table", backup: 1, exported: n.toISOString(), saves })], { type: "application/json" }));
+  a.download = `The War Table backup ${n.getFullYear()}-${p(n.getMonth() + 1)}-${p(n.getDate())}.json`;
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast("Backup saved to your Downloads");
+}
+function pickBackup() {
+  const i = document.createElement("input"); i.type = "file"; i.accept = ".json,application/json";
+  i.onchange = async () => {
+    if (!i.files[0]) return;
+    try {
+      const d = JSON.parse(await i.files[0].text());
+      if (d.app !== "the-war-table" || d.backup !== 1) throw 0;
+      const saves = Object.entries(d.saves).filter(([k]) => k.startsWith("wt-"));
+      if (!saves.length) throw 0;
+      for (const [, v] of saves) { if (typeof v !== "string") throw 0; JSON.parse(v); }
+      const when = new Date(d.exported);
+      wtRestore = { saves, when: isNaN(when) ? "that file" : when.toLocaleString("en-GB", { dateStyle: "long", timeStyle: "short" }) };
+      settingsModal();
+    } catch (e) { toast("That isn't a War Table backup. Nothing was changed", 4000); }
+  };
+  i.click();
+}
+function restoreSaves() {
+  const before = LS.keys().map((k) => [k, localStorage.getItem(k)]);
+  const put = (list) => { for (const k of LS.keys()) localStorage.removeItem(k); for (const [k, v] of list) localStorage.setItem(k, v); };
+  try { put(wtRestore.saves); } catch (e) { put(before); wtRestore = null; settingsModal(); return toast("Couldn't restore it. Your saves are unchanged", 4000); }
+  LS.locked = true; location.reload();
+}
 function settingsModal() {
   const lv = fxLevel(), set = fxSet != null;
   modal(`<div class="help"><h2>Settings</h2>
@@ -3844,7 +3887,11 @@ function settingsModal() {
     <p><b>Sound</b></p>
     <div class="sndrow"><button class="ghostbtn" data-act="mute">${SFX.mute ? "Sound is off: turn on" : "Mute"}</button>
     <label class="vol"><span>Volume</span><input id="vol" type="range" min="0" max="100" value="${Math.round(SFX.vol * 100)}"></label></div>
-    <p class="hint">In a game, the speaker button at the top or the M key mutes it too.</p></div>`);
+    <p class="hint">In a game, the speaker button at the top or the M key mutes it too.</p>
+    <p><b>Your saves</b> are kept only in this browser. A backup is one file with your game in progress, record, profile, achievements and league.</p>
+    ${wtRestore ? `<p>Restore the backup from <b>${esc(wtRestore.when)}</b>? It replaces everything saved here now.</p>
+    <button class="ghostbtn danger" data-act="bkyes">Replace my saves with this backup</button><button class="ghostbtn" data-act="bkno">Keep my saves as they are</button>`
+    : `<button class="ghostbtn" data-act="bksave">Back up to a file</button><button class="ghostbtn" data-act="bkload">Restore from a file</button>`}</div>`);
   const v = $("#vol"); if (v) { v.addEventListener("input", () => sfxSetVol(v.value / 100)); v.addEventListener("change", () => { sfxInit(); sfx("buy"); }); }
 }
 
@@ -3932,7 +3979,11 @@ function metaAct(act, a) {
     case "lgcap": return capModal(a.dataset.k), true;
     case "achs": return achScreen(), true;
     case "achcat": achCat = a.dataset.k; return achScreen(), true;
-    case "settings": return settingsModal(), true;
+    case "settings": wtRestore = null; return settingsModal(), true;
+    case "bksave": return backupSaves(), true;
+    case "bkload": return pickBackup(), true;
+    case "bkyes": return restoreSaves(), true;
+    case "bkno": wtRestore = null; return settingsModal(), true;
     case "layouts": return layoutsModal(), true;
     case "laysave": return saveLayout(+a.dataset.i), true;
     case "layuse": return useLayout(+a.dataset.i), true;

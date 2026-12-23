@@ -47,3 +47,4 @@ It works offline once it has been opened, and updates itself the next time you o
 ## Your data
 
 Your game in progress and your record are kept on this device only (in the browser's storage). Nothing is sent anywhere.
+**Settings → Your saves** backs everything up to a file and restores it.
