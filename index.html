@@ -887,6 +887,21 @@ button.rite:hover { border-color: var(--gold); filter: brightness(1.12); }
 @media (max-width: 600px) { .fallen .spoilrow { grid-template-columns: 1fr; } .fallen .spoil { display: grid; grid-template-columns: 58px 1fr; text-align: left; column-gap: 10px; } .fallen .spoil img { grid-row: 1 / 4; width: 58px; height: 58px; } }
 .card .cost { white-space: nowrap; }
 @media (min-width: 1000px) { .card .cost:has(s) { width: auto !important; min-width: 24px; padding: 0 7px !important; border-radius: 12px !important; gap: 2px; } }
+
+/* ── the Tolls ── */
+.tollhint { font-size: 13px; color: var(--muted); margin: 8px 0; }
+.tolls { margin: 8px 0 4px; padding: 10px 12px; border: 1px solid #5a4a33; border-radius: 12px; background: var(--panel); text-align: left; }
+.tollrow { display: grid; grid-template-columns: auto repeat(7, minmax(0, 1fr)); gap: 6px; align-items: center; } .tollrow > b { font: 16px var(--serif); color: var(--gold); padding-right: 8px; }
+.tollb { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 48px; border: 1px solid #5a4a33; border-radius: 10px; background: rgba(0,0,0,.25); }
+.tollb i { font: 700 15px var(--sans); color: #f3e7cc; } .tollb span { font-size: 11px; color: #cbbd9c; } .tollb:disabled { opacity: .4; }
+.tollb.on { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); background: #2d2416; } .tollb.won { background: #33210f; }
+.tolllist { margin: 8px 0 0; padding: 0; list-style: none; font-size: 13px; line-height: 1.45; color: #d9cbab; text-align: left; } .tolllist li { padding: 2px 0; } .tolllist li.new { color: #f3e7cc; } .tolllist li.new b { color: var(--gold); }
+@media (max-width: 600px) { .tollrow { grid-template-columns: repeat(4, 1fr); } .tollrow > b { grid-column: 1 / -1; } }
+.stat.tollst { color: #f0cf7a; cursor: pointer; }
+.goldr { color: #ffd257; font-size: 13px; }
+.tollend { margin: 10px auto; max-width: 620px; color: #d9cbab; } .tollend.won { padding: 12px 16px; border: 1px solid #a07a34; border-radius: 12px; background: rgba(60,40,14,.55); } .tollend.won > b { font: 19px var(--serif); color: #f0cf7a; } .tollend p { margin: 6px 0 0; } .tollend .nxt { font-size: 13px; }
+.helion .helpic { width: 100%; aspect-ratio: 16 / 8; object-fit: cover; object-position: 50% 22%; border-radius: 10px; margin-bottom: 8px; } .helion .tolllist li { padding: 4px 0; }
+.tile.bought { filter: sepia(.55) saturate(1.5); }
 </style>
 </head>
 <body>
@@ -1299,12 +1314,17 @@ const CREEPS = {
   golem: ["m_golem", "The Ash Golem", 7000, 150, 90, "m", "slam"],
   belleater: ["m_belleater", "The Bell-Eater", 10000, 200, 60, "m", "toll"],
   belleater2: ["m_belleater", "The Bell-Eater, Woken", 15000, 260, 80, "m", "toll"],
+  // under the bells
+  helion: ["helion", "Helion, Under the Bells", 11000, 190, 70, "m", "price"],
+  gshield: ["m_gshield", "Golden Shield", 2600, 80, 90, "m"],
+  gblade: ["m_gblade", "Golden Blade", 1500, 130, 35, "m"],
   // Draghul's collectors: they grow with the stage
   dcol: ["m_marauder", "Draghul's Collector", 700, 58, 30, "m"],
   dhound: ["m_warhound", "Debt Hound", 560, 64, 15, "m"],
   dtaker: ["m_tollguard", "The Debt-Taker", 2400, 105, 60, "m", "lunge"],
 };
 const PVE = {
+  helion: { name: "Helion, Under the Bells", units: [[0, 2, "helion"], [0, 1, "gshield"], [0, 3, "gshield"], [0, 0, "gblade"], [0, 4, "gblade"]], loot: {} },
   collect: { name: "Draghul's Collectors", units: [], loot: { done: 1, gold: 6 } }, // they fight with a hired captain's board: see collectors()
   "1-1": { name: "Raiders at the palisade", units: [[0, 1, "cutpurse"], [0, 3, "cutpurse"]], loot: { comp: 1 } },
   "1-2": { name: "Black Road cutpurses", units: [[0, 1, "cutpurse"], [0, 2, "marauder"], [0, 3, "cutpurse"]], loot: { comp: 1, gold: 2 } },
@@ -1332,7 +1352,7 @@ const STAGEDMG = [0, 0, 1, 2, 4, 6, 8, 11, 16];
 let G = null; // the whole game
 const human = () => G.players[0];
 const stage = () => G.sched[G.ri].st;
-const rlabel = (r = G.sched[G.ri]) => r.st + "-" + r.n;
+const rlabel = (r = G.sched[G.ri]) => (r.hel ? "Bells " + r.n : r.st + "-" + r.n);
 function mkPlayer(name, cap, isHuman) {
   return { id: G.players.length, name, cap, human: isHuman, hp: 100, gold: 0, level: 1, xp: 0, board: Array(10).fill(null), bench: Array(9).fill(null), items: [], shop: [], locked: false, streak: 0, alive: true, place: 0, pacts: [], crests: {}, rolled: 0, debt: 0,
     mods: { atkP: 0, hp: 0, asP: 0, mana: 0, goldRound: 0, xpBonus: 0, freeRoll: 0, winGold: 0, spade: 0, pitch: 0, interestCap: 5 }, ai: null, last: null, hist: [] };
@@ -1343,6 +1363,18 @@ const DIFF = [
   { n: "Seasoned captains", d: "The rivals read the table: they build around their traits, take the pacts that pay and level on time. The usual table.", skill: [0.7, 1], lv: 0, smart: true },
   { n: "Hardened veterans", d: "Everything the seasoned captains do, with no wasted gold, earlier levels and hard roll-downs.", skill: [0.95, 1], lv: 1, smart: true },
 ];
+/* ── the Tolls: seven steps after your first win, as in the card game. Each adds to the ones before; win at your highest to open the next ── */
+const TOLLS = [null,
+  { n: "Iron", d: "The rivals play like hardened veterans." },
+  { n: "Hunger", d: "You start with 85 Health." },
+  { n: "Gold", d: "Helion has bought one of the rivals. From stage 3 on, they get a finished trinket at the start of every stage." },
+  { n: "Wax", d: "The creeps you meet have 40% more Health and hit 20% harder." },
+  { n: "Blood", d: "Every lost fight costs you 2 more Health." },
+  { n: "Ledger", d: "You start 1 deep in Draghul's debt, and every pact you take adds 1 more." },
+  { n: "The Last Toll", d: "Every rival unit has 6% more Attack and Health. And when the table is empty, Helion is waiting under the bells." },
+];
+const atToll = (n) => (G && G.toll || 0) >= n;
+const HELION_HIT = 20, HELION_REST = 10;
 /* ── captains: each has a power from their story and a way of playing ── */
 // n power name, d what it does, line their crimson card or story echo
 const CAPPOW = {
@@ -1434,10 +1466,11 @@ function aiFallen(p, f) {
   const worst = Math.min(...p.board.filter(Boolean).map(unitValue), 99), gain = f.unit && freeSpot(p) ? unitValue(f.unit) - worst : 0;
   settleFallen(p, f, p.hp <= 15 ? "walk" : gain >= 5 ? "unit" : "banner");
 }
-function newGame(capKey, seed, diff = 1) {
+function newGame(capKey, seed, diff = 1, toll = 0) {
+  if (toll) diff = 2; // the first Toll is hardened rivals, and it holds for all the others
   seed = seed ?? Math.floor(Math.random() * 1e9);
   seedRng(seed);
-  G = { seed, diff, uid: 0, ri: 0, sched: buildSchedule(), players: [], pool: {}, phase: "plan", log: [], opp: null, fights: null, done: false };
+  G = { seed, diff, toll, uid: 0, ri: 0, sched: buildSchedule(), players: [], pool: {}, phase: "plan", log: [], opp: null, fights: null, done: false };
   for (const k of KEYS) G.pool[k] = POOLSIZE[UD(k).cost];
   G.players.push(mkPlayer("You", capKey, true));
   // the league seats the captains who have played least this season, so everyone gets their games
@@ -1457,6 +1490,10 @@ function newGame(capKey, seed, diff = 1) {
     p.ai = { co: echo.co, st: echo.st, lvl: 0, keep: 40, skill: D.skill[1], rollAt: 4, want: echo.keys, smart: !!D.smart };
     G.players.push(p);
   }
+  if (atToll(2)) G.players[0].hp = 85;
+  if (atToll(3)) { const b = pick(G.players.filter((p) => p.ai && !p.echo)); if (b) b.golden = true; }
+  if (atToll(6)) G.players[0].debt = 1;
+  if (atToll(7)) for (const p of G.players) if (p.ai) { p.mods.atkP += 0.06; p.mods.hpP = 0.06; }
   // captains remember what you did when you last knocked them out
   const mem = typeof leagueMem === "function" ? leagueMem() : {};
   for (const p of G.players) if (p.ai && !p.echo && mem[p.cap]) { p.mem = mem[p.cap]; if (p.mem === "owed") G.players[0].items.push(randComp()); else p.grudge = 2; }
@@ -1645,6 +1682,7 @@ function mkFighter(src, side, slot, p, S) {
     f.atkP += m.atkP; f.maxHp += m.hp; f.asP += m.asP; f.mana += m.mana; f.omni += m.omni || 0;
     if (m.feather && d.cost <= 2) { f.asP += 0.2; f.dmgRed += 0.08; }
     if (m.frontline && slot < 5) { f.armor += 20; f.maxHp *= 1.1; }
+    if (m.hpP) f.maxHp *= 1 + m.hpP;
     if (m.phoenix) f.rise = Math.max(f.rise, 0.3);
     if (m.crown && d.cost === 5) f.mana = f.maxMana;
     if (m.scoped && d.range === "r") f.atkP += 0.2;
@@ -1670,7 +1708,7 @@ function mkSummon(S, side, kind, owner) {
 }
 function mkCreep(S, kind, row, col) {
   const c = CREEPS[kind], st = S.stage;
-  const scale = kind.startsWith("belleater") ? 1 + Math.max(0, st - 5) * 0.35 : CREEPS[kind] && ["dcol", "dhound", "dtaker"].includes(kind) ? 1.4 + st * 0.8 : 1;
+  const scale = kind.startsWith("belleater") ? 1 + Math.max(0, st - 5) * 0.35 : CREEPS[kind] && ["dcol", "dhound", "dtaker"].includes(kind) ? 1.4 + st * 0.8 : kind === "helion" || kind[0] === "g" && CREEPS[kind][0].startsWith("m_g") && kind !== "golem" ? 3.4 + Math.max(0, st - 5) * 0.15 : 1;
   const f = { fid: ++S.fidc, side: 1, key: kind, star: 1, name: c[1], cost: 0, co: null, st: null, range: c[5], row, col, maxHp: Math.round(c[2] * scale), atk: Math.round(c[3] * scale), armor: c[4], as: 0.7, mana: 0, maxMana: c[6] ? 100 : 0, ap: 0, atkP: 0, asP: 0, dmgRed: 0,
     alive: true, cd: 0.5, stun: 0, shields: [], buffs: [], rot: null, sp: new Set(), items: [], hitN: 0, art: c[0], rise: 0, risen: false, summon: false, creep: c[6] || true, moveT: 0, tgt: null, hunt: false, silence: 0, beast: false, owner: null,
     crit: 0.1, critDmg: 1.4, wound: 0, sunder: 0, lock: 0, omni: 0, stackAS: 0 };
@@ -1721,6 +1759,7 @@ const ABIL = {
   lunge: { n: "Lunge", c: (u, S) => { const t = S.lowestEnemy(u); if (t) { S.dmg(u, t, 260 + S.stage * 30, "magic", { abil: true, fx: "claw" }); u.tgt = t; } } },
   swallow: { n: "Swallow", c: (u, S) => { const t = S.lowestEnemy(u); if (t) S.dmg(u, t, 500 + S.stage * 60, "magic", { abil: true, fx: "claw" }); S.heal(u, 400, u); } },
   slam: { n: "Slam", c: (u, S) => S.enemies(u).forEach((e) => S.dmg(u, e, 160 + S.stage * 25, "magic", { abil: true })) },
+  price: { n: "Everyone has a price", c: (u, S) => S.buyBest(u) },
   toll: { n: "Toll", c: (u, S) => { S.ring = 1; S.enemies(u).forEach((e) => { S.stun(e, 1.2); S.dmg(u, e, 140 + S.stage * 30, "magic", { abil: true }); }); } },
 };
 
@@ -1737,9 +1776,28 @@ class Sim {
     this.field = opts.field || "road"; this.twist = opts.twist || null; this.ot = this.twist === "night" ? 14 : 20;
     // mercenaries sent against a captain join the other side of that captain's fight
     sides.forEach((sd, side) => { if (sd.p && opts.mercs !== false && !(opts.ghost && side === 1)) (G.incoming?.[sd.p.id] || []).forEach((m) => this.addMerc(1 - side, m.kind, m.from)); });
+    if (opts.wax) this.f.forEach((f) => { if (f.side === 1 && f.creep) { f.maxHp = f.hp = Math.round(f.maxHp * 1.4); f.atk = Math.round(f.atk * 1.2); } });
+    this.boss = this.f.find((f) => f.key === "helion") || null; if (this.boss) this.boss.mana = 20;
     this.applyTraits();
     if (this.twist === "moon") this.f.forEach((f) => (f.asP += 0.2));
     this.f.slice().forEach((f) => f.rite && f.rite.start && f.rite.start(f, this));
+  }
+  // ─ Helion: when his bar is full he buys your strongest unit, and it changes sides
+  buyBest(u) {
+    const theirs = this.enemies(u); if (theirs.length < 3) return;
+    const t = theirs.filter((e) => !e.summon).sort((a, b) => b.cost * [0, 1, 3, 8][b.star] - a.cost * [0, 1, 3, 8][a.star] || b.hp - a.hp)[0]; if (!t) return;
+    const s = [2, 1, 3, 0, 4, 7, 6, 8, 5, 9].filter((x) => t.range !== "r" || x >= 5).concat([2, 1, 3, 0, 4]).find((x) => !this.at(u.side, x >= 5 ? 1 : 0, x % 5)); if (s == null) return;
+    t.side = u.side; t.row = s >= 5 ? 1 : 0; t.col = s % 5; t.tgt = null; t.hunt = false; t.bought = true; t.buffs = []; t.shields = [];
+    this.f.forEach((f) => { if (f.tgt === t) f.tgt = null; });
+    this.emit({ k: "bought", id: t.fid }); this.emit({ k: "banner", text: "Helion buys " + t.name });
+  }
+  bossStep(dt) {
+    const b = this.boss; if (!b.alive) return;
+    b.lock = 1; if (!(b.silence > 0)) b.mana = Math.min(100, b.mana + (dt * 100) / (b.unbeaten ? 4 : 6));
+    if (!b.unbeaten && b.hp < b.maxHp * 0.5) {
+      b.unbeaten = true; this.heal(b, b.maxHp * 0.12, b); this.emit({ k: "banner", text: "“Not yet. I've paid for more than this.”" });
+      for (let i = 0; i < 2; i++) { const s = [1, 3, 0, 4, 2, 6, 8].find((x) => !this.at(1, x >= 5 ? 1 : 0, x % 5)); if (s == null) break; const f = mkCreep(this, "gblade", s >= 5 ? 1 : 0, s % 5); this.f.push(f); this.emit({ k: "summon", id: f.fid }); }
+    }
   }
   // ─ helpers for the rites
   has(u, key) { return this.live(u.side).some((f) => f.key === key); }
@@ -2026,6 +2084,7 @@ class Sim {
         this.emit({ k: "banner", text: side ? "Second wind for the enemy" : "Second wind" });
       }
     }
+    if (this.boss) this.bossStep(dt);
     const order = this.f.filter((f) => f.alive);
     // alternate who acts first so neither side always strikes first
     if (Math.floor(this.t / dt) % 2) order.reverse();
@@ -2058,7 +2117,7 @@ class Sim {
       u.cd -= dt;
       if (u.cd <= 0) { this.attack(u, t); u.cd += 1 / this.asOf(u); }
     }
-    if (!this.live(0).length || !this.live(1).length || this.t >= 30) this.finish();
+    if (!this.live(0).length || !this.live(1).length || this.t >= 30 || (this.boss && !this.boss.alive)) this.finish();
   }
   freeFront(u) {
     if (!this.at(u.side, 0, u.col)) return u.col;
@@ -2069,6 +2128,7 @@ class Sim {
     this.done = true;
     const a = this.live(0).length, b = this.live(1).length;
     if (a && !b) this.winner = 0; else if (b && !a) this.winner = 1;
+    else if (this.boss && !this.boss.alive) this.winner = 0; // his men don't fight for free
     else if (this.t >= 30) this.winner = -1; // time ran out: nobody wins
     this.emit({ k: "end", w: this.winner });
   }
@@ -2206,7 +2266,7 @@ function aiPact(p, choices) {
 const DEBT = [[10, "You lose 2 Health every round, and his collectors come for you at the next creep round."], [6, "You lose 2 Health every round."], [3, "You lose 1 Health every round."]];
 const DEBT_COLLECT = 10;
 const debtNow = (p) => (DEBT.find(([n]) => (p.debt || 0) >= n) || [0, "Nothing is owed yet."])[1];
-function pveKey(p) { const r = G.sched[G.ri]; return r.pve && r.st >= 2 && (p.debt || 0) >= DEBT_COLLECT ? "collect" : r.pve; }
+function pveKey(p) { const r = G.sched[G.ri]; return r.hel ? "helion" : r.pve && r.st >= 2 && (p.debt || 0) >= DEBT_COLLECT ? "collect" : r.pve; }
 // Draghul hires the strongest captain still at the table: their board, harder hitting and tougher
 function collectors(p) {
   const r = alivePlayers().filter((x) => x !== p).sort((a, b) => b.level - a.level || b.hp - a.hp || a.id - b.id)[0] || p;
@@ -2317,7 +2377,7 @@ function settleRites(sim, side, p) {
   if (!p) return;
   for (const f of sim.f) if (f.side === side && f.gate && f.src && allUnits(p).includes(f.src)) f.src.gate = (f.src.gate || 0) + f.gate;
 }
-const soften = (p, n) => Math.max(1, n - torrenSaves(p));
+const soften = (p, n) => Math.max(1, n - torrenSaves(p)) + (p.human && atToll(5) ? 2 : 0);
 const torrenSaves = (p) => (p.board.some((u) => u && u.key === "torren" && u.star === 3 && u.path === 0) ? 6 : 0);
 function awardMarks(sim, side, p) {
   settleRites(sim, side, p);
@@ -2443,6 +2503,7 @@ function startRound(first) {
   if (r.pact) G.pending.push("pact");
   if (r.wagon) G.pending.push("wagon");
   if (r.road) G.pending.push("road");
+  if (r.n === 1 && r.st >= 3) for (const p of alivePlayers()) if (p.golden) p.items.push(randDone());
   for (const p of alivePlayers()) if (!p.human) {
     if (r.pact) aiPact(p, pactChoices(p));
     if (r.wagon) { const o = wagonOffer(); const c = p.ai.smart ? o.slice().sort((a, b) => aiScore(p, b.key) - aiScore(p, a.key))[0] : pick(o); takeWagon(p, c); }
@@ -2507,7 +2568,7 @@ function pairUp() {
 }
 const fieldOpts = () => (FEAT.fields ? { field: fieldOf(stage()), twist: G.sched[G.ri].twist || null } : {});
 function runFight(a, b, render, o = {}) { return new Sim([{ p: a }, { p: b }], { stage: stage(), render, ...fieldOpts(), ...o }); }
-function pveSim(p, key, render) { return new Sim([{ p }, { creeps: PVE[key].units, p: null }], { stage: stage(), render, ...fieldOpts() }); }
+function pveSim(p, key, render) { return new Sim([{ p }, { creeps: PVE[key].units, p: null }], { stage: stage(), render, wax: p.human && atToll(4) && key !== "helion", ...fieldOpts() }); }
 function lossDamage(sim, side) {
   return STAGEDMG[stage()] + sim.survivors(1 - side).reduce((a, f) => a + (f.creep ? 2 : f.star === 3 ? 2 : 1), 0);
 }
@@ -2526,6 +2587,13 @@ function resolveRound(humanSim) {
     for (const p of alivePlayers()) {
       if (hasCap(p, "keeper") && r.st >= 2) p.items.push(randComp());
       const key = pveKey(p);
+      if (r.hel) {
+        const sim = p.human && humanSim ? humanSim : pveSim(p, key, false).runAll(), won = sim.winner === 0, dmg = won ? 0 : HELION_HIT;
+        G.hel.tries++; if (won) G.hel.won = true;
+        apply(p, won, dmg); p.gold += sim.goldEarned[0] || 0;
+        results.push({ won, dmg, loot: [], hel: true, marks: awardMarks(sim, 0, p) });
+        continue;
+      }
       const sim = p.human && humanSim ? humanSim : key === "collect" ? runFight(p, collectors(p), false, { ghost: true }).runAll() : pveSim(p, key, false).runAll();
       const won = sim.winner === 0;
       const dmg = won ? 0 : soften(p, lossDamage(sim, 0)) * (key === "collect" ? 2 : 1);
@@ -2588,6 +2656,13 @@ function resolveRound(humanSim) {
     if (k.human) { G.fallen = f; if (G.result) G.result.ko = p.name; } else aiFallen(k, f);
   }
   const left = alivePlayers();
+  // the Last Toll: the table is empty, but the bells aren't
+  if (atToll(7) && !G.hel && left.length === 1 && left[0].human) {
+    G.hel = { tries: 0, won: false }; left[0].hp = Math.min(100, left[0].hp + HELION_REST);
+    const st = Math.max(5, r.st); G.sched = G.sched.slice(0, G.ri + 1).concat(Array.from({ length: 8 }, (_, i) => ({ st, n: i + 1, pve: "helion", hel: true })));
+    return;
+  }
+  if (G.hel) { if (G.hel.won || !human().alive || G.ri >= G.sched.length - 1) { human().place = 1; G.done = true; } return; }
   if (!human().alive || left.length === 1 || G.ri >= G.sched.length - 1) {
     if (left.length === 1) left[0].place = 1;
     else if (G.ri >= G.sched.length - 1) left.sort((a, b) => b.hp - a.hp).forEach((p, i) => (p.place = i + 1));
@@ -2659,8 +2734,9 @@ function render() {
   <header id="top">
     <button class="ico" data-act="menu" aria-label="Menu">☰</button>
     <img class="wide-only mecap" src="${art("cap_" + h.cap)}" alt="">
-    <div class="round"><b>${rlabel()}</b><span>${G.opp?.pve === "collect" ? "Draghul collects" : r.pve ? "Creep round" : "Against a rival"}${r.st >= 3 || r.twist ? ` · <em class="fieldtag ${r.twist || ""}" title="${esc(fieldLine(r).f.d + (r.twist ? " " + TWISTS[r.twist].d : ""))}">${esc(fieldLine(r).text)}</em>` : ""}</span></div>
+    <div class="round"><b>${rlabel()}</b><span>${G.opp?.pve === "collect" ? "Draghul collects" : r.hel ? "The Last Toll" : r.pve ? "Creep round" : "Against a rival"}${r.st >= 3 || r.twist ? ` · <em class="fieldtag ${r.twist || ""}" title="${esc(fieldLine(r).f.d + (r.twist ? " " + TWISTS[r.twist].d : ""))}">${esc(fieldLine(r).text)}</em>` : ""}</span></div>
     <div class="wide-only vsbar">${G.opp?.pve ? `<span class="vs">versus</span><b>${esc(PVE[G.opp.pve].name)}</b>` : vsP ? `<span class="vs">versus</span><b>${esc(vsP.name)}</b><span class="vshp"><i><em style="width:${Math.max(0, vsP.hp)}%"></em></i>${vsP.hp}</span><img src="${art("cap_" + vsP.cap)}" alt="">` : ""}</div>
+    ${G.toll ? `<button class="stat tollst" data-act="tollinfo" title="Toll ${G.toll}: ${esc(TOLLS.slice(1, G.toll + 1).map((t) => t.n).join(", "))}">🔔 <b>${G.toll}</b></button>` : ""}
     <div class="stat hp" title="Health">♥ <b>${h.hp}</b></div>
     ${h.debt ? `<button class="stat debt d${h.debt >= 10 ? 3 : h.debt >= 6 ? 2 : h.debt >= 3 ? 1 : 0}" data-act="debt" title="Draghul's debt: ${esc(debtNow(h))}">☩ <b>${h.debt}</b></button>` : ""}
     <button class="ico snd" data-act="mute" aria-label="${SFX.mute ? "Turn sound on" : "Mute"}" title="Sound (M)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4z"/>${SFX.mute ? `<path d="M22 9l-6 6M16 9l6 6"/>` : `<path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>`}</svg></button>
@@ -2788,7 +2864,7 @@ function updTile(u, el, L) {
   const key = [Math.round(u.hp), Math.round(u.maxHp), Math.round(sh0), Math.round(u.mana), u.stun > 0, !!(u.rot && u.rot.n), u.silence > 0, u.wound > 0, u.sunder > 0, u.alive].join("|");
   if (!L && el._k === key) return;
   el._k = key;
-  const hp = el.querySelector(".hpb em"); if (hp) { hp.style.width = (Math.max(0, u.hp) / u.maxHp) * 100 + "%"; hp.parentElement.style.setProperty("--tick", ((250 / u.maxHp) * 100).toFixed(2) + "%"); }
+  const hp = el.querySelector(".hpb em"); if (hp) { hp.style.width = (Math.max(0, u.hp) / u.maxHp) * 100 + "%"; hp.parentElement.style.setProperty("--tick", (((u.maxHp > 15000 ? 2500 : 250) / u.maxHp) * 100).toFixed(2) + "%"); }
   const sh = el.querySelector(".hpb s"); if (sh) { const s = u.shields.reduce((a, x) => a + x.n, 0); sh.style.width = Math.min(100, (s / u.maxHp) * 100) + "%"; }
   const mp = el.querySelector(".mpb em"); if (mp) mp.style.width = u.maxMana ? (u.mana / u.maxMana) * 100 + "%" : "0";
   el.classList.toggle("stunned", u.stun > 0);
@@ -2873,6 +2949,7 @@ function handleEvents(S) {
     else if (e.k === "float") floatText(el, e.text, e.cls);
     else if (e.k === "status") floatText(el, e.text, "status " + e.cls);
     else if (e.k === "banner") banner(e.text);
+    else if (e.k === "bought") { const u = S.f.find((x) => x.fid === e.id); SFXN("sell"); if (el) { el.classList.remove("mine"); el.classList.add("foe", "bought"); el.style.cssText = boxStyle(getL().box(u.side, u.row, u.col)); floatText(el, "Bought", "status wound"); } }
     else if (e.k === "move") { const u = S.f.find((x) => x.fid === e.id); if (el) el.style.cssText = boxStyle(getL().box(u.side, u.row, u.col)); }
   }
   if (cx && fx) fxResolve(S, cx);
@@ -2933,7 +3010,7 @@ function endFight(S) {
 function showResult() {
   const res = G.result || {};
   const h = human();
-  const title = res.collect ? (res.won ? "The debt is paid" : "The collectors take their due") : res.won === true ? (G.opp?.pve ? "The road is clear" : "Victory") : res.won === null ? "A draw" : "Defeat";
+  const title = res.hel ? (res.won ? "Helion falls" : "Helion still stands") : res.collect ? (res.won ? "The debt is paid" : "The collectors take their due") : res.won === true ? (G.opp?.pve ? "The road is clear" : "Victory") : res.won === null ? "A draw" : "Defeat";
   const line = pick(res.won === true ? REINER.win : REINER.lose);
   SFXN(res.won === true ? "win" : res.won === false ? "lose" : "xp");
   const loot = (res.loot || []).map((it) => `<span class="lootit"><img src="${art(itemInfo(it).art)}" alt=""><small>${esc(itemInfo(it).n)}</small></span>`).join("");
@@ -2948,14 +3025,16 @@ function showResult() {
     ${loot || res.gold ? `<div class="loot">${loot}${res.gold ? `<span class="lootit gold">● ${res.gold}</span>` : ""}</div>` : ""}
     <p class="reiner">${line}</p>
     ${G.log.length ? `<p class="out">${G.log.splice(0).map(esc).join("<br>")}</p>` : ""}
-    <button class="big" data-act="next">${G.done ? "See the standings" : G.fallen ? "Go to their table" : "Next round"}</button></div>`, true);
+    <button class="big" data-act="next">${G.done ? "See the standings" : G.hel && !G.hel.seen ? "Listen" : G.fallen ? "Go to their table" : "Next round"}</button></div>`, true);
 }
 function nextRound() {
   closeModal();
+  if (G.hel) G.fallen = null; // the last captain at the table: nobody left to use it on
   if (G.done) return showEnd();
   if (G.fallen) return fallenModal();
   G.ri++;
   startRound();
+  if (G.hel && !G.hel.seen) return helionModal();
   const h = human(); if (h.paidDebt) toast(`Draghul's interest: −${h.paidDebt} Health`);
   if (G.wantedNew) { G.wantedNew = false; const wp = G.players[G.wanted]; if (wp) setTimeout(() => toast(`Reiner adds ${wp.name} to his list: ${bounty()} gold if you beat them this stage`), h.paidDebt ? 1900 : 0); }
 }
@@ -3176,7 +3255,7 @@ function rightPanel(h) {
   const ps = G.players.slice().sort((a, b) => (b.alive - a.alive) || b.hp - a.hp || a.place - b.place);
   return `<section class="pan"><h4>Captains<small class="h4n">click one to see their field</small></h4>${ps.map((p, i) => `
     <div class="caprow ${p.alive ? "" : "out"} ${p.human ? "me" : ""} ${opp === p ? "opp" : ""} ${p.echo ? "echo" : ""}" data-act="scout" data-id="${p.id}" data-h="p:${p.id}">
-      <img src="${art("cap_" + p.cap)}" alt=""><div class="cb"><div class="cn"><b>${p.human ? "You" : esc(p.name)}</b>${p.alive && p.id === G.wanted ? `<small class="wanted" title="On Reiner's list: beat them this stage for ${bounty()} gold">☠ ${bounty()}</small>` : ""}${grudgePips(p)}${opp === p ? `<small class="vs">${G.ui?.scout != null ? "scouting" : "next"}</small>` : ""}<span>${p.alive ? p.hp : ordinal(p.place)}</span></div>
+      <img src="${art("cap_" + p.cap)}" alt=""><div class="cb"><div class="cn"><b>${p.human ? "You" : esc(p.name)}</b>${p.alive && p.id === G.wanted ? `<small class="wanted" title="On Reiner's list: beat them this stage for ${bounty()} gold">☠ ${bounty()}</small>` : ""}${p.golden ? `<small class="goldr" title="Bought by Helion: a finished trinket every stage from stage 3">☀</small>` : ""}${grudgePips(p)}${opp === p ? `<small class="vs">${G.ui?.scout != null ? "scouting" : "next"}</small>` : ""}<span>${p.alive ? p.hp : ordinal(p.place)}</span></div>
       <i class="hpbar"><em style="width:${Math.max(0, p.hp)}%"></em></i>
       <div class="cm">${p.alive ? `Lv ${p.level} · ${p.streak > 1 ? "W" + p.streak : p.streak < -1 ? "L" + -p.streak : "–"} ${topTraits(p)}` : "out"}</div></div></div>`).join("")}
     </section>
@@ -3202,10 +3281,10 @@ function hoverHTML() {
 function roundOverview() {
   const h = human(), r = G.sched[G.ri];
   const coll = (x) => x.pve && x.st >= 2 && h.debt >= DEBT_COLLECT;
-  const up = G.sched.slice(G.ri, G.ri + 8).map((x) => `<li class="${x === r ? "now" : ""} ${coll(x) ? "debtr" : ""}"><b>${x.st}-${x.n}</b><span>${x.pve ? "☠ " + esc(PVE[coll(x) ? "collect" : x.pve].name) : "⚔ a rival"}${x.pact ? " · ✦ pact" : ""}${x.wagon ? " · 🛒 Black Wagon" : ""}${x.twist ? " · " + esc(TWISTS[x.twist].n) : ""}${x.road ? " · ⚑ the road" : ""}</span></li>`).join("");
+  const up = G.sched.slice(G.ri, G.ri + 8).map((x) => `<li class="${x === r ? "now" : ""} ${coll(x) ? "debtr" : ""}"><b>${rlabel(x)}</b><span>${x.pve ? "☠ " + esc(PVE[coll(x) ? "collect" : x.pve].name) : "⚔ a rival"}${x.pact ? " · ✦ pact" : ""}${x.wagon ? " · 🛒 Black Wagon" : ""}${x.twist ? " · " + esc(TWISTS[x.twist].n) : ""}${x.road ? " · ⚑ the road" : ""}</span></li>`).join("");
   const wp = G.players.find((p) => p.id === G.wanted && p.alive);
   const fl = fieldLine(r);
-  return `<h4>Round ${rlabel()}</h4><p class="fieldline"><b>${esc(fl.f.n)}.</b> ${esc(fl.f.d)}${fl.t ? `<br><b class="tw">${esc(fl.t.n)}.</b> ${esc(fl.t.d)}` : ""}</p>${wp ? `<p class="wantline">☠ Reiner's list: <b>${esc(wp.name)}</b>. Beat them this stage for ${bounty()} gold.</p>` : ""}${h.debt ? `<p class="debtline">☩ You owe Draghul <b>${h.debt}</b>. ${esc(debtNow(h))}</p>` : ""}<p class="lede small">${G.opp?.pve ? `${G.opp.pve === "collect" ? `Draghul has hired ${esc(collectors(h).hired)}'s company to collect, harder hitting and tougher. Beat them and the debt is gone.` : `Creeps: <b>${esc(PVE[G.opp.pve].name)}</b>. Win to take their loot.`}` : G.opp?.p ? `Next you fight <b>${esc(G.opp.p.name)}</b>, who has ${G.opp.p.hp} Health.` : ""}</p>
+  return `<h4>${r.hel ? "Under the bells" : "Round " + rlabel()}</h4><p class="fieldline"><b>${esc(fl.f.n)}.</b> ${esc(fl.f.d)}${fl.t ? `<br><b class="tw">${esc(fl.t.n)}.</b> ${esc(fl.t.d)}` : ""}</p>${wp ? `<p class="wantline">☠ Reiner's list: <b>${esc(wp.name)}</b>. Beat them this stage for ${bounty()} gold.</p>` : ""}${h.debt ? `<p class="debtline">☩ You owe Draghul <b>${h.debt}</b>. ${esc(debtNow(h))}</p>` : ""}<p class="lede small">${G.opp?.pve ? `${G.opp.pve === "helion" ? `Helion is waiting under the bells. When his blue bar is full he buys your strongest unit. When he falls, it's over.` : G.opp.pve === "collect" ? `Draghul has hired ${esc(collectors(h).hired)}'s company to collect, harder hitting and tougher. Beat them and the debt is gone.` : `Creeps: <b>${esc(PVE[G.opp.pve].name)}</b>. Win to take their loot.`}` : G.opp?.p ? `Next you fight <b>${esc(G.opp.p.name)}</b>, who has ${G.opp.p.hp} Health.` : ""}</p>
     <ol class="sched">${up}</ol>
     <p class="tip">Point at anything to see what it does here.<br>Keys: <kbd>D</kbd> reroll · <kbd>F</kbd> level up · <kbd>E</kbd> sell the unit under the mouse · <kbd>W</kbd> move it between field and bench · <kbd>1</kbd>–<kbd>5</kbd> buy · <kbd>Space</kbd> fight</p>`;
 }
@@ -3239,6 +3318,7 @@ function captainDetail(p) {
   return `<div class="cd"><div class="cd-h"><img src="${art("cap_" + p.cap)}" alt=""><div><h3>${p.human ? "You" : esc(p.name)}</h3><p class="sub">${p.alive ? `♥ ${p.hp} · Lv ${p.level}${p.human ? ` · ● ${p.gold}` : ""}` : "Out, " + ordinal(p.place)}</p></div></div>
     ${p.echo ? `<p class="echoline">Your echo: the way you played last game (${esc(CAPS[p.cap] || "")}, ${ordinal(p.echo.place)} place). It goes for the units you finished with.</p>` : ""}
     ${p.id === G.wanted && p.alive ? `<p class="wantline">☠ On Reiner's list: beat them this stage for ${bounty()} gold.</p>` : ""}
+    ${p.golden ? `<p class="echoline">☀ Bought by Helion: from stage 3 on they get a finished trinket at the start of every stage.</p>` : ""}
     ${(p.grudge || 0) >= 3 ? `<p class="debtline">They've put a price on your head: if they beat you, you lose 4 more Health.</p>` : p.grudge ? `<p class="tip">Grudge against you: ${p.grudge} of 3.</p>` : ""}
     ${p.debt ? `<p class="debtline">☩ Owes Draghul ${p.debt}.</p>` : ""}
     ${CAPPOW[p.cap] ? `<div class="cd-pow"><b>${esc(CAPPOW[p.cap].n)}</b> ${esc(CAPPOW[p.cap].d)}</div>` : ""}
@@ -3436,7 +3516,9 @@ function onClick(e) {
     case "help": return helpModal();
     case "record": return recordModal();
     case "cap": return beginGame(a.dataset.k);
-    case "diff": LS.set("diff", +a.dataset.i); return captainPick();
+    case "diff": LS.set("diff", +a.dataset.i); setTolls({ pick: 0 }); return captainPick();
+    case "toll": setTolls({ pick: +a.dataset.i }); return captainPick();
+    case "tollinfo": return tollModal();
     case "close": return closeSheet();
     case "closemodal": return closeModal();
     case "pact": return choosePact(+a.dataset.i);
@@ -3500,16 +3582,55 @@ function onClick(e) {
 }
 
 /* ── 13. screens ────────────────────────────────────────────────── */
+/* ── the Tolls ── */
+function getTolls() {
+  const t = Object.assign({ max: 0, won: {}, pick: 0 }, LS.get("tolls", {}));
+  if (!t.max && LS.get("record", { wins: 0 }).wins > 0) t.max = 1; // any win opens the first
+  t.pick = Math.min(t.pick, t.max); return t;
+}
+function setTolls(o) { LS.set("tolls", Object.assign(getTolls(), o)); }
+const tollList = (n) => `<ul class="tolllist">${TOLLS.slice(1, n + 1).map((t, i) => `<li class="${i + 1 === n ? "new" : ""}"><b>${i + 1} · ${esc(t.n)}</b> ${esc(t.d)}</li>`).join("")}</ul>`;
+function tollPicker(T) {
+  if (!T.max) return `<p class="tollhint">🔔 Win a game to open the first of the seven Tolls.</p>`;
+  return `<div class="tolls"><div class="tollrow"><b>The Tolls</b>${TOLLS.slice(1).map((t, i) => { const n = i + 1, open = n <= T.max; return `<button class="tollb ${T.pick === n ? "on" : ""} ${T.won[n] ? "won" : ""}" data-act="toll" data-i="${n}" ${open ? "" : "disabled"} aria-label="Toll ${n}, ${esc(t.n)}${open ? "" : ", locked"}"><i>${T.won[n] ? "🔔" : open ? n : "🔒"}</i><span>${esc(t.n)}</span></button>`; }).join("")}</div>
+    ${T.pick ? tollList(T.pick) : `<p class="tip">Each Toll makes the game harder and adds to the ones before. Win at your highest to open the next.</p>`}</div>`;
+}
+function tollModal() { modal(`<div class="help"><h2>Toll ${G.toll} · ${esc(TOLLS[G.toll].n)}</h2>${tollList(G.toll)}${atToll(3) ? `<p>Helion's money is on <b>${esc(G.players.find((p) => p.golden)?.name || "nobody")}</b>.</p>` : ""}</div>`); }
+// the end of a game at a Toll: what it opened
+const TOLL_END = [null,
+  "Skrall comes in, looks at the map on the table and takes the chair next to yours. He doesn't say why, and Reiner doesn't ask.",
+  "Tigress eats what's left on your plate. “You were hungry too,” she says. “I could tell from how you played.”",
+  "Anders buys the table a round and gets stuck on who to toast. In the end he toasts the table.",
+  "There's candle wax on the map that wasn't there before. Reiner scrapes at it with his thumb for a while, then leaves it.",
+  "Reiner counts the empty cups twice. “I had you down for losing that one, boy,” he says, and pays somebody at the next table.",
+  "The Keeper wipes your name off the slate behind the bar. He's done it before you can ask what you owed.",
+  "Up in the tower it's quiet at last. Reiner folds the map, which you've never seen him do.",
+];
+function tollEnd() {
+  const n = G.toll; if (!n) return "";
+  const won = human().place === 1 && (n < 7 || G.hel?.won);
+  if (!G.tollDone) { G.tollDone = true; if (won) { const T = getTolls(); G.tollFirst = !T.won[n]; T.won[n] = true; T.max = Math.max(T.max, Math.min(7, n + 1)); LS.set("tolls", T); achUnlock("toll1"); if (n >= 4) achUnlock("toll4"); if (n >= 7) achUnlock("toll7"); } }
+  if (!won) return `<p class="tollend">🔔 Toll ${n}, ${esc(TOLLS[n].n)}: ${n === 7 && G.hel ? "you cleared the table, but Helion still stands under the bells." : "not this time."}</p>`;
+  return `<div class="tollend won"><b>🔔 Toll ${n}, ${esc(TOLLS[n].n)}, is behind you</b><p>${TOLL_END[n]}</p>${G.tollFirst && n < 7 ? `<p class="nxt">Toll ${n + 1} is open: <b>${esc(TOLLS[n + 1].n)}.</b> ${esc(TOLLS[n + 1].d)}</p>` : ""}</div>`;
+}
+function helionModal() {
+  G.hel.seen = true; save();
+  modal(`<div class="choose helion"><img class="helpic" src="${art("helion")}" alt=""><small>The Last Toll</small><h2>The table is empty</h2>
+    <p class="lede">Then a bell strikes, far up the mountain, and nobody in the Boar rang it. Reiner doesn't look at the map. “That'll be him,” he says. “He never could stand somebody else winning.”</p>
+    <ul class="tolllist"><li>When Helion's blue bar is full, he <b>buys your strongest unit</b> and it fights for him. Silence stops the bar.</li><li>Below half Health he pays for more time: he heals, calls two Golden Blades and buys faster.</li><li>When he falls, the fight is over. His men don't fight for free.</li><li>If you lose, it costs you ${HELION_HIT} Health and you may try again while you have any left. You've had ${HELION_REST} back for the climb.</li></ul>
+    <button class="big" data-act="closemodal">Climb the tower</button></div>`, true);
+}
 function captainPick() {
   setScreen("pick");
-  const dsel = LS.get("diff", 1);
+  const dsel = LS.get("diff", 1), T = getTolls();
   app().innerHTML = `<section class="pick"><small>Choose your captain</small><h2>Who sits at the table?</h2><p class="lede">Every captain brings a power from their story. Seven others sit down as your rivals, each with their own power and their own way of playing.</p>
-    <div class="diffs">${DIFF.map((d, i) => `<button class="diff ${i === dsel ? "on" : ""}" data-act="diff" data-i="${i}"><b>${esc(d.n)}</b><span>${esc(d.d)}</span></button>`).join("")}</div>
+    <div class="diffs">${DIFF.map((d, i) => `<button class="diff ${!T.pick && i === dsel ? "on" : ""}" data-act="diff" data-i="${i}"><b>${esc(d.n)}</b><span>${esc(d.d)}</span></button>`).join("")}</div>
+    ${tollPicker(T)}
     <div class="caps capsp">${COS.map((co) => `<div class="capco"><h3 class="co-${co}">${ti(co)} ${esc(TR[co].full)}</h3>${Object.keys(CAPS).filter((k) => CAPAI[k].co === co).map((k) => `<button class="cap" data-act="cap" data-k="${k}"><img src="${art("cap_" + k)}" alt=""><span class="cap-t"><b>${esc(CAPS[k])}</b><em>${esc(CAPPOW[k].n)}</em><small>${esc(CAPPOW[k].d)}</small></span></button>`).join("")}</div>`).join("")}</div>
     <button class="ghostbtn" data-act="title">Back</button></section>`;
 }
 function beginGame(cap) {
-  newGame(cap, undefined, LS.get("diff", 1));
+  newGame(cap, undefined, LS.get("diff", 1), getTolls().pick);
   G.ui = { speed: LS.get("speed", 1) };
   toast(pick(REINER.start));
 }
@@ -3537,7 +3658,7 @@ function nextEvent() {
 }
 function choosePact(i) {
   const h = human(), p = PACTS.find((x) => x.id === G.pactOffer[i]);
-  p.f(h); h.pacts.push(p.id); G.pactOffer = null; ACHN("pact", p.id); SFXN("pact");
+  p.f(h); h.pacts.push(p.id); if (atToll(6)) h.debt = (h.debt || 0) + 1; G.pactOffer = null; ACHN("pact", p.id); SFXN("pact");
   G.pending.shift(); closeModal(); toast(p.n);
   save(); render(); if (G.pending.length) nextEvent();
 }
@@ -3567,7 +3688,7 @@ function showEnd() {
     const rec = LS.get("record", { games: 0, wins: 0, top4: 0, best: 9, hist: [] });
     rec.games++; if (h.place === 1) rec.wins++; if (h.place <= 4) rec.top4++; rec.best = Math.min(rec.best || 9, h.place);
     const tr = Object.entries(countTraits(h)).filter(([t, n]) => TR[t] && tierOf(t, n) >= 0).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([t, n]) => TR[t].n + " " + n).join(" · ");
-    rec.hist = [{ place: h.place, cap: h.cap, round: rlabel(), diff: G.diff ?? 1, traits: tr, board: h.board.filter(Boolean).map((u) => u.key + ":" + u.star), date: new Date().toISOString().slice(0, 10) }, ...(rec.hist || [])].slice(0, 20);
+    rec.hist = [{ place: h.place, cap: h.cap, round: rlabel(), diff: G.diff ?? 1, toll: G.toll || 0, traits: tr, board: h.board.filter(Boolean).map((u) => u.key + ":" + u.star), date: new Date().toISOString().slice(0, 10) }, ...(rec.hist || [])].slice(0, 20);
     LS.set("record", rec);
     G.xpGain = achGameEnd(h);
     G.league = leagueRecord();
@@ -3576,10 +3697,11 @@ function showEnd() {
   const lines = { 1: "Reiner closes the book. “Last one standing. I'll remember the name, even if the road won't.”", 2: "“Second,” says Reiner. “On this road that's another word for dead, but a proud one.”", 3: "“Third. Not bad, captain. Not enough.”", 4: "“Fourth. You'll be back. Everybody comes back.”" };
   closeSheet();
   setScreen("end");
+  const tollHTML = tollEnd(); // before the list below, so its achievements are in it
   const s = getStats(), L = xpLevel(s.xp), newA = (G.achNew || []).map((id) => ACHI[id]).filter(Boolean);
   const extra = `<p class="end-xp">+${G.xpGain || 0} XP · level ${L.lv} <i class="pf-bar"><s style="width:${L.cur / 10}%"></s></i></p>${leagueLine(G.league)}${recapHTML(h)}${newA.length ? `<div class="end-ach"><small>Unlocked this game</small>${newA.map((a) => `<span>${achSeal(a, true)}<b>${esc(a.n)}</b></span>`).join("")}</div>` : ""}`;
   app().innerHTML = `<section class="end"><small>${rlabel()} · the table is cleared</small><h1>${ordinal(h.place)}</h1><p class="lede">${lines[h.place] || "Reiner draws a line through your company's name. “Again,” he says. “It always goes again.”"}</p>
-    ${extra}<div class="endboard">${h.board.filter(Boolean).map((u) => `<div class="mini-u ${COSTCOL[UD(u.key).cost]} have"><img src="${art(unitArt(u))}" alt=""><span>${STARS[u.star]} ${esc(UD(u.key).name)}</span></div>`).join("")}</div>
+    ${tollHTML}${extra}<div class="endboard">${h.board.filter(Boolean).map((u) => `<div class="mini-u ${COSTCOL[UD(u.key).cost]} have"><img src="${art(unitArt(u))}" alt=""><span>${STARS[u.star]} ${esc(UD(u.key).name)}</span></div>`).join("")}</div>
     <ol class="standings">${G.players.slice().sort((a, b) => a.place - b.place).map((p) => `<li class="${p.human ? "me" : ""}"><b>${ordinal(p.place)}</b><img src="${art("cap_" + p.cap)}" alt=""><span>${esc(p.name)}${p.ai ? ` <small>${TR[p.ai.co].n} · ${TR[p.ai.st].n}</small>` : ""}</span></li>`).join("")}</ol>
     <div class="menu"><button class="big" data-act="again">Play again</button><button class="ghostbtn" data-act="title">Main menu</button></div></section>`;
 }
@@ -3607,13 +3729,14 @@ function helpModal() {
     <p><b>Pacts and the Black Wagon.</b> At 2-1 you choose a silver pact, at 3-2 a gold one, at 4-2 a prismatic one that can turn the game. At every x-4 the Black Wagon offers a free unit carrying a component.</p>
     <p><b>Captains.</b> Each of the twelve captains has a power from their story: yours, and every rival's. Rivals also play their own way: Hettie rolls early for cheap units, Greta plays the economy, Tariq spreads out. Point at a captain to see theirs.</p>
     <p><b>The rivals.</b> Choose how sharp they play when you pick your captain: green recruits, seasoned captains or hardened veterans.</p>
+    <p><b>The Tolls.</b> Your first win opens a ladder of seven Tolls on the captain screen. Each makes the game harder and adds to the ones before: hardened rivals, less Health, a rival bought by Helion, tougher creeps, costlier defeats and Draghul's debt. Win at your highest Toll to open the next. At the seventh, Helion himself waits under the bells once the table is empty.</p>
     <p><b>The league.</b> Every game counts for the eight captains at the table: 8 points for 1st down to 1 for 8th. Ten games make a season, and the champion's name goes above the fire.</p>
     <p><b>Moving units.</b> Drag, or tap a unit and then tap where it should go. Drag a unit onto the shop to sell it.</p></div>`);
 }
 function recordModal() {
   const rec = LS.get("record", { games: 0, wins: 0, top4: 0, hist: [] });
   modal(`<div class="help"><h2>Your record</h2>${rec.games ? `<p class="recnums"><span><b>${rec.games}</b> games</span><span><b>${rec.wins}</b> wins</span><span><b>${rec.top4}</b> top four</span><span><b>${ordinal(rec.best)}</b> best</span></p>
-    <ol class="hist">${(rec.hist || []).map((g) => `<li><b>${ordinal(g.place)}</b> <img src="${art("cap_" + g.cap)}" alt=""> <span>${esc(CAPS[g.cap])} · ${esc(DIFF[g.diff ?? 1].n.toLowerCase())} · out at ${g.round} · ${g.date}</span><span class="hb">${g.board.map((x) => `<img src="${art(x.split(":")[0])}" alt="">`).join("")}</span></li>`).join("")}</ol>` : `<p>No games yet. Reiner's book is waiting.</p>`}</div>`);
+    <ol class="hist">${(rec.hist || []).map((g) => `<li><b>${ordinal(g.place)}</b> <img src="${art("cap_" + g.cap)}" alt=""> <span>${esc(CAPS[g.cap])} · ${esc(g.toll ? "Toll " + g.toll : DIFF[g.diff ?? 1].n.toLowerCase())} · out at ${g.round} · ${g.date}</span><span class="hb">${g.board.map((x) => `<img src="${art(x.split(":")[0])}" alt="">`).join("")}</span></li>`).join("")}</ol>` : `<p>No games yet. Reiner's book is waiting.</p>`}</div>`);
 }
 function menuModal() {
   modal(`<div class="help"><h2>${rlabel()}</h2><div class="menu">
@@ -3724,6 +3847,9 @@ const ACH = [
   ["echo", "road", "Better Than Last Time", "Finish above your echo, the ghost of your last game.", "faces", "gold", "Unrepeated"],
   ["bounty3", "road", "Bounty Hunter", "Collect three of Reiner's bounties in one game.", "coin", "gold", "Reiner's Hound"],
   ["tools", "road", "Second Thoughts", "Use Reiner's Pincers or the Smith's Hammer.", "tongs", "bronze"],
+  ["toll1", "road", "The First Toll", "Win a game at a Toll.", "flame", "bronze"],
+  ["toll4", "road", "Halfway Up the Tower", "Win at Toll 4 or higher.", "flame", "gold", "Tolled"],
+  ["toll7", "road", "Under the Bells", "Beat Helion at the Last Toll.", "crown", "red", "Unsold"],
   ["banners2", "road", "Two Banners", "Carry two banners you took in one game.", "crown", "gold", "Banner-Taker"],
   ["mercy", "road", "Let Them Walk", "Let five captains walk, over any number of games.", "heart", "bronze", "The Merciful"],
   ["rite", "build", "The Road Taken", "Choose a rite for a unit at ★★★.", "pair", "bronze"],
@@ -3861,7 +3987,7 @@ function achGameEnd(h) {
   const s = getStats(), place = h.place, rec = LS.get("record", { games: 0, wins: 0 }), tc = countTraits(h);
   G.achQuiet = true;
   s.places[place - 1]++;
-  const gain = 40 + (8 - place) * 20; s.xp += gain;
+  const gain = Math.round((40 + (8 - place) * 20) * (1 + 0.1 * (G.toll || 0))); s.xp += gain;
   const c = (s.caps[h.cap] = s.caps[h.cap] || { g: 0, w: 0, sum: 0 }); c.g++; c.sum += place; if (place === 1) c.w++;
   s.played[h.cap] = 1; if (place <= 4) s.top4caps[h.cap] = 1;
   for (const [t, n] of Object.entries(tc)) if (TR[t] && tierOf(t, n) >= 0) { const r = (s.traits[t] = s.traits[t] || { g: 0, sum: 0 }); r.g++; r.sum += place; }
@@ -4037,7 +4163,7 @@ function profileScreen() {
     <div class="pf-col pf-mid">
       <div class="pf-stats">${[[games, "games played"], [rec.wins || 0, "wins", "gold"], [games ? Math.round((rec.top4 / games) * 100) + "%" : "–", "top four"], [avg, "average place"], [achCount() + " / " + ACH.length, "achievements"]].map(([v, l, c]) => `<div class="pf-stat"><b class="${c || ""}">${v}</b><span>${l}</span></div>`).join("")}</div>
       <section class="pf-card pf-games"><h2>Recent games <small>${(rec.hist || []).length ? "last " + Math.min(8, rec.hist.length) + " of " + games : ""}</small></h2>
-        ${(rec.hist || []).length ? rec.hist.slice(0, 8).map((g) => `<div class="pf-g"><b style="color:${PLACECOL(g.place)}">${ordinal(g.place)}</b><img class="pf-gcap" src="${art("cap_" + g.cap)}" alt="" style="border-color:${PLACECOL(g.place)}"><div><div class="pf-gt"><span>${esc(CAPS[g.cap] || "")}${g.traits ? " · " + esc(g.traits) : ""}</span><small>${esc(DIFF[g.diff ?? 1].n.toLowerCase())} · ${esc(fmtDate(g.date))}</small></div><div class="pf-gb">${(g.board || []).map((b) => { const [k, st] = b.split(":"); return U[k] ? `<span class="${COSTCOL[UD(k).cost]}"><img src="${art(k)}" alt="" title="${esc(UD(k).name)}">${+st > 1 ? `<em>${STARS[+st]}</em>` : ""}</span>` : ""; }).join("")}</div></div></div>`).join("") : empty("No games yet. Your finished games show here with their final boards.")}
+        ${(rec.hist || []).length ? rec.hist.slice(0, 8).map((g) => `<div class="pf-g"><b style="color:${PLACECOL(g.place)}">${ordinal(g.place)}</b><img class="pf-gcap" src="${art("cap_" + g.cap)}" alt="" style="border-color:${PLACECOL(g.place)}"><div><div class="pf-gt"><span>${esc(CAPS[g.cap] || "")}${g.traits ? " · " + esc(g.traits) : ""}</span><small>${esc(g.toll ? "Toll " + g.toll : DIFF[g.diff ?? 1].n.toLowerCase())} · ${esc(fmtDate(g.date))}</small></div><div class="pf-gb">${(g.board || []).map((b) => { const [k, st] = b.split(":"); return U[k] ? `<span class="${COSTCOL[UD(k).cost]}"><img src="${art(k)}" alt="" title="${esc(UD(k).name)}">${+st > 1 ? `<em>${STARS[+st]}</em>` : ""}</span>` : ""; }).join("")}</div></div></div>`).join("") : empty("No games yet. Your finished games show here with their final boards.")}
       </section>
     </div>
     <div class="pf-col">

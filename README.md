@@ -7,6 +7,7 @@ My own autobattler in the world of Tales of Tsaragor, for one player. Reiner kee
 ## Install as an app
 
 - **Rites** – when an elite reaches ★★★ you choose one of its two rite paths from Tsaragor. All 56 paths are different: Maela the Snare Queen makes Snared enemies take double damage, the Queen of the Black Road robs them.
+- **The seven Tolls** – your first win opens a ladder of difficulty levels that add up, from hardened rivals to Draghul's debt. At the last one, Helion waits under the bells and buys your best units mid-fight.
 - **Knocking a captain out** – land the last blow and choose: take their banner (half their power), take their best unit, or let them walk. They remember it the next time you share a table.
 - **Veterans** – units that keep winning earn marks: a little more Attack and Health each, kept when they merge, lost when sold.
 - **Battlefields** – the road, the burning field and the abbey each have a rule, and some rounds bring fog, a blood moon or a long night.
