@@ -2487,22 +2487,38 @@ function smartPact(p, choices) {
 }
 
 /* ── round flow ─────────────────────────────────────────────────── */
-function startRound(first) {
+// you're out, but the others aren't: play the table to the end without you, so everyone gets the place they earned
+function finishTable() {
+  const h = human();
+  if (h.alive || alivePlayers().every((p) => p.place)) return 0;
+  const keep = { ri: G.ri, result: G.result, opp: G.opp, fallen: G.fallen, phase: G.phase };
+  let n = 0;
+  while (alivePlayers().length > 1 && G.ri < G.sched.length - 1 && n++ < 60) {
+    G.ri++;
+    openRound(false);
+    planRivals();
+    for (const p of alivePlayers()) autoFill(p);
+    resolveRound(null);
+    if (G.track) G.track.push({ hp: G.players.map((p) => Math.max(0, p.hp)) }); // the end screen's graph goes on
+  }
+  const left = alivePlayers().sort((a, b) => b.hp - a.hp); left.forEach((p, i) => (p.place = i + 1));
+  Object.assign(G, keep); G.done = true; G.pending = [];
+  return n;
+}
+// a round opens: income, XP, interest, a fresh shop
+function openRound(first) {
   const r = G.sched[G.ri];
-  G.phase = "plan"; G.result = null;
   for (const p of alivePlayers()) {
     if (!first) { p.gold += income(p); if (r.st > 1 || r.n > 1) addXp(p, 2); p.paidDebt = payInterest(p); }
     else p.gold += 2;
     p.rolled = 0; p.freeUsed = 0; p.discUsed = false; p.hpRolls = 0; p.sendsRound = 0;
     if (!p.locked) rollShop(p); p.locked = false;
   }
-  // events: pacts and the wagon, then the rivals plan
-  G.pending = [];
+}
+// the rivals take their events, plan, get paired and hire
+function planRivals() {
+  const r = G.sched[G.ri];
   G.incoming = G.incoming || {};
-  if (human().spoils) G.pending.push("spoils");
-  if (r.pact) G.pending.push("pact");
-  if (r.wagon) G.pending.push("wagon");
-  if (r.road) G.pending.push("road");
   if (r.n === 1 && r.st >= 3) for (const p of alivePlayers()) if (p.golden) p.items.push(randDone());
   for (const p of alivePlayers()) if (!p.human) {
     if (r.pact) aiPact(p, pactChoices(p));
@@ -2511,10 +2527,23 @@ function startRound(first) {
     aiPlan(p);
   }
   if (r.n === 1 && r.st >= 2) putOnList();
-  ACHN("round");
   // pairings, then the rivals hire their mercenaries
   pairUp();
   for (const p of alivePlayers()) if (!p.human) aiSend(p);
+}
+function startRound(first) {
+  const r = G.sched[G.ri];
+  G.phase = "plan"; G.result = null;
+  openRound(first);
+  // events: pacts and the wagon, then the rivals plan
+  G.pending = [];
+  G.incoming = G.incoming || {};
+  if (human().spoils) G.pending.push("spoils");
+  if (r.pact) G.pending.push("pact");
+  if (r.wagon) G.pending.push("wagon");
+  if (r.road) G.pending.push("road");
+  planRivals();
+  ACHN("round");
   save();
   render();
   if (G.pending.length) nextEvent();
@@ -3684,6 +3713,7 @@ function chooseWagon(i) {
 function showEnd() {
   const h = human();
   if (!G.recorded) {
+    finishTable();
     G.recorded = true;
     const rec = LS.get("record", { games: 0, wins: 0, top4: 0, best: 9, hist: [] });
     rec.games++; if (h.place === 1) rec.wins++; if (h.place <= 4) rec.top4++; rec.best = Math.min(rec.best || 9, h.place);
